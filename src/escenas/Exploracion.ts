@@ -2,16 +2,18 @@ import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import type { Dibujo, Pantalla } from '../datos/aventura';
 import type { IdCriatura } from '../datos/criaturas';
-import type { Herramienta } from '../datos/herramientas';
+import type { Util } from '../datos/objetos';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
+import { abrirMapa } from '../graficos/Mapa';
 import { Pensamiento } from '../graficos/Pensamiento';
 import { ALTO, ANCHO, COLOR, DENSIDAD, encuadrar, pieza, resplandor } from '../graficos/piezas';
+import { Guardiana } from '../graficos/Guardiana';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
-import { herramientas, irA, pista, type Partida } from '../logica/partida';
+import { afinacion, herramientas, irA, objetos, pista, type Partida } from '../logica/partida';
 import { guardarPartida } from '../movil/guardado';
 
 /** Línea por la que camina el afinador, por delante de los objetos. */
@@ -23,6 +25,9 @@ const COLA = 170;
 const FILA = 130;
 const TAMANO_COMPANERO = 0.5;
 const ESPERA_AYUDA = 14000;
+const PASO_UTIL = 134;
+
+export type Companero = Criatura | Zancuda | Guardiana;
 
 interface Objeto {
   readonly x: number;
@@ -32,8 +37,8 @@ interface Objeto {
   /** Dónde se coloca el afinador para usarlo; null si no hace falta que se mueva. */
   readonly desde: number | (() => number | null);
   readonly alUsar: () => Promise<void> | void;
-  /** Lo que ocurre al tocarlo con el fuelle en la mano. Sin esto, se usa con normalidad. */
-  readonly alSoplar?: () => Promise<void> | void;
+  /** Lo que ocurre al tocarlo con algo en la mano. Sin esto, se usa con normalidad. */
+  readonly con?: { readonly [U in Util]?: () => Promise<void> | void };
 }
 
 export interface Llegada {
@@ -49,9 +54,11 @@ export abstract class Exploracion extends Phaser.Scene {
   protected mano!: Mano;
   /** Si es falso, los compañeros no suben ni bajan con el afinador. */
   protected companerosAlPaso = true;
-  protected companeros: (Criatura | Zancuda)[] = [];
-  /** El fuelle se lleva en la mano hasta que se guarda en la caja. */
-  protected conFuelle = false;
+  protected companeros: (Companero)[] = [];
+  /** Lo que se saca de la caja se lleva en la mano hasta que se gasta o se guarda. */
+  protected enMano: Util | null = null;
+  /** Dónde aparece quien no entra por los lados. */
+  protected entrada = 480;
   /** Hasta dónde se puede caminar. */
   protected limites: readonly [number, number] = [130, 1190];
   private por: NonNullable<Llegada['por']> = 'izquierda';
@@ -69,7 +76,8 @@ export abstract class Exploracion extends Phaser.Scene {
     this.por = por ?? 'izquierda';
     this.companeros = [];
     this.companerosAlPaso = true;
-    this.conFuelle = false;
+    this.enMano = null;
+    this.entrada = 480;
     this.utiles = [];
     this.limites = [130, 1190];
     this.ocupado = false;
@@ -90,7 +98,7 @@ export abstract class Exploracion extends Phaser.Scene {
     this.montar();
 
     const [minimo, maximo] = this.limites;
-    const entrada = { izquierda: 0, derecha: ANCHO, dentro: 480 }[this.por];
+    const entrada = { izquierda: 0, derecha: ANCHO, dentro: this.entrada }[this.por];
     this.afinador = new Afinador(this, entrada, CAMINO).setScale(ESCALA);
     if (herramientas(this.partida).includes('diapason')) this.afinador.llevarDiapason();
     const { carcoma, zancuda } = this.partida;
@@ -108,6 +116,8 @@ export abstract class Exploracion extends Phaser.Scene {
     );
     this.pensamiento = new Pensamiento(this);
     this.mano = new Mano(this);
+    if (carcoma) this.ponerMapa();
+    sonido.musica(afinacion(this.partida));
     this.cameras.main.fadeIn(350, 20, 16, 13);
     void this.actuar(async () => {
       if (this.por === 'izquierda') await this.caminar(minimo + 90);
@@ -134,14 +144,14 @@ export abstract class Exploracion extends Phaser.Scene {
   /** Escena propia al entrar, con los toques bloqueados. */
   protected abstract alEntrar(): Promise<void> | void;
 
-  protected objeto({ x, y, ancho, alto, desde, alUsar, alSoplar }: Objeto): Phaser.GameObjects.Zone {
+  protected objeto({ x, y, ancho, alto, desde, alUsar, con }: Objeto): Phaser.GameObjects.Zone {
     return zonaTactil(this, x, y, ancho, alto).on(Phaser.Input.Events.POINTER_UP, async () => {
       if (!this.atender()) return;
       this.marcarToque(x, y);
       const lugar = typeof desde === 'function' ? desde() : desde;
       if (lugar !== null && !(await this.caminar(lugar))) return;
       this.afinador.mirarA(x);
-      await this.actuar(this.conFuelle && alSoplar ? alSoplar : alUsar);
+      await this.actuar((this.enMano && con?.[this.enMano]) ?? alUsar);
     });
   }
 
@@ -200,13 +210,54 @@ export abstract class Exploracion extends Phaser.Scene {
       this.scene.start('Inicio');
       return;
     }
+    this.abrir(destino, lado === 'derecha' ? 'izquierda' : 'derecha');
+  }
+
+  /** Sube o baja a otra pantalla: por una escala, una trampilla o un montacargas. */
+  protected async trepar(haciaArriba: boolean, destino: Pantalla): Promise<void> {
+    sonido.efecto('valvula');
+    this.companerosAlPaso = false;
+    this.tweens.add({
+      targets: this.afinador,
+      y: this.afinador.y + (haciaArriba ? -230 : 40),
+      alpha: haciaArriba ? 1 : 0,
+      duration: 750,
+      ease: 'Sine.in',
+    });
+    await this.esperar(300);
+    await this.viajar(destino);
+  }
+
+  private async viajar(destino: Pantalla): Promise<void> {
+    this.cameras.main.fadeOut(450, 20, 16, 13);
+    await this.esperar(480);
+    this.abrir(destino, 'dentro');
+  }
+
+  private abrir(destino: Pantalla, por: NonNullable<Llegada['por']>): void {
     this.progresar(irA(this.partida, destino));
-    const por = lado === 'derecha' ? 'izquierda' : 'derecha';
     this.scene.start(ESCENA[destino], { partida: this.partida, por } satisfies Llegada);
   }
 
+  private ponerMapa(): void {
+    new Boton(this, 1216, 64, {
+      icono: 'mapa',
+      lado: 116,
+      escala: 0.72,
+      alPulsar: () => {
+        if (!this.atender()) return;
+        void this.caminar(this.afinador.x);
+        sonido.efecto('boton');
+        void this.actuar(async () => {
+          const destino = await abrirMapa(this, this.partida);
+          if (destino) await this.viajar(destino);
+        });
+      },
+    });
+  }
+
   /** A partir de ahora la criatura sigue al afinador. */
-  protected acompanar(criatura: Criatura | Zancuda): void {
+  protected acompanar(criatura: Companero): void {
     criatura.setScale(TAMANO_COMPANERO);
     this.children.moveBelow(criatura, this.afinador);
     this.companeros.push(criatura);
@@ -219,12 +270,12 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   /** La herramienta sale de su escondite, luce un momento y va a la caja. */
-  protected async recoger(herramienta: Herramienta, x: number, y: number): Promise<void> {
+  protected async recoger(util: Util, x: number, y: number): Promise<void> {
     const luz = resplandor(this, x, y, 130).setAlpha(0.8);
-    const util = pieza(this, x, y, herramienta);
+    const imagen = pieza(this, x, y, util);
     this.tweens.add({ targets: luz, y: y - 140, duration: 700, ease: 'Back.out' });
     this.tweens.add({
-      targets: util,
+      targets: imagen,
       y: y - 120,
       scale: 1.7 / DENSIDAD,
       duration: 700,
@@ -232,9 +283,9 @@ export abstract class Exploracion extends Phaser.Scene {
     });
     await this.esperar(750);
 
-    sonido.efecto(herramienta === 'diapason' ? 'diapason' : 'fragua');
-    if (herramienta === 'diapason') {
-      this.tweens.add({ targets: util, x: x + 3, duration: 30, yoyo: true, repeat: 30 });
+    sonido.efecto(util === 'diapason' ? 'diapason' : 'fragua');
+    if (util === 'diapason') {
+      this.tweens.add({ targets: imagen, x: x + 3, duration: 30, yoyo: true, repeat: 30 });
     }
     for (let i = 0; i < 3; i++) {
       this.onda(x, y - 180);
@@ -242,15 +293,15 @@ export abstract class Exploracion extends Phaser.Scene {
     }
     this.tweens.add({ targets: luz, alpha: 0, duration: 300, onComplete: () => luz.destroy() });
     this.tweens.add({
-      targets: util,
+      targets: imagen,
       ...this.afinador.sitioCaja,
       scale: 0.8 / DENSIDAD,
       duration: 420,
       ease: 'Quad.in',
     });
     await this.esperar(440);
-    util.destroy();
-    if (herramienta === 'diapason') this.afinador.llevarDiapason();
+    imagen.destroy();
+    if (util === 'diapason') this.afinador.llevarDiapason();
   }
 
   protected onda(x: number, y: number): void {
@@ -308,41 +359,43 @@ export abstract class Exploracion extends Phaser.Scene {
     this.pensamiento.mostrar(this.afinador.x, this.afinador.y - 176, dibujos, duracion);
   }
 
-  /** Saca las herramientas de la caja, o guarda el fuelle si ya estaba en la mano. */
+  /** Abre la caja, o guarda en ella lo que se lleva en la mano. */
   private tocarCaja(): void {
     const abierta = this.utiles.length > 0;
     if (!this.atender()) return;
     void this.caminar(this.afinador.x);
     sonido.efecto('golpeSeco');
     if (abierta) return;
-    if (this.conFuelle) {
-      this.empunar(false);
+    if (this.enMano) {
+      this.empunar(null);
       return;
     }
-    const tiene = herramientas(this.partida);
-    const ayuda = this.dibujosPista(0)[0];
-    const centro = Phaser.Math.Clamp(this.afinador.x, 160, ANCHO - 160);
+    const tiene: readonly Util[] = [...herramientas(this.partida), ...objetos(this.partida)];
+    const ayuda = this.dibujosPista(0);
+    const medio = ((tiene.length - 1) / 2) * PASO_UTIL;
+    const centro = Phaser.Math.Clamp(this.afinador.x, 80 + medio, ANCHO - 80 - medio);
     this.utiles = tiene.map((icono, i) => {
-      const x = centro + (i - (tiene.length - 1) / 2) * 150;
-      const boton = new Boton(this, x, this.afinador.y - 250, {
+      const boton = new Boton(this, centro - medio + i * PASO_UTIL, this.afinador.y - 250, {
         icono,
+        lado: 124,
+        escala: 0.9,
         alPulsar: () => this.elegirUtil(icono),
       });
-      if (icono === ayuda) this.mano.señalar(boton);
+      if (icono === ayuda[0]) this.mano.señalar(boton);
       return boton;
     });
     this.children.bringToTop(this.mano.imagen);
   }
 
-  private elegirUtil(util: Herramienta): void {
+  private elegirUtil(util: Util): void {
     if (!this.atender()) return;
-    if (util === 'fuelle') {
+    if (util !== 'diapason') {
       sonido.efecto('boton');
-      this.empunar(true);
+      this.empunar(util);
       return;
     }
     void this.actuar(async () => {
-      this.empunar(false);
+      this.empunar(null);
       this.afinador.actuar();
       sonido.efecto('diapason');
       for (let i = 0; i < 3; i++) {
@@ -353,9 +406,9 @@ export abstract class Exploracion extends Phaser.Scene {
     });
   }
 
-  private empunar(si: boolean): void {
-    this.conFuelle = si;
-    this.afinador.empunarFuelle(si);
+  protected empunar(util: Util | null): void {
+    this.enMano = util;
+    this.afinador.empunar(util);
   }
 
   private cerrarCaja(): void {
@@ -363,7 +416,7 @@ export abstract class Exploracion extends Phaser.Scene {
     this.utiles = [];
   }
 
-  private seguir(criatura: Criatura | Zancuda, cola: number, delta: number): void {
+  private seguir(criatura: Companero, cola: number, delta: number): void {
     criatura.actualizar(delta);
     if (this.companerosAlPaso) criatura.y = this.afinador.y - 14;
     const distancia = this.afinador.x - criatura.x;
@@ -392,4 +445,7 @@ export const ESCENA: Record<Pantalla, string> = {
   galeria: 'Galeria',
   pasarela: 'Pasarela',
   puente: 'Puente',
+  sotano: 'Sotano',
+  desvan: 'Desvan',
+  camara: 'Camara',
 };

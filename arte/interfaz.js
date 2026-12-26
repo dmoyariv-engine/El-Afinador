@@ -10,8 +10,16 @@ const IC={
  palanca(){trazo([[0,22],[18,-18]],6,false);relleno(tiembla(lin([[-30,20],[30,20],[34,33],[-34,33]]),.6));relleno(eli(20,-24,10,10,.4));trazo([[-30,2],[-24,-14],[-8,-25]],3.5);relleno(tiembla(lin([[-40,-2],[-20,2],[-33,14]]),.4))},
  jugar(){relleno(tiembla(lin([[-20,-32],[-20,32],[34,0]]),1))},
  repetir(){const p=[];for(let i=0;i<=20;i++){const t=.3+i/20*4.7;p.push([Math.cos(t)*27,Math.sin(t)*27])}trazo(p,6);relleno(tiembla(lin([[-2,-42],[24,-26],[-3,-11]]),.6))},
+ aceitera(){enIcono(1.05,2,4,aceitera)},
+ ascua(){enIcono(1.1,0,4,ascua)},
+ manivela(){enIcono(1.05,-14,14,manivela)},
+ huevo(){enIcono(1.45,0,4,huevo)},
+ mapa(){relleno(tiembla(lin([[-34,-22],[-12,-28],[12,-20],[34,-27],[34,20],[12,27],[-12,19],[-34,25]]),.7));linea([[-12,-28],[-12,19]],2);linea([[12,-20],[12,27]],2);linea([[-26,10],[-16,-4],[-2,6],[10,-8],[22,2]],3,1,'#a5321f');linea([[18,-12],[28,-2]],3.4,1,'#a5321f',false);linea([[28,-12],[18,-2]],3.4,1,'#a5321f',false)},
+ sonido(){relleno(tiembla(lin([[-32,-9],[-16,-9],[6,-28],[6,28],[-16,9],[-32,9]]),.7));trazo([[17,-14],[23,0],[17,14]],4);trazo([[29,-23],[38,0],[29,23]],4)},
+ mudo(){relleno(tiembla(lin([[-32,-9],[-16,-9],[6,-28],[6,28],[-16,9],[-32,9]]),.7));trazo([[18,-11],[38,11]],5,false);trazo([[38,-11],[18,11]],5,false)},
  oreja(){trazo([[-20,2],[-24,-18],[-8,-36],[16,-30],[22,-10],[8,8],[4,24],[-8,32],[-18,24]],5);trazo([[-9,-6],[-8,-20],[6,-20],[8,-8],[-1,2]],4)}
 };
+const enIcono=(e,x,y,f)=>{c.save();c.translate(x,y);c.scale(e,e);f();c.restore()};
 const placa=(r,col,ic)=>()=>{c.save();c.save();c.filter=`blur(${6*S}px)`;c.fillStyle='rgba(8,4,1,.75)';c.beginPath();c.arc(1,5,r+3,0,7);c.fill();c.restore();
  pieza(eli(0,0,r+8,r+7,1.6),{base:'#8f6d35',tex:[['oxido',1],['verdin',1],'grano'],vol:.9,trama:.35,borde:6,tinta:2.4});
  pieza(eli(0,0,r-5,r-6,1.2),{base:col,tex:[['mancha',.8],['chorro',.4],['oxido',.25],'grano'],vol:.75,trama:.35,borde:8,tinta:2});

@@ -8,6 +8,8 @@ const ANCHO_BUCLE = 220;
 const REPOSO = 0.88 / DENSIDAD;
 const ACTUAL = 1.08 / DENSIDAD;
 
+export type Retratos = 'pista' | 'zpista' | 'gpista';
+
 /** Patrón de la criatura, en orden: medallones tapados que se descubren al ver cada gesto. */
 export class Pistas {
   private readonly medallones: readonly Phaser.GameObjects.Image[];
@@ -19,7 +21,7 @@ export class Pistas {
     x: number,
     y: number,
     /** Retratos de la criatura: cada una tiene los suyos. */
-    private readonly retratos: 'pista' | 'zpista',
+    private readonly retratos: Retratos,
     /** Gestos que ya se conocen al empezar. */
     private conocidas: readonly (Gesto | null)[],
   ) {
@@ -83,6 +85,18 @@ export class Pistas {
       });
     });
     this.conocidas = gestos;
+  }
+
+  /** El patrón sigue al revés: todas las flechas se dan la vuelta. */
+  invertir(): void {
+    for (const flecha of this.flechas) {
+      this.scene.tweens.add({
+        targets: flecha,
+        scaleX: -flecha.scaleX,
+        duration: 600,
+        ease: 'Back.inOut',
+      });
+    }
   }
 
   ocultar(): void {

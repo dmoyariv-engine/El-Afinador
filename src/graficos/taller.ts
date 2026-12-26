@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { superada, type Partida } from '../logica/partida';
+import { hecho, type Partida } from '../logica/partida';
 import { lampara, polvo } from './escenario';
 import { DENSIDAD, pieza, resplandor } from './piezas';
 
@@ -11,12 +11,15 @@ export interface Taller {
 
 /** El cajón del medio guarda el diapasón. */
 export const CAJON_DIAPASON = 1;
+/** En el de abajo, la aceitera. */
+export const CAJON_ACEITERA = 2;
 
 /** Escenario del taller. Lo comparten la exploración y el combate 1. */
 export function montarTaller(scene: Phaser.Scene, partida: Partida): Taller {
   pieza(scene, 0, 0, 'fondo_taller');
   const cajones = [0, 1, 2].map((i) => pieza(scene, 310, 343 + i * 60, 'cajon'));
-  if (superada(partida, 'cajon')) abrirCajon(cajones[CAJON_DIAPASON]!);
+  if (hecho(partida, 'cajon')) abrirCajon(cajones[CAJON_DIAPASON]!);
+  if (hecho(partida, 'aceitera')) abrirCajon(cajones[CAJON_ACEITERA]!);
 
   const llama = pieza(scene, 1010, 482, 'fuego');
   const brasas = resplandor(scene, 1010, 450, 210, 0xff9a3c).setAlpha(0.7);

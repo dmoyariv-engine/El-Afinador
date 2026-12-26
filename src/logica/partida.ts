@@ -63,8 +63,7 @@ const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   presion: (p) => hecho(p, 'caldera') && hecho(p, 'palanca'),
   vapor: (p) => hecho(p, 'presion'),
   campanas: (p) => p.vapor !== null,
-  // Si Zancuda ya viaja con el afinador, no hay reja que abrir.
-  manivela: (p) => hecho(p, 'campanas') && p.zancuda !== 'acompana',
+  manivela: (p) => hecho(p, 'campanas'),
   huevo: (p) => p.vapor !== null && hecho(p, 'jaula'),
   balanza: (p) => hecho(p, 'jaula'),
   zancuda: (p) => hecho(p, 'balanza'),
@@ -205,7 +204,13 @@ export function objetos(partida: Partida): readonly Objeto[] {
 export function pendientes(partida: Partida): readonly (Hecho | Decision)[] {
   return [
     ...(Object.keys(DECISIONES) as Decision[]).filter((d) => tocaDecidir(partida, d)),
-    ...HECHOS.filter((cual) => toca(partida, cual) && !OPCIONALES.includes(cual)),
+    ...HECHOS.filter(
+      (cual) =>
+        toca(partida, cual) &&
+        !OPCIONALES.includes(cual) &&
+        // Si Zancuda ya viaja con el afinador, no hay reja que abrir.
+        !(cual === 'manivela' && partida.zancuda === 'acompana'),
+    ),
   ];
 }
 
@@ -238,6 +243,11 @@ export function ayudas(partida: Partida): Preparacion {
     // Con su huevo de vuelta, la Guardiana no pierde los nervios a mitad del combate.
     calma: hecho(partida, 'consuelo'),
   };
+}
+
+/** De 0 a 1: cuánto se ha afinado el barrio. La música empieza rota y se va arreglando. */
+export function afinacion(partida: Partida): number {
+  return partida.hechos.length / HECHOS.length;
 }
 
 export const FINALES = ['concierto', 'banda', 'silencio'] as const;

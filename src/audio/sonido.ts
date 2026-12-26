@@ -37,6 +37,19 @@ const GESTOS: Record<Gesto, readonly Tono[]> = {
 const acorde = (notas: readonly number[], paso: number, duracion: number): readonly Tono[] =>
   notas.map((desde, i) => ({ desde, retraso: i * paso, duracion, volumen: 0.12 }));
 
+const campana = (desde: number): readonly Tono[] => [
+  { desde, duracion: 1.5, volumen: 0.18 },
+  { desde: desde * 2.76, duracion: 0.7, volumen: 0.05 },
+];
+
+/** La melodía del mural: es la que el barrio tocaba y la que vuelve al afinarlo. */
+const MELODIA: readonly (number | null)[] = [
+  392, 523.25, 659.25, 523.25, 783.99, null, 659.25, 587.33, 523.25, null, 440, 523.25, 392, null,
+];
+const COMPAS_MS = 620;
+/** Silencio entre una vuelta de la melodía y la siguiente. */
+const DESCANSO = 12;
+
 const EFECTOS = {
   boton: [{ desde: 520, duracion: 0.08, volumen: 0.08 }],
   escuchar: acorde([880, 1320], 0.07, 0.35),
@@ -83,6 +96,30 @@ const EFECTOS = {
     duracion: 0.05,
     volumen: 0.06,
   })),
+  // Las campanas del desván, de la más grande a la más pequeña.
+  sol: campana(293.66),
+  gota: campana(349.23),
+  estrella: campana(440),
+  luna: campana(587.33),
+  aceite: [0, 0.14, 0.28].map((retraso) => ({
+    desde: 300,
+    hasta: 520,
+    retraso,
+    duracion: 0.1,
+    volumen: 0.12,
+  })),
+  polluelo: [
+    { onda: 'triangle', desde: 1500, hasta: 2100, duracion: 0.09, volumen: 0.07 },
+    { onda: 'triangle', desde: 1700, hasta: 2300, retraso: 0.13, duracion: 0.09, volumen: 0.07 },
+  ],
+  vuelta: [0, 0.16, 0.32, 0.48].map((retraso, i) => ({
+    onda: 'triangle' as const,
+    desde: 660 - i * 130,
+    hasta: 600 - i * 130,
+    retraso,
+    duracion: 0.2,
+    volumen: 0.16,
+  })),
   mural: acorde([392, 523.25, 659.25, 523.25, 784], 0.16, 0.5),
   victoria: acorde([261.63, 329.63, 392, 523.25], 0.14, 1.4),
   derrota: [{ onda: 'triangle', desde: 260, hasta: 65, duracion: 1.2, volumen: 0.25 }],
@@ -91,12 +128,71 @@ const EFECTOS = {
 /** Sonido sintetizado con Web Audio. El navegador solo lo permite tras un toque. */
 class Sonido {
   private contexto: AudioContext | null = null;
+  private salida: GainNode | null = null;
+  private apagado = false;
+  private compas = 0;
+  private reloj: ReturnType<typeof setInterval> | null = null;
+  private afinacion = 0;
+
+  get silenciado(): boolean {
+    return this.apagado;
+  }
+
+  silenciar(si: boolean): void {
+    this.apagado = si;
+    if (this.salida) this.salida.gain.value = si ? 0 : 1;
+  }
+
+  /**
+   * Melodía de fondo, muy suave. Con 0 faltan notas y las que suenan están desafinadas; con 1 suena
+   * entera. null la para.
+   */
+  musica(afinacion: number | null): void {
+    if (afinacion === null) {
+      if (this.reloj) clearInterval(this.reloj);
+      this.reloj = null;
+      return;
+    }
+    this.afinacion = afinacion;
+    this.reloj ??= setInterval(() => this.siguienteNota(), COMPAS_MS);
+  }
+
+  private siguienteNota(): void {
+    this.compas = (this.compas + 1) % (MELODIA.length + DESCANSO);
+    const nota = MELODIA[this.compas];
+    // Las notas que faltan y su desafine son siempre los mismos: así se reconoce la melodía.
+    const orden = ((this.compas * 5) % MELODIA.length) / MELODIA.length;
+    if (!nota || document.hidden || orden > 0.35 + this.afinacion * 0.65) return;
+    const desvio = 1 + (orden - 0.5) * 0.09 * (1 - this.afinacion);
+    this.tocar([
+      { onda: 'triangle', desde: nota * desvio, duracion: 1.3, volumen: 0.035 },
+      { desde: (nota / 2) * desvio, duracion: 1.6, volumen: 0.03 },
+    ]);
+  }
+
+  /** La melodía entera y afinada, con acompañamiento, para los finales. */
+  concierto(): void {
+    MELODIA.forEach((nota, i) => {
+      if (!nota) return;
+      const retraso = i * 0.42;
+      this.tocar([
+        { onda: 'triangle', desde: nota, retraso, duracion: 0.75, volumen: 0.14 },
+        { desde: nota / 2, retraso, duracion: 0.85, volumen: 0.1 },
+        { desde: nota * 1.5, retraso: retraso + 0.21, duracion: 0.35, volumen: 0.03 },
+      ]);
+    });
+  }
 
   /** Activa el audio con el primer toque y lo recupera si el sistema lo interrumpe (llamada, bloqueo). */
   activarConToque(): void {
     const activar = (): void => {
       if (document.hidden) return;
-      this.contexto ??= new AudioContext();
+      if (!this.contexto) {
+        this.contexto = new AudioContext();
+        this.salida = this.contexto.createGain();
+        this.salida.connect(this.contexto.destination);
+        this.silenciar(this.apagado);
+      }
       if (this.contexto.state !== 'running') void this.contexto.resume().catch(() => undefined);
     };
     // Al tocar, el navegador concede el permiso al levantar el dedo, no al apoyarlo.
@@ -120,8 +216,8 @@ class Sonido {
   }
 
   private tocar(tonos: readonly Tono[]): void {
-    const contexto = this.contexto;
-    if (!contexto) return;
+    const { contexto, salida } = this;
+    if (!contexto || !salida || contexto.state !== 'running') return;
     for (const tono of tonos) {
       const inicio = contexto.currentTime + (tono.retraso ?? 0);
       const fin = inicio + tono.duracion;
@@ -133,7 +229,7 @@ class Sonido {
       ganancia.gain.setValueAtTime(0, inicio);
       ganancia.gain.linearRampToValueAtTime(tono.volumen ?? 0.2, inicio + 0.02);
       ganancia.gain.linearRampToValueAtTime(0, fin);
-      oscilador.connect(ganancia).connect(contexto.destination);
+      oscilador.connect(ganancia).connect(salida);
       oscilador.start(inicio);
       oscilador.stop(fin);
     }
