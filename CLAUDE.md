@@ -1,7 +1,7 @@
 # El Afinador
 
 Aventura gráfica 2D con combate por turnos. Alcance: una demo de 15-20 minutos. No construir nada fuera de él.
-Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso.
+Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso. `docs/GUION.md` describe la aventura pantalla a pantalla.
 
 ## Mundo
 Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se desafina y sus habitantes enloquecen. El protagonista es un afinador diminuto con una caja de herramientas. A los enemigos no se les mata: se les afina.
