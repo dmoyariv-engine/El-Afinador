@@ -253,3 +253,58 @@ describe('herramientas', () => {
     expect(responderA(ayudado).cadena).toBe(1);
   });
 });
+
+describe('patrón invertido', () => {
+  const VUELTA: readonly Gesto[] = ['inflarse', 'chirriar', 'embestir', 'aflojarse'];
+  const actual = (e: EstadoCombate): Gesto => e.patron[e.posicion]!;
+  const bien = (e: EstadoCombate): EstadoCombate =>
+    jugar(e, responder(RESPUESTA_CORRECTA[actual(e)]));
+
+  it('retrocede desde el gesto recién acertado al llegar a la cadena indicada', () => {
+    let estado = iniciarCombate(VUELTA, { invierteEn: 2 });
+    const orden: Gesto[] = [];
+    while (estado.resultado === 'enCurso') {
+      orden.push(actual(estado));
+      estado = bien(estado);
+    }
+    expect(orden).toEqual(['inflarse', 'chirriar', 'inflarse', 'aflojarse']);
+    expect(estado.resultado).toBe('victoria');
+  });
+
+  it('solo se da la vuelta una vez, aunque se rompa la cadena', () => {
+    let estado = bien(bien(iniciarCombate(VUELTA, { invierteEn: 2 })));
+    expect(estado.sentido).toBe(-1);
+    const error = actual(estado) === 'inflarse' ? 'tensar' : 'golpear';
+    estado = jugar(estado, responder(error), responder(error));
+    expect(estado).toMatchObject({ cadena: 0, sentido: -1 });
+    estado = bien(bien(estado));
+    expect(estado).toMatchObject({ cadena: 2, sentido: -1 });
+  });
+
+  it('avisa con un evento propio', () => {
+    const uno = bien(iniciarCombate(VUELTA, { invierteEn: 2 }));
+    const { eventos } = aplicarAccion(uno, responder('silenciar'));
+    expect(eventos.map(({ tipo }) => tipo)).toContain('patronInvertido');
+  });
+
+  it('si la Guardiana está en calma, el patrón no cambia', () => {
+    const estado = bien(bien(iniciarCombate(VUELTA, { invierteEn: 2, calma: true })));
+    expect(estado.sentido).toBe(1);
+  });
+});
+
+describe('ayudas de las decisiones', () => {
+  it('Zancuda para el primer golpe, pero la cadena se rompe igual', () => {
+    const inicio = iniciarCombate(PATRON, { golpeParado: true, cadenaInicial: 1 });
+    const primero = fallar(inicio);
+    expect(primero).toMatchObject({ temple: 5, cadena: 0, golpeParado: false });
+    const mismoTurno = fallar(primero);
+    expect(mismoTurno.temple).toBe(5);
+    expect(fallar(mismoTurno).temple).toBe(4);
+  });
+
+  it('el órgano da la primera nota y los vecinos ayudan a escuchar', () => {
+    expect(iniciarCombate(PATRON, { cadenaInicial: 1 }).cadena).toBe(1);
+    expect(iniciarCombate(PATRON, { escuchasExtra: 2 }).escuchas).toBe(6);
+  });
+});
