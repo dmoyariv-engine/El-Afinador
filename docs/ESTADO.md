@@ -1,14 +1,15 @@
 # Estado
 
-**Fase actual:** 1. El combate 1 está publicado con la nueva estética en https://dmoyariv-engine.github.io/El-Afinador/ (PR 1 y 2). David lo probó y no entendió cómo funciona el combate. El PR 3 añade una primera vuelta guiada y la fila de pistas, sin cambiar reglas.
+**Fase actual:** entre la 1 y la 2. El combate 1, guiado y con la nueva estética, está publicado en https://dmoyariv-engine.github.io/El-Afinador/ (PR 1, 2 y 3). El 26/12/2026 David dijo que «mola», que «tiene buena pinta», que quizá haya ajustes a futuro y que seguimos. Recordó que la idea es una aventura gráfica con elementos de rol.
 
-**Siguiente paso:** que David apruebe fusionar el PR 3, lo pruebe y diga si ahora se entiende y le divierte. La fase 2 sigue en espera hasta que apruebe la fase 1.
+**Siguiente paso:** que David valide `docs/GUION.md`. Propone la aventura pantalla a pantalla y cambia el orden de fases. Hasta entonces no se programan las pantallas.
 
 ## Fases
-- [ ] 1. Combate 1, sin herramientas, publicado en GitHub Pages. Falta la aprobación de David.
-- [ ] 2. Combates 2 y 3, diapasón y fuelle.
-- [ ] 3. Las 5 pantallas, navegación, puzles y guardado.
-- [ ] 4. Decisiones, 2 finales, sonido y pulido visual.
+Orden propuesto en el guion, pendiente de validar:
+- [x] 1. Combate 1.
+- [ ] 2. Pantallas 1 y 2, puzle 1, primera decisión y guardado.
+- [ ] 3. Pantallas 3 y 4, herramientas, puzles 2 y 3, combate 2 y segunda decisión.
+- [ ] 4. Pantalla 5, combate 3, dos finales, sonido y pulido.
 
 ## Especificación pendiente de construir
 
@@ -54,11 +55,8 @@ De implementación, fáciles de cambiar:
 | Tanteo: no escuchar nunca y memorizar lo que revela cada respuesta | 100 % | sin objetivo | 4,7 | 2,8 |
 
 ## Preguntas abiertas para David
-- **Pistas en los combates 2 y 3:** ¿se mantienen a la vista o se retiran para subir la dificultad?
-- **Escuchar es prescindible.** El tanteo gana siempre: averiguar un patrón de 3 cuesta como mucho 3 de temple, y uno de 4, 4 de los 5. Escuchar solo ahorra temple, que hoy no sirve para nada fuera del combate. Conviene decidirlo antes de fijar los combates 2 y 3.
-- **Diapasón:** ¿usarlo gasta una acción? ¿Los 2 gestos incluyen el del turno actual?
-- **Fuelle:** ¿gasta una acción? ¿El gesto aplazado vuelve en el turno siguiente y retrasa todo el patrón?
-- **Combate 3:** al invertirse, ¿desde qué gesto continúa el patrón?
+- Las reglas del diapasón, el fuelle, el patrón invertido, las pistas y los compañeros están en `docs/GUION.md`, con una propuesta para cada una.
+- **Escuchar es prescindible.** El tanteo gana siempre: averiguar un patrón de 3 cuesta como mucho 3 de temple, y uno de 4, 4 de los 5. Queda para los ajustes a futuro.
 
 ## Sin comprobar
 - Sonido, 60 fps, zonas seguras y bloqueo del zoom en un teléfono real. Solo se ha probado en Chromium con tamaño de móvil.
