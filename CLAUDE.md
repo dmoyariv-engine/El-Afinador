@@ -42,12 +42,19 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 | `src/datos/` | Gestos y criaturas |
 | `src/logica/` | Reglas puras. Solo importa de `logica/` y `datos/` (lo vigila `tests/arquitectura.test.ts`) |
 | `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas |
-| `src/graficos/` | Dibujos vectoriales provisionales, sustituibles sin tocar la lógica |
+| `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`) y su animación. Sustituibles sin tocar la lógica |
 | `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos |
 | `src/movil/` | Giro, zonas táctiles y bloqueo de gestos del navegador |
 | `simulador/` | Estrategias y partidas simuladas |
+| `arte/` | Código que dibuja las imágenes del juego. No se incluye en el build |
 
 El combate es una función: `aplicarAccion(estado, accion)` devuelve el estado nuevo y la lista de eventos. La escena representa los eventos en orden.
+
+## Arte
+- Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.
+- Las imágenes salen de `arte/*.js`: cada pieza se declara en `arte/exportar.js` con su caja y su origen, que es su punto de giro. No editar a mano `src/graficos/imagenes/` ni `piezas.json`.
+- Tras cambiar un dibujo: `node arte/generar.cjs` (necesita Playwright) y subir también las imágenes.
+- Las escenas trabajan en 1280x720; el lienzo y las imágenes tienen 1,5 píxeles por unidad (`DENSIDAD`). Toda escena llama a `encuadrar`.
 
 ## Móvil
 - Primero táctil y horizontal. En vertical, icono de girar y juego en pausa.

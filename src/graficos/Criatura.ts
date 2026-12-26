@@ -1,115 +1,172 @@
 import * as Phaser from 'phaser';
-import { COLOR } from './paleta';
-import { POSES, type NombrePose } from './poses';
+import { cambiarPieza, DENSIDAD, pieza } from './piezas';
+import { POSES, type NombrePose, type Pose } from './poses';
 
-const PUNTOS = 90;
-const NUBES = 9;
+type Imagen = Phaser.GameObjects.Image;
 
-/** Criatura vectorial: pasa de una pose a otra deformando el contorno. */
+const NUBES = 7;
+const APLASTAR_MS = 80;
+
+interface Ojo {
+  readonly pupila: Imagen;
+  readonly parpado: Imagen;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Criatura de piezas recortadas. Cambia de pose aplastándose. El origen está en el suelo. */
 export class Criatura extends Phaser.GameObjects.Container {
-  private readonly cuerpo: Phaser.GameObjects.Graphics;
-  private readonly polvo: Phaser.GameObjects.Graphics;
-  private readonly contorno = Array.from({ length: PUNTOS }, () => new Phaser.Math.Vector2());
-  private readonly dibujo = Array.from({ length: PUNTOS }, () => new Phaser.Math.Vector2());
-  private readonly ojos = new Phaser.Math.Vector2();
-  private readonly rgb = { r: 0, g: 0, b: 0 };
-  private apertura = 0;
-  private bocaAncho = 0;
-  private bocaAlto = 0;
-  private opacidadPolvo = 1;
-  private pose: NombrePose = 'oculto';
+  private readonly todo: Phaser.GameObjects.Container;
+  private readonly cuerpo: Imagen;
+  private readonly tubos: readonly Imagen[];
+  private readonly brazos: readonly Imagen[];
+  private readonly cara: Phaser.GameObjects.Container;
+  private readonly boca: Imagen;
+  private readonly antenas: Imagen;
+  private readonly ojos: readonly Ojo[];
+  private readonly nubes: readonly Imagen[];
+  private readonly chirridos: Imagen;
+  private readonly vapor: Phaser.GameObjects.Particles.ParticleEmitter;
+  private nombre: NombrePose = 'oculto';
+  private pose: Pose = POSES.oculto;
+  private apertura = this.pose.ojos;
+  private polvo = 1;
   private tiempo = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
-    this.cuerpo = scene.add.graphics();
-    this.polvo = scene.add.graphics();
-    this.add([this.cuerpo, this.polvo]);
-    this.acercar(1);
+    const nueva = (nombre: Parameters<typeof pieza>[3], px = 0, py = 0): Imagen =>
+      pieza(scene, px, py, nombre);
+
+    this.vapor = scene.add.particles(0, 0, 'vapor', {
+      lifespan: 1500,
+      frequency: 260,
+      speedY: { min: -70, max: -45 },
+      speedX: { min: 4, max: 26 },
+      scale: { start: 0.35, end: 1.3 },
+      alpha: { start: 0.4, end: 0 },
+    });
+    this.tubos = [nueva('tubo_a'), nueva('tubo_b'), nueva('tubo_c')];
+    this.brazos = [nueva('bracito'), nueva('bracito').setFlipX(true)];
+    // Al reflejar la imagen, el hombro pasa al otro lado.
+    this.brazos[1]!.setOrigin(1 - this.brazos[1]!.originX, this.brazos[1]!.originY);
+    this.cuerpo = nueva(this.pose.cuerpo);
+    this.chirridos = nueva('chirridos', 0, -150).setAlpha(0);
+
+    this.antenas = nueva('antenas', 0, -62);
+    this.boca = nueva(this.pose.boca, -2, 43);
+    const ojo = (tipo: 'a' | 'b', px: number, py: number): Ojo & { readonly base: Imagen } => ({
+      base: nueva(`ojo_${tipo}`, px, py),
+      pupila: nueva('pupila', px, py),
+      parpado: nueva(`parpado_${tipo}`, px, py),
+      x: px,
+      y: py,
+    });
+    const ojos = [ojo('a', -29, -10), ojo('b', 27, -14)];
+    this.ojos = ojos;
+    this.cara = scene.add.container(0, 0, [
+      this.antenas,
+      nueva('mascara'),
+      this.boca,
+      ...ojos.flatMap(({ base, pupila, parpado }) => [base, pupila, parpado]),
+    ]);
+
+    this.todo = scene.add.container(0, 0, [
+      ...[-74, -28, 34, 80].map((px) => nueva('pata', px)),
+      this.vapor,
+      ...this.tubos,
+      ...this.brazos,
+      this.cuerpo,
+      this.chirridos,
+      this.cara,
+    ]);
+    this.nubes = Array.from({ length: NUBES }, () => nueva('nube'));
+    this.add([nueva('sombra', 0, 2), this.todo, ...this.nubes]);
+    this.vestir();
+    this.actualizar(0);
     scene.add.existing(this);
   }
 
-  mostrar(pose: NombrePose): void {
-    this.pose = pose;
+  mostrar(nombre: NombrePose): void {
+    if (nombre === this.nombre) return;
+    this.nombre = nombre;
+    this.scene.tweens.killTweensOf(this.todo);
+    this.scene.tweens.chain({
+      targets: this.todo,
+      tweens: [
+        {
+          scaleX: 1.15,
+          scaleY: 0.6,
+          duration: APLASTAR_MS,
+          ease: 'Quad.in',
+          onComplete: () => this.vestir(),
+        },
+        { scaleX: 1, scaleY: 1, duration: 480, ease: 'Elastic.out' },
+      ],
+    });
   }
 
   actualizar(delta: number): void {
     this.tiempo += delta / 1000;
-    this.acercar(1 - Math.exp(-delta / 80));
-    this.dibujarCuerpo();
-    this.dibujarPolvo();
-  }
-
-  /** Acerca la forma actual a la de la pose. Con 1 la copia entera. */
-  private acercar(parte: number): void {
-    const pose = POSES[this.pose];
-    const hacia = (actual: number, destino: number): number => actual + (destino - actual) * parte;
-
-    this.contorno.forEach((punto, i) => {
-      const destino = pose.contorno((i / PUNTOS) * Math.PI * 2);
-      punto.set(hacia(punto.x, destino.x), hacia(punto.y, destino.y));
-    });
-    this.ojos.set(hacia(this.ojos.x, pose.ojos.x), hacia(this.ojos.y, pose.ojos.y));
-    this.apertura = hacia(this.apertura, pose.apertura);
-    this.bocaAncho = hacia(this.bocaAncho, pose.boca.ancho);
-    this.bocaAlto = hacia(this.bocaAlto, pose.boca.alto);
-    this.opacidadPolvo = hacia(this.opacidadPolvo, this.pose === 'oculto' ? 1 : 0);
-
-    const destino = Phaser.Display.Color.IntegerToRGB(pose.color);
-    this.rgb.r = hacia(this.rgb.r, destino.r);
-    this.rgb.g = hacia(this.rgb.g, destino.g);
-    this.rgb.b = hacia(this.rgb.b, destino.b);
-  }
-
-  private dibujarCuerpo(): void {
     const t = this.tiempo;
-    const g = this.cuerpo.clear();
-    let dx = 0;
-    if (this.pose === 'chirriar') dx = Math.sin(t * 70) * 5;
-    if (this.pose === 'oculto') dx = Math.sin(t * 9) * 4;
-    const respiracion = 1 + Math.sin(t * (this.pose === 'inflarse' ? 7 : 2.5)) * 0.025;
+    const { temblor, respiracion, mascara, tubos, brazos } = this.pose;
+    const aire = Math.sin(t * respiracion[1]) * respiracion[0];
 
-    let arriba = 120;
-    this.contorno.forEach((punto, i) => {
-      // Respira desde el suelo, para que no flote.
-      const y = 120 - (120 - punto.y) * respiracion;
-      this.dibujo[i]!.set(punto.x * respiracion + dx, y);
-      arriba = Math.min(arriba, y);
+    this.todo.x = Math.sin(t * temblor[1]) * temblor[0];
+    this.cuerpo.setScale((1 + aire * 0.6) / DENSIDAD, (1 + aire) / DENSIDAD);
+    // Lo que va encima del cuerpo sube y baja con él.
+    this.cara.setPosition(mascara[0], mascara[1] * (1 + aire));
+    this.cara.rotation = mascara[2] + Math.sin(t * 1.7) * 0.025;
+    this.antenas.rotation = Math.sin(t * 3.1) * 0.06;
+    this.tubos.forEach((tubo, i) => {
+      const [x, y, giro] = tubos[i]!;
+      tubo.setPosition(x, y * (1 + aire));
+      tubo.rotation = giro + Math.sin(t * 2.3 + i) * 0.035;
     });
-
-    g.fillStyle(COLOR.tinta, 0.45).fillEllipse(0, 124, 330, 34);
-
-    // Tubos de órgano que le crecen en la cabeza.
-    [34, 54, 42].forEach((largo, i) => {
-      const alto = largo + Math.sin(t * 3 + i) * 3;
-      const x = this.ojos.x + dx + (i - 1) * 30;
-      g.fillStyle(COLOR.laton).fillRect(x - 9, arriba - alto, 18, alto + 80);
-      g.fillStyle(COLOR.tinta).fillEllipse(x, arriba - alto, 18, 8);
+    this.brazos.forEach((brazo, i) => {
+      const [x, y, giro] = brazos[i]!;
+      brazo.setPosition(x, y);
+      brazo.rotation = (i ? -1 : 1) * (giro + Math.sin(t * 4 + i * 2) * 0.14);
     });
+    this.chirridos.setAlpha(this.nombre === 'chirriar' && Math.sin(t * 26) > -0.2 ? 1 : 0);
 
-    const color = Phaser.Display.Color.GetColor(this.rgb.r, this.rgb.g, this.rgb.b);
-    g.fillStyle(color).fillPoints(this.dibujo, true);
-    g.lineStyle(7, COLOR.tinta).strokePoints(this.dibujo, true, true);
-
-    const ox = this.ojos.x + dx;
-    const oy = this.ojos.y;
-    for (const lado of [-1, 1]) {
-      const x = ox + lado * 32;
-      g.fillStyle(COLOR.crema).fillEllipse(x, oy, 42, Math.max(6, 46 * this.apertura));
-      g.fillStyle(COLOR.tinta).fillEllipse(x - 5, oy, 15, Math.max(6, 20 * this.apertura));
-    }
-    g.fillStyle(COLOR.tinta).fillEllipse(ox, oy + 58, this.bocaAncho, this.bocaAlto);
+    this.mirar(delta);
+    this.moverPolvo(delta);
   }
 
-  /** Nube que rodea a la criatura mientras su gesto es un secreto. */
-  private dibujarPolvo(): void {
-    const g = this.polvo.clear();
-    if (this.opacidadPolvo < 0.02) return;
-    g.fillStyle(COLOR.polvo, 0.55 * this.opacidadPolvo);
-    for (let i = 0; i < NUBES; i++) {
-      const angulo = (i / NUBES) * Math.PI * 2 + this.tiempo * 0.9;
-      const radio = 34 + 12 * Math.sin(this.tiempo * 3 + i * 1.7);
-      g.fillCircle(Math.cos(angulo) * 135, 45 + Math.sin(angulo) * 62, radio);
+  /** Cambia las piezas propias de cada pose. */
+  private vestir(): void {
+    this.pose = POSES[this.nombre];
+    cambiarPieza(this.cuerpo, this.pose.cuerpo);
+    cambiarPieza(this.boca, this.pose.boca);
+    const [x, y, giro] = this.pose.tubos[1];
+    this.vapor.setPosition(x + Math.sin(giro) * 100, y - Math.cos(giro) * 100);
+  }
+
+  private mirar(delta: number): void {
+    const parpadeo = this.tiempo % 3.4 < 0.12 ? 0 : 1;
+    const destino = this.pose.ojos * parpadeo;
+    this.apertura += (destino - this.apertura) * (1 - Math.exp(-delta / 45));
+    // Mira hacia el afinador, abajo a la izquierda, con pequeños vaivenes.
+    const px = -5 + Math.sin(this.tiempo * 1.3) * 3;
+    for (const { pupila, parpado, x, y } of this.ojos) {
+      pupila.setPosition(x + px, y + 4);
+      parpado.setCrop(0, 0, parpado.width, parpado.height * (1 - this.apertura));
     }
+  }
+
+  /** Polvareda que rodea a la criatura mientras su gesto es un secreto. */
+  private moverPolvo(delta: number): void {
+    const destino = this.nombre === 'oculto' ? 1 : 0;
+    this.polvo += (destino - this.polvo) * (1 - Math.exp(-delta / 110));
+    this.nubes.forEach((nube, i) => {
+      const angulo = (i / NUBES) * Math.PI * 2 + this.tiempo * 0.8;
+      const lejos = 1 + (1 - this.polvo) * 0.7;
+      nube
+        .setPosition(Math.cos(angulo) * 138 * lejos, -34 + Math.sin(angulo) * 34 * lejos)
+        .setScale((0.95 + 0.2 * Math.sin(this.tiempo * 2.6 + i * 1.7)) / DENSIDAD)
+        .setAlpha(this.polvo * 0.92)
+        .setVisible(this.polvo > 0.02);
+    });
   }
 }

@@ -1,11 +1,11 @@
 # Estado
 
-**Fase actual:** 1, combate 1 jugable sin herramientas. Pendiente de que David revise el pull request.
+**Fase actual:** 1. El combate 1 está publicado en https://dmoyariv-engine.github.io/El-Afinador/ con formas simples (PR 1). El PR 2 lo rehace con la estética aprobada, sin cambiar reglas.
 
-**Siguiente paso:** cuando David apruebe, fusionar, comprobar la publicación en https://dmoyariv-engine.github.io/El-Afinador/ y pasarle 3-5 cosas que probar. Después, esperar a que diga que la ha probado antes de empezar la fase 2.
+**Siguiente paso:** que David apruebe fusionar el PR 2 y lo pruebe en el móvil. Aún no ha opinado sobre la jugabilidad ni ha aprobado la fase 1, así que la fase 2 sigue en espera.
 
 ## Fases
-- [x] 1. Combate 1, sin herramientas, con formas simples, listo para publicar en GitHub Pages.
+- [ ] 1. Combate 1, sin herramientas, publicado en GitHub Pages. Falta la aprobación de David.
 - [ ] 2. Combates 2 y 3, diapasón y fuelle.
 - [ ] 3. Las 5 pantallas, navegación, puzles y guardado.
 - [ ] 4. Decisiones, 2 finales, sonido y pulido visual.
@@ -25,8 +25,8 @@
 
 Tras cada combate, el jugador elige si la criatura se queda en el barrio o le acompaña. Debe producir al menos un cambio visible. La demo tiene 2 finales. La partida se guarda en localStorage.
 
-### Dirección artística (fase 4)
-Ilustración orgánica y texturizada: madera húmeda, latón oxidado, polvo y luz cálida filtrada. Animaciones pequeñas en todos los elementos. Humor físico y extraño. Diseños originales. Hasta validar la jugabilidad, formas vectoriales sencillas separadas de la lógica.
+### Dirección artística
+Ilustración orgánica y texturizada: madera húmeda, latón oxidado, polvo y luz cálida filtrada. Animaciones pequeñas en todos los elementos. Humor físico y extraño. Diseños originales. Los gráficos van separados de la lógica.
 
 ### Verificación
 Tests de todas las reglas y de la solución de cada puzle. Simulador de 1.000 partidas por combate: al azar, menos del 15 % de victorias; escuchando y memorizando, más del 90 %.
@@ -36,6 +36,7 @@ Aprobadas por David el 26/12/2026:
 - Tras fallar, el gesto queda a la vista y acertar en el segundo intento suma +1 a la cadena.
 - Patrón del combate 1: Inflarse, Aflojarse, Chirriar. Los cuatro botones se ven desde el principio. Embestir se reserva para el combate 2.
 - En la fase 1, perder lleva a un inicio sencillo desde el que se puede repetir.
+- La dirección artística se adelanta a la fase 1, con Machinarium como referencia de tono. David comparó la muestra dibujada por código con una ilustración por IA y eligió la dibujada por código.
 
 De implementación, fáciles de cambiar:
 - No hay botón de pasar turno: un turno sin acierto es el que agota sus acciones fallando.
