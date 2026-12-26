@@ -27,14 +27,18 @@ export class Criatura extends Phaser.GameObjects.Container {
   private readonly nubes: readonly Imagen[];
   private readonly chirridos: Imagen;
   private readonly vapor: Phaser.GameObjects.Particles.ParticleEmitter;
-  private nombre: NombrePose = 'oculto';
-  private pose: Pose = POSES.oculto;
-  private apertura = this.pose.ojos;
-  private polvo = 1;
+  private nombre: NombrePose;
+  private pose: Pose;
+  private apertura: number;
+  private polvo: number;
   private tiempo = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, nombre: NombrePose = 'oculto') {
     super(scene, x, y);
+    this.nombre = nombre;
+    this.pose = POSES[nombre];
+    this.apertura = this.pose.ojos;
+    this.polvo = nombre === 'oculto' ? 1 : 0;
     const nueva = (nombre: Parameters<typeof pieza>[3], px = 0, py = 0): Imagen =>
       pieza(scene, px, py, nombre);
 

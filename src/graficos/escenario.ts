@@ -6,15 +6,56 @@ export const SUELO = 508;
 /** Color de la penumbra: iguala las piezas sueltas con el fondo, que ya lleva la viñeta. */
 const PENUMBRA = 0xc9b79c;
 
+const VAIVEN = { yoyo: true, repeat: -1, ease: 'Sine.inOut' };
+
+/** Lámpara que cuelga del techo. Devuelve su luz, para poder apagarla o encenderla. */
+export function lampara(
+  scene: Phaser.Scene,
+  x: number,
+  techo: number,
+  encendida = true,
+): Phaser.GameObjects.Container {
+  const luz = scene.add
+    .container(0, 142, [
+      pieza(scene, 0, 0, 'lampara_luz'),
+      resplandor(scene, 0, 0, 150).setAlpha(0.4),
+      resplandor(scene, 0, 0, 30, 0xfff0c0).setAlpha(0.8),
+    ])
+    .setAlpha(encendida ? 1 : 0);
+  const todo = scene.add.container(x, techo, [pieza(scene, 0, 0, 'lampara'), luz]);
+  scene.tweens.add({
+    ...VAIVEN,
+    targets: todo,
+    angle: { from: -2.2, to: 2.2 },
+    duration: 2100 + (x % 7) * 90,
+  });
+  return luz;
+}
+
+/** Polvo que flota en la luz. */
+export function polvo(scene: Phaser.Scene): void {
+  scene.add.particles(0, 0, 'destello', {
+    x: { min: 280, max: 980 },
+    y: { min: 60, max: 500 },
+    lifespan: 5200,
+    frequency: 190,
+    speedX: { min: 4, max: 14 },
+    speedY: { min: -12, max: 4 },
+    scale: { min: 0.025 / DENSIDAD, max: 0.075 / DENSIDAD },
+    alpha: { values: [0, 0.9, 0] },
+    tint: 0xffe9b8,
+    advance: 5200,
+  });
+}
+
 /** Interior del órgano: fondo pintado y las piezas que se mueven sobre él. */
 export function montarEscenario(scene: Phaser.Scene): void {
   pieza(scene, 0, 0, 'fondo');
-  const vaiven = { yoyo: true, repeat: -1, ease: 'Sine.inOut' };
 
   (['ropa1', 'ropa2', 'ropa3'] as const).forEach((nombre, i) => {
     const prenda = pieza(scene, 520 + i * 35, 192 + i * 3.5, nombre).setTint(PENUMBRA);
     scene.tweens.add({
-      ...vaiven,
+      ...VAIVEN,
       targets: prenda,
       angle: { from: -6, to: 8 },
       duration: 1300 + i * 170,
@@ -30,31 +71,11 @@ export function montarEscenario(scene: Phaser.Scene): void {
     scene.tweens.add({ targets: rueda, angle, duration, repeat: -1 });
   }
 
-  for (const [x, techo, duration] of [
-    [420, 0, 2300],
-    [872, -26, 2700],
-  ] as const) {
-    const lampara = scene.add.container(x, techo, [
-      pieza(scene, 0, 0, 'lampara'),
-      resplandor(scene, 0, 142, 150).setAlpha(0.4),
-      resplandor(scene, 0, 142, 30, 0xfff0c0).setAlpha(0.8),
-    ]);
-    scene.tweens.add({ ...vaiven, targets: lampara, angle: { from: -2.2, to: 2.2 }, duration });
-  }
+  lampara(scene, 420, 0);
+  lampara(scene, 872, -26);
 
   const rayos = pieza(scene, 0, 0, 'rayos').setBlendMode(Phaser.BlendModes.ADD);
-  scene.tweens.add({ ...vaiven, targets: rayos, alpha: { from: 0.5, to: 0.2 }, duration: 3100 });
+  scene.tweens.add({ ...VAIVEN, targets: rayos, alpha: { from: 0.5, to: 0.2 }, duration: 3100 });
 
-  scene.add.particles(0, 0, 'destello', {
-    x: { min: 280, max: 980 },
-    y: { min: 60, max: 500 },
-    lifespan: 5200,
-    frequency: 190,
-    speedX: { min: 4, max: 14 },
-    speedY: { min: -12, max: 4 },
-    scale: { min: 0.025 / DENSIDAD, max: 0.075 / DENSIDAD },
-    alpha: { values: [0, 0.9, 0] },
-    tint: 0xffe9b8,
-    advance: 5200,
-  });
+  polvo(scene);
 }

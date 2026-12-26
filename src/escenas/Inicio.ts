@@ -4,8 +4,11 @@ import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { montarEscenario, SUELO } from '../graficos/escenario';
 import { encuadrar, pieza } from '../graficos/piezas';
+import { nuevaPartida, type Partida } from '../logica/partida';
+import { cargarPartida } from '../movil/guardado';
+import { ESCENA, type Llegada } from './Exploracion';
 
-/** Menú provisional de la fase 1: lleva al combate 1 y recibe al jugador tras ganar o perder. */
+/** Menú: seguir la partida guardada o empezar otra. */
 export class Inicio extends Phaser.Scene {
   constructor() {
     super('Inicio');
@@ -25,14 +28,20 @@ export class Inicio extends Phaser.Scene {
       ease: 'Sine.inOut',
     });
     new Afinador(this, 400, SUELO).setScale(1.5);
+    const guardada = cargarPartida();
+    const jugar = (partida: Partida): void => {
+      sonido.efecto('boton');
+      this.scene.start(ESCENA[partida.pantalla], { partida } satisfies Llegada);
+    };
     new Boton(this, 640, 400, {
       icono: 'jugar',
       lado: 200,
-      alPulsar: () => {
-        sonido.efecto('boton');
-        this.scene.start('Combate');
-      },
+      alPulsar: () => jugar(guardada ?? nuevaPartida()),
     });
+    // La partida guardada no se pierde hasta que la nueva avanza.
+    if (guardada) {
+      new Boton(this, 860, 420, { icono: 'repetir', alPulsar: () => jugar(nuevaPartida()) });
+    }
     this.cameras.main.fadeIn(250, 20, 16, 13);
   }
 }

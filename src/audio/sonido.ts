@@ -46,6 +46,31 @@ const EFECTOS = {
     { onda: 'square', desde: 160, hasta: 120, duracion: 0.25, volumen: 0.08 },
     { onda: 'square', desde: 170, hasta: 127, duracion: 0.25, volumen: 0.08 },
   ],
+  // Los tubos del portón: cuanto más largo, más grave.
+  corto: [{ onda: 'triangle', desde: 784, duracion: 0.55, volumen: 0.2 }],
+  mediano: [{ onda: 'triangle', desde: 523.25, duracion: 0.6, volumen: 0.22 }],
+  largo: [{ onda: 'triangle', desde: 329.63, duracion: 0.7, volumen: 0.26 }],
+  tela: [{ onda: 'sawtooth', desde: 900, hasta: 180, duracion: 0.22, volumen: 0.03 }],
+  porton: [0, 0.18, 0.36, 0.54].map((retraso) => ({
+    onda: 'square' as const,
+    desde: 70,
+    hasta: 95,
+    retraso,
+    duracion: 0.15,
+    volumen: 0.1,
+  })),
+  golpeSeco: [{ onda: 'square', desde: 140, hasta: 60, duracion: 0.09, volumen: 0.1 }],
+  diapason: [
+    { desde: 880, duracion: 1.8, volumen: 0.16 },
+    { desde: 1764, duracion: 1.1, volumen: 0.04 },
+  ],
+  ronquido: [{ onda: 'sawtooth', desde: 62, hasta: 96, duracion: 0.9, volumen: 0.035 }],
+  despertar: [
+    { onda: 'sawtooth', desde: 90, hasta: 640, duracion: 0.7, volumen: 0.06 },
+    { onda: 'square', desde: 60, hasta: 130, retraso: 0.1, duracion: 0.6, volumen: 0.07 },
+  ],
+  fragua: [{ onda: 'triangle', desde: 90, hasta: 220, duracion: 0.6, volumen: 0.16 }],
+  mural: acorde([392, 523.25, 659.25, 523.25, 784], 0.16, 0.5),
   victoria: acorde([261.63, 329.63, 392, 523.25], 0.14, 1.4),
   derrota: [{ onda: 'triangle', desde: 260, hasta: 65, duracion: 1.2, volumen: 0.25 }],
 } as const satisfies Record<string, readonly Tono[]>;
