@@ -138,8 +138,7 @@ export class Combate extends Phaser.Scene {
         }),
       ]),
     );
-    this.pistas = new Pistas(this, 400, 618, patron.length, retratos);
-    this.pistas.descubrir(pistas(this.estado));
+    this.pistas = new Pistas(this, 400, 618, retratos, pistas(this.estado));
     this.mano = new Mano(this);
     this.esperarJugador();
     this.cameras.main.fadeIn(250, 20, 16, 13);

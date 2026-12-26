@@ -1,11 +1,13 @@
 // Pantalla 4, abajo: el puente roto y la balanza. Arriba: el puente donde espera Zancuda.
-function abismo(x0,x1){c.save();c.beginPath();c.rect(x0,470,x1-x0,260);c.clip();const g=c.createLinearGradient(0,470,0,720);g.addColorStop(0,'#8a7547');g.addColorStop(.45,'#3d2f1c');g.addColorStop(1,'#0f0905');c.fillStyle=g;c.fillRect(x0,470,x1-x0,260);for(let x=x0-20;x<x1+20;x+=rr(46,74))tubo(x,rr(30,52),440,760,{base:'#6f5a36',tex:[['mancha',.8],['veta',.6]],cil:.8,trama:.2,m:.6,t:1});const v=c.createLinearGradient(0,470,0,720);v.addColorStop(0,'rgba(190,164,104,.55)');v.addColorStop(.5,'rgba(60,44,24,.6)');v.addColorStop(1,'rgba(10,6,3,.94)');c.fillStyle=v;c.fillRect(x0,470,x1-x0,260);c.restore()}
+function abismo(){c.save();c.beginPath();c.rect(0,470,W,260);c.clip();const v=c.createLinearGradient(0,470,0,720);v.addColorStop(0,'rgba(60,44,24,0)');v.addColorStop(.5,'rgba(48,34,18,.62)');v.addColorStop(1,'rgba(10,6,3,.96)');c.fillStyle=v;c.fillRect(0,470,W,260);c.restore()}
+// Suelo solo en los tramos [x0, x1].
+function sueloEn(...tramos){c.save();c.beginPath();for(const[x0,x1]of tramos)c.rect(x0,0,x1-x0,H);c.clip();suelo();c.restore()}
 // Canto astillado de un suelo que se acaba. s = 1 si el vacío queda a la derecha.
-function rotura(x,s){for(const[y,h,l]of[[478,16,30],[494,22,12],[516,30,40],[546,42,18],[588,58,34],[646,80,10]])pieza(tiembla(lin([[x-s*70,y],[x+s*l,y],[x+s*(l-9),y+h*.4],[x+s*(l+7),y+h*.6],[x+s*(l-4),y+h],[x-s*70,y+h]]),1),{base:'#53391f',tex:[['vetaH',1],['mancha',.8],'grano'],trama:.2,borde:0,tinta:0}),linea([[x+s*l*.4,y],[x+s*l,y],[x+s*(l-9),y+h*.4],[x+s*(l+7),y+h*.6],[x+s*(l-4),y+h],[x+s*l*.4,y+h]],2.2,.9,undefined,false)}
+function rotura(x,s){for(const[y,h,l]of[[478,16,30],[494,22,12],[516,30,40],[546,42,18],[588,58,34],[646,80,10]])pieza(tiembla(lin([[x-s*2,y],[x+s*l,y],[x+s*(l-9),y+h*.4],[x+s*(l+7),y+h*.6],[x+s*(l-4),y+h],[x-s*2,y+h]]),1),{base:'#53391f',tex:[['vetaH',1],['mancha',.8],'grano'],trama:.2,borde:0,tinta:0}),linea([[x+s*l*.4,y],[x+s*l,y],[x+s*(l-9),y+h*.4],[x+s*(l+7),y+h*.6],[x+s*(l-4),y+h],[x+s*l*.4,y+h]],2.2,.9,undefined,false)}
 function fondoPasarela(){lejania();
  for(const[x,w,y,b]of[[36,88,-10,'#6d5431'],[204,74,-10,'#7d6238'],[1090,96,-10,'#6a5433'],[1236,86,-10,'#7a5e36']])tubo(x,w,y,760,{base:b,tex:[['veta',.9],['mancha',.8],['chorro',.7],['verdin',.5],'grano'],cil:.9,trama:.3,m:.9,aros:[70+rr(-20,20),340+rr(-20,20)],boca:x==204?420:0});
- suelo();abismo(930,1300);tubo(1236,86,470,760,{base:'#5a4426',tex:[['veta',.9],['mancha',.8]],cil:1,trama:.4});rotura(930,1);
- for(const[x0,y0,x1,y1]of[[948,500,1010,560],[960,486,1034,512]])linea([[x0,y0],[(x0+x1)/2,y1+14],[x1,y1]],2.6);
+ abismo();sueloEn([0,1010]);rotura(1010,1);
+ for(const[x0,y0,x1,y1]of[[1028,500,1090,560],[1040,486,1114,512]])linea([[x0,y0],[(x0+x1)/2,y1+14],[x1,y1]],2.6);
  // pasarela de arriba: su suelo está en y = 226
  for(const x of[430,640,850,1060,1240])linea([[x,-10],[x+rr(-4,4),226]],2.4);
  pieza(rec(268,226,1030,17,2),{base:'#6a4826',tex:[['vetaH',1],['mancha',.8],'grano'],trama:.4,borde:5,tinta:2.5});for(let i=0;i<13;i++)linea([[290+i*78,227],[288+i*78+rr(-4,4),242]],1.7);
@@ -25,7 +27,7 @@ function fondoPuente(){c.fillStyle='#b39d64';c.fillRect(0,0,W,H);const g=c.creat
  for(let i=0;i<13;i++){const x=i*104+rr(-20,20);tubo(x,rr(40,70),rr(120,300),760,{base:'#b7a26a',tex:[['mancha',.5],['veta',.3]],cil:.5,trama:.1,m:.6,t:.9,boca:rr(360,430)})}velo('#dcc78c',[.4,.5]);halo(700,190,400,'#fff0c4',.5);
  for(const[x,w,b]of[[60,120,'#6d5431'],[210,66,'#7d6238'],[1230,110,'#6a5433']])tubo(x,w,-10,760,{base:b,tex:[['veta',.9],['mancha',.8],['chorro',.7],['verdin',.5],'grano'],cil:.9,trama:.3,m:.9,aros:[120+rr(-20,20),380+rr(-20,20)]});
  cable([0,120],[1280,70],90);cable([120,210],[1200,150],70,1.3);
- suelo();abismo(944,1110);rotura(944,1);rotura(1112,-1);
+ abismo();sueloEn([0,944],[1112,W]);rotura(944,1);rotura(1112,-1);
  // postes y cuerdas del puente
  for(const x of[930,1126]){pieza(rec(x-11,340,22,166,1.2),{base:'#6a4826',tex:[['veta',1],'grano'],cil:.6,trama:.4,borde:4,tinta:2.3});pieza(eli(x,336,14,12,.6),{base:'#a5823f',tex:[['oxido',.9]],vol:.7,borde:3,tinta:2})}
  arco(1208,500);
@@ -39,7 +41,7 @@ const paseante=(col,gorra)=>()=>{linea([[-4,-18],[-9,-1]],3.4);linea([[4,-18],[1
 function saco(){linea([[0,-150],[0,0]],3);pieza(tiembla(sm([[-8,0],[8,0],[30,28],[38,66],[22,88],[-22,88],[-38,66],[-30,28]],true,4),1),{base:'#9a7b4a',tex:[['cuero',.8],['mancha',1],'grano'],vol:.8,trama:.4,borde:5,tinta:2.4});linea([[-10,2],[10,3]],4);linea([[-20,40],[-6,46],[10,38]],1.7)}
 const vinetaZQueda=()=>marco(()=>{const g=c.createLinearGradient(0,-140,0,130);g.addColorStop(0,'#e6cf94');g.addColorStop(.6,'#a98f5a');g.addColorStop(1,'#1a1008');c.fillStyle=g;c.fillRect(-200,-150,400,300);for(let i=0;i<6;i++)tubo(-170+i*68,rr(24,38),rr(-150,-60),140,{base:'#a8925c',tex:[['mancha',.5]],cil:.5,trama:.1,m:.5,t:1});halo(0,-60,170,'#fff0c0',.5);
  for(const[x,w]of[[-200,98],[102,98]])pieza(rec(x,76,w,80,1.5),{base:'#5e452a',tex:[['vetaH',1],['mancha',.8],'grano'],trama:.3,borde:4,tinta:2.2});
- c.save();c.translate(0,80);c.scale(.6,.6);zancudaFija('afinada',[0,-196,0],[-205,-176,176,205]);c.restore();pieza(rec(-108,72,216,10,1),{base:'#7a5530',tex:[['vetaH',1],'grano'],borde:3,tinta:2});
+ c.save();c.translate(0,80);c.scale(.52,.52);zancudaFija('afinada',[0,-196,0],[-236,-205,205,236]);c.restore();pieza(rec(-108,72,216,10,1),{base:'#7a5530',tex:[['vetaH',1],'grano'],borde:3,tinta:2});
  for(const[x,col,s]of[[-132,'#8c3d22',1],[-58,'#4d6a62',-1],[6,'#6a4c5c',1],[66,'#7a6a2c',-1]]){c.save();c.translate(x,72);c.scale(1.05,1.05);linea([[-3,-14],[-8*s,0]],2.6);linea([[3,-14],[8*s,0]],2.6);linea([[5,-28],[15,-38]],2.4);pieza(tiembla(sm([[-7,-34],[7,-34],[10,-12],[-10,-12]],true,3),.6),{base:col,tex:['grano'],borde:2,tinta:1.7});pieza(eli(1,-42,8,8,.4),{base:'#d8a878',tex:[],borde:1,tinta:1.7});c.restore()}});
 const vinetaZAcompana=()=>marco(()=>{const g=c.createLinearGradient(0,-140,0,90);g.addColorStop(0,'#8c7446');g.addColorStop(1,'#e2c582');c.fillStyle=g;c.fillRect(-200,-150,400,240);for(let i=0;i<6;i++)tubo(-170+i*70,rr(26,40),rr(-150,-40),92,{base:'#a8925c',tex:[['mancha',.5]],cil:.5,trama:.1,m:.5,t:1});halo(130,-10,170,'#fff0c0',.7);sueloVineta();
  c.save();c.translate(-66,110);c.scale(-.66,.66);zancudaFija('afinada',[0,-192,.06],[-128,-20,60,150]);c.restore();

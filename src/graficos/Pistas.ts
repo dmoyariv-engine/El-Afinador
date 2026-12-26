@@ -13,18 +13,18 @@ export class Pistas {
   private readonly medallones: readonly Phaser.GameObjects.Image[];
   private readonly foco: Phaser.GameObjects.Image;
   private readonly flechas: readonly Phaser.GameObjects.Image[];
-  private conocidas: readonly (Gesto | null)[];
 
   constructor(
     private readonly scene: Phaser.Scene,
     x: number,
     y: number,
-    total: number,
     /** Retratos de la criatura: cada una tiene los suyos. */
     private readonly retratos: 'pista' | 'zpista',
+    /** Gestos que ya se conocen al empezar. */
+    private conocidas: readonly (Gesto | null)[],
   ) {
+    const total = conocidas.length;
     const lugar = (i: number): number => x + (i - (total - 1) / 2) * PASO;
-    this.conocidas = Array.from({ length: total }, () => null);
     this.foco = resplandor(scene, lugar(0), y, 92).setAlpha(0.6);
     const bucle = pieza(scene, x, y + 50, 'bucle');
     bucle.scaleX *= (PASO * (total - 1)) / ANCHO_BUCLE;
@@ -34,8 +34,8 @@ export class Pistas {
         pieza(scene, lugar(i) + PASO / 2, y, 'flecha'),
       ),
     ];
-    this.medallones = this.conocidas.map((_, i) =>
-      pieza(scene, lugar(i), y, 'pista_oculta').setScale(REPOSO),
+    this.medallones = conocidas.map((gesto, i) =>
+      pieza(scene, lugar(i), y, gesto ? `${retratos}_${gesto}` : 'pista_oculta').setScale(REPOSO),
     );
     scene.tweens.add({
       targets: this.foco,

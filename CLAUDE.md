@@ -31,6 +31,7 @@ Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se 
 - Respuesta incorrecta: cadena a 0 y -1 de temple. Si queda una acción, se puede reintentar.
 - Turno terminado sin acierto: cadena a 0 y -1 de temple. Máximo -1 de temple por turno.
 - Un acierto termina el turno. Victoria: cadena igual a la longitud del patrón.
+- Herramientas, un uso por combate y solo al empezar el turno. Diapasón: gasta 1 acción, revela el gesto actual y el siguiente, y cuenta como escuchar en los dos. Fuelle: aplaza el gesto actual y termina el turno, sin daño y sin tocar la cadena.
 - Temple inicial: 5. Al llegar a 0, se vuelve a la pantalla anterior sin perder progreso.
 - Cada gesto se distingue por silueta, color y sonido. El sonido nunca es el único canal.
 

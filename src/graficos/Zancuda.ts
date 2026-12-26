@@ -66,7 +66,7 @@ const POSTURAS: Record<PoseDeCombate | 'puente', Postura> = {
     cuerpo: 'zcuerpo_embestir',
     cadera: [-70, -150],
     giro: -0.22,
-    pies: [-40, 60, 150, 215],
+    pies: [-190, -112, 150, 215],
     pupilas: [
       [-68, -81],
       [-35, -84],
