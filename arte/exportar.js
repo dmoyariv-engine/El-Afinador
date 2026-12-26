@@ -62,6 +62,14 @@ const PIEZAS = {
   escucha_si: [[-13, -13, 13, 13], farolillo(true)],
   escucha_no: [[-13, -13, 13, 13], farolillo(false)],
   alambre: [[-68, -14, 70, 4], alambre],
+  pista_oculta: [[-48, -48, 48, 48], incognita],
+  pista_inflarse: [[-48, -48, 48, 48], retrato('inflarse')],
+  pista_aflojarse: [[-48, -48, 48, 48], retrato('aflojarse')],
+  pista_chirriar: [[-48, -48, 48, 48], retrato('chirriar')],
+  pista_embestir: [[-48, -48, 48, 48], retrato('embestir')],
+  flecha: [[-16, -14, 20, 14], flecha],
+  bucle: [[-124, -14, 118, 32], bucle],
+  mano: [[-20, -96, 96, 16], mano],
   rotulo: [[-318, -170, 318, 74], rotulo],
 };
 

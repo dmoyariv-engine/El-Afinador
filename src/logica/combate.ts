@@ -16,6 +16,8 @@ export interface EstadoCombate {
   readonly escuchado: boolean;
   /** Ya se ha perdido temple en este turno; no se puede perder más. */
   readonly herido: boolean;
+  /** Posiciones del patrón cuyo gesto ya se ha visto alguna vez. */
+  readonly descubiertos: readonly boolean[];
   readonly resultado: Resultado;
 }
 
@@ -52,12 +54,28 @@ export function iniciarCombate(patron: readonly Gesto[]): EstadoCombate {
     temple: TEMPLE_INICIAL,
     escuchado: false,
     herido: false,
+    descubiertos: patron.map(() => false),
     resultado: 'enCurso',
   };
 }
 
+/** Posición del turno actual dentro del patrón. */
+export function posicionActual(estado: EstadoCombate): number {
+  return estado.turno % estado.patron.length;
+}
+
 function gestoActual(estado: EstadoCombate): Gesto {
-  return estado.patron[estado.turno % estado.patron.length]!;
+  return estado.patron[posicionActual(estado)]!;
+}
+
+/** El patrón tal como lo conoce el jugador: null en los gestos que aún no ha visto. */
+export function pistas(estado: EstadoCombate): readonly (Gesto | null)[] {
+  return estado.patron.map((gesto, i) => (estado.descubiertos[i] ? gesto : null));
+}
+
+function descubrir(estado: EstadoCombate): EstadoCombate {
+  const posicion = posicionActual(estado);
+  return { ...estado, descubiertos: estado.descubiertos.map((visto, i) => visto || i === posicion) };
 }
 
 /** Gesto del turno si el jugador ya lo conoce, o null si sigue oculto. La escena solo debe leer este. */
@@ -90,7 +108,7 @@ function escuchar(estado: EstadoCombate): Paso {
   if (!puedeEscuchar(estado)) return { estado, eventos: [] };
   return {
     estado: {
-      ...estado,
+      ...descubrir(estado),
       acciones: estado.acciones - 1,
       escuchas: estado.escuchas - 1,
       escuchado: true,
@@ -99,7 +117,8 @@ function escuchar(estado: EstadoCombate): Paso {
   };
 }
 
-function responder(estado: EstadoCombate, respuesta: Respuesta): Paso {
+function responder(anterior: EstadoCombate, respuesta: Respuesta): Paso {
+  const estado = descubrir(anterior);
   const gesto = gestoActual(estado);
   const eventos: Evento[] = [];
   if (gestoVisible(estado) === null) eventos.push({ tipo: 'gestoRevelado', gesto });
