@@ -1,0 +1,66 @@
+# El Afinador
+
+Aventura gráfica 2D con combate por turnos. Alcance: una demo de 15-20 minutos. No construir nada fuera de él.
+Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso.
+
+## Mundo
+Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se desafina y sus habitantes enloquecen. El protagonista es un afinador diminuto con una caja de herramientas. A los enemigos no se les mata: se les afina.
+
+## Pilares
+1. Cada combate es un puzle.
+2. Cada herramienta sirve en combate y en exploración.
+3. Sin texto narrativo ni diálogos: gestos, sonidos y viñetas. Solo hay texto en menús y ajustes.
+4. Sin niveles, experiencia ni estadísticas.
+
+## Forma de trabajo
+- David trabaja solo desde el móvil: no pedirle ejecutar comandos, abrir localhost ni editar archivos.
+- GitHub es la única fuente de verdad. Commit y push tras cada bloque que funcione y antes de parar o preguntar; comprobar que el push ha llegado.
+- Una rama y un pull request por fase. No fusionar en `main` sin su visto bueno. Los fallos se corrigen en un pull request nuevo.
+- No empezar una fase hasta que diga que ha probado la anterior y la aprueba.
+- Si una regla es ambigua o contradictoria, preguntarle antes de inventar.
+- Si el simulador no cumple los objetivos, enseñarle los datos y proponer ajustes antes de cambiar reglas.
+- No subir claves, `node_modules` ni `dist`.
+- Mantener `docs/ESTADO.md` al día en cada pull request.
+
+## Reglas de combate
+- La criatura repite en bucle un patrón de 3-4 gestos, uno por turno.
+- Inflarse → Golpear. Aflojarse → Tensar. Chirriar → Silenciar. Embestir → Usar escenario.
+- El gesto está oculto hasta que el jugador responde o escucha.
+- 2 acciones por turno. Escuchar cuesta 1 y revela el gesto. Usos por combate: longitud del patrón + 1.
+- Acierto sin haber escuchado ese turno: +1 a la cadena. Tras escuchar: conserva la cadena, pero no suma.
+- Respuesta incorrecta: cadena a 0 y -1 de temple. Si queda una acción, se puede reintentar.
+- Turno terminado sin acierto: cadena a 0 y -1 de temple. Máximo -1 de temple por turno.
+- Un acierto termina el turno. Victoria: cadena igual a la longitud del patrón.
+- Temple inicial: 5. Al llegar a 0, se vuelve a la pantalla anterior sin perder progreso.
+- Cada gesto se distingue por silueta, color y sonido. El sonido nunca es el único canal.
+
+## Arquitectura
+Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
+
+| Carpeta | Contenido |
+| --- | --- |
+| `src/datos/` | Gestos y criaturas |
+| `src/logica/` | Reglas puras. Solo importa de `logica/` y `datos/` (lo vigila `tests/arquitectura.test.ts`) |
+| `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas |
+| `src/graficos/` | Dibujos vectoriales provisionales, sustituibles sin tocar la lógica |
+| `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos |
+| `src/movil/` | Giro, zonas táctiles y bloqueo de gestos del navegador |
+| `simulador/` | Estrategias y partidas simuladas |
+
+El combate es una función: `aplicarAccion(estado, accion)` devuelve el estado nuevo y la lista de eventos. La escena representa los eventos en orden.
+
+## Móvil
+- Primero táctil y horizontal. En vertical, icono de girar y juego en pausa.
+- Zonas táctiles de al menos 48x48 px CSS tras escalar: usar `Boton` o `ladoTactil`. Nada depende de pasar el cursor.
+- El lienzo vive dentro de las zonas seguras. El audio se activa con el primer toque.
+- Objetivo: 60 fps en un móvil de gama media.
+
+## Comandos
+- `npm ci`: instalar.
+- `npm test`: tests, incluidas las 1.000 partidas por estrategia.
+- `npm run simular`: tabla de resultados del simulador.
+- `npm run build`: comprobación de tipos y build.
+- `npm run dev`: servidor local.
+- `npm run preview`: sirve el último build.
+
+`.github/workflows/ci.yml` ejecuta tests y build en cada pull request, y publica en GitHub Pages al llegar a `main`. La ruta base de Vite es el nombre del repositorio.

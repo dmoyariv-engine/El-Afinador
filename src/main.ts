@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { sonido } from './audio/sonido';
-import { PruebaTecnica } from './escenas/PruebaTecnica';
+import { Combate } from './escenas/Combate';
+import { Inicio } from './escenas/Inicio';
 import { bloquearGestosDelNavegador, pausarEnVertical, seguirTamano } from './movil/pantalla';
 import './estilos.css';
 
@@ -19,7 +20,7 @@ const juego = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // El sonido lo genera src/audio; Phaser no debe abrir otro contexto.
   audio: { noAudio: true },
-  scene: [PruebaTecnica],
+  scene: [Inicio, Combate],
 });
 
 seguirTamano(juego, contenedor);

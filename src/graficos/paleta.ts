@@ -1,0 +1,16 @@
+export const COLOR = {
+  fondo: 0x14100d,
+  pared: 0x241a13,
+  tubo: 0x3d2c1c,
+  tuboBorde: 0x5a4227,
+  laton: 0xa87d35,
+  suelo: 0x2e2117,
+  luz: 0xf2c45a,
+  crema: 0xf4e6c8,
+  tinta: 0x1b1410,
+  apagado: 0x4a3a2b,
+  boton: 0x33261b,
+  temple: 0xe9785a,
+  oculto: 0x8a7a66,
+  polvo: 0xb9a88d,
+} as const;
