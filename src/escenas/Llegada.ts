@@ -78,7 +78,7 @@ export class Llegada extends Exploracion {
       y: PAJARO.y - 56,
       ancho: 130,
       alto: 140,
-      desde: 450,
+      desde: 420,
       alUsar: () => (superada(this.partida, 'tela') ? this.cantar() : this.destapar()),
     });
     for (const nombre of ORDEN_TUBOS) {
@@ -114,8 +114,8 @@ export class Llegada extends Exploracion {
     // La fragua de Carcoma devuelve la luz a la casa: se queda abierta.
     const conLuz = this.partida.carcoma === 'seQueda';
     if (conLuz) {
-      this.add.rectangle(x, y, 72, 84, 0xffd27a);
-      resplandor(this, x, y, 150).setAlpha(0.6);
+      this.add.rectangle(x, y, 72, 84, 0xd9a04a);
+      resplandor(this, x, y, 150).setAlpha(0.4);
     }
     this.postigos = [pieza(this, x - 38, y, 'postigo'), pieza(this, x + 38, y, 'postigo')];
     this.girarPostigos(conLuz ? -0.5 : 1);

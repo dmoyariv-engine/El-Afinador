@@ -111,8 +111,8 @@ export abstract class Exploracion extends Phaser.Scene {
   /** Escena propia al entrar, con los toques bloqueados. */
   protected abstract alEntrar(): Promise<void> | void;
 
-  protected objeto({ x, y, ancho, alto, desde, alUsar }: Objeto): void {
-    zonaTactil(this, x, y, ancho, alto).on(Phaser.Input.Events.POINTER_UP, async () => {
+  protected objeto({ x, y, ancho, alto, desde, alUsar }: Objeto): Phaser.GameObjects.Zone {
+    return zonaTactil(this, x, y, ancho, alto).on(Phaser.Input.Events.POINTER_UP, async () => {
       if (!this.atender()) return;
       this.marcarToque(x, y);
       if (!(await this.caminar(desde))) return;
