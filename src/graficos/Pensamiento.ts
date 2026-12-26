@@ -11,7 +11,18 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   largo: [0.36, ['tubo_largo', 0, 120]],
   cajon: [0.95, ['cajon', 0, 0]],
   carcoma: [0.95, ['pista_inflarse', 0, 0]],
+  zancuda: [0.95, ['zpista_embestir', 0, 0]],
   salida: [1.1, ['salida', 0, 0]],
+  vuelta: [-1.1, ['salida', 0, 0]],
+  diapason: [0.75, ['diapason', 0, 32]],
+  fuelle: [0.6, ['fuelle', 0, 0]],
+  valvula: [1, ['valvula', 0, 0]],
+  ondas1: [0.62, ['onda', -36, 0]],
+  ondas2: [0.62, ['onda', -46, 0], ['onda', -26, 0]],
+  ondas3: [0.62, ['onda', -56, 0], ['onda', -36, 0], ['onda', -16, 0]],
+  jaula: [0.5, ['jaula', 0, -78], ['fuelle', 0, 34]],
+  barril: [0.65, ['barril', 0, 48]],
+  plato: [0.55, ['plato', 0, 24]],
 };
 
 const CENTRO = { x: 30, y: -104 };
@@ -37,7 +48,8 @@ export class Pensamiento {
         .container(CENTRO.x * lado + (i - (dibujos.length - 1) / 2) * PASO, CENTRO.y, [
           ...partes.map(([nombre, px, py]) => pieza(this.scene, px, py, nombre)),
         ])
-        .setScale(escala);
+        // Una escala negativa refleja el dibujo.
+        .setScale(escala, Math.abs(escala));
       globo.add(hueco);
       if (i > 0) {
         const flecha = pieza(this.scene, hueco.x - PASO / 2, CENTRO.y + 36, 'flecha');

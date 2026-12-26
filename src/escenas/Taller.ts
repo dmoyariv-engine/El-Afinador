@@ -1,25 +1,19 @@
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import type { Destino } from '../datos/aventura';
 import { Criatura } from '../graficos/Criatura';
-import { SUELO } from '../graficos/escenario';
-import { ALTO, ANCHO, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { elegirDestino } from '../graficos/Eleccion';
+import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
+import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import {
   abrirCajon,
   CAJON_DIAPASON,
   montarTaller,
-  SITIO_CARCOMA,
   type Taller as Decorado,
 } from '../graficos/taller';
-import { zonaTactil } from '../graficos/zona';
 import { completar, decidir, superada } from '../logica/partida';
 import { CAMINO, Exploracion } from './Exploracion';
 
 const FRAGUA = { x: 836, tamano: 0.75 };
-const OPCIONES: readonly { readonly destino: Destino; readonly x: number }[] = [
-  { destino: 'seQueda', x: 372 },
-  { destino: 'acompana', x: 908 },
-];
 /** Hasta aquí se puede caminar mientras Carcoma tapa el paso. */
 const PASO_CORTADO = 500;
 
@@ -44,7 +38,7 @@ export class Taller extends Exploracion {
     const pose = { cajon: 'dormida', carcoma: 'oculto' } as const;
     if (carcoma !== 'acompana') {
       const quieta = etapa === 'cajon' || etapa === 'carcoma' ? pose[etapa] : 'afinada';
-      this.carcoma = new Criatura(this, SITIO_CARCOMA, SUELO, quieta);
+      this.carcoma = new Criatura(this, SITIO_RIVAL, SUELO, quieta);
     }
     if (carcoma === 'seQueda') {
       this.carcoma.setPosition(FRAGUA.x, SUELO).setScale(-FRAGUA.tamano, FRAGUA.tamano);
@@ -84,7 +78,7 @@ export class Taller extends Exploracion {
 
   protected override async alEntrar(): Promise<void> {
     if (this.partida.etapa === 'decision') await this.elegir();
-    if (this.partida.etapa === 'carcoma') this.mano.señalar({ x: SITIO_CARCOMA, y: SUELO - 110 });
+    if (this.partida.etapa === 'carcoma') this.mano.señalar({ x: SITIO_RIVAL, y: SUELO - 110 });
   }
 
   override update(tiempo: number, delta: number): void {
@@ -117,8 +111,7 @@ export class Taller extends Exploracion {
       ancho: 140,
       alto: 240,
       desde: 1190,
-      // La galería llega en la fase 3; por ahora la salida lleva al inicio.
-      alUsar: () => this.salir('derecha', 'inicio'),
+      alUsar: () => this.salir('derecha', 'galeria'),
     });
   }
 
@@ -160,41 +153,13 @@ export class Taller extends Exploracion {
     this.tweens.killTweensOf(cajon);
     cajon.setAngle(0).setX(310);
     abrirCajon(cajon);
-    const luz = resplandor(this, cajon.x, cajon.y, 130).setAlpha(0.8);
-    const diapason = pieza(this, cajon.x, cajon.y, 'diapason');
-    this.tweens.add({ targets: luz, y: 250, duration: 700, ease: 'Back.out' });
-    this.tweens.add({
-      targets: diapason,
-      y: 280,
-      scale: 1.7 / DENSIDAD,
-      duration: 700,
-      ease: 'Back.out',
-    });
-    await this.esperar(750);
-
-    sonido.efecto('diapason');
-    this.tweens.add({ targets: diapason, x: 313, duration: 30, yoyo: true, repeat: 30 });
-    for (let i = 0; i < 3; i++) {
-      this.onda(cajon.x, 220);
-      await this.esperar(330);
-    }
     this.progresar(completar(this.partida, 'cajon'));
-    this.tweens.add({ targets: luz, alpha: 0, duration: 300 });
-    this.tweens.add({
-      targets: diapason,
-      ...this.afinador.sitioCaja,
-      scale: 1 / DENSIDAD,
-      duration: 420,
-      ease: 'Quad.in',
-    });
-    await this.esperar(440);
-    diapason.destroy();
-    this.afinador.llevarDiapason();
+    await this.recoger('diapason', cajon.x, cajon.y);
     await this.despertar();
   }
 
   private async despertar(): Promise<void> {
-    this.afinador.mirarA(SITIO_CARCOMA);
+    this.afinador.mirarA(SITIO_RIVAL);
     await this.esperar(350);
     this.carcoma.mostrar('chirriar');
     sonido.efecto('despertar');
@@ -203,19 +168,13 @@ export class Taller extends Exploracion {
     await this.esperar(1000);
     this.carcoma.mostrar('oculto');
     await this.esperar(700);
-    await this.combatir();
-  }
-
-  private async combatir(): Promise<void> {
-    this.cameras.main.fadeOut(300, 20, 16, 13);
-    await this.esperar(320);
-    this.scene.start('Combate', { partida: this.partida });
+    await this.combatir('carcoma');
   }
 
   private async tocarCarcoma(): Promise<void> {
     this.afinador.actuar();
     if (this.partida.etapa === 'carcoma') {
-      await this.combatir();
+      await this.combatir('carcoma');
       return;
     }
     if (this.partida.etapa === 'cajon') {
@@ -246,52 +205,13 @@ export class Taller extends Exploracion {
   /** Dos viñetas: Carcoma se queda en la fragua o se marcha con el afinador. */
   private async elegir(): Promise<void> {
     await this.esperar(500);
-    const sombra = this.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.72).setAlpha(0);
-    this.tweens.add({ targets: sombra, alpha: 1, duration: 300 });
-    const vinetas = OPCIONES.map(({ destino, x }, i) => {
-      const vineta = pieza(this, x, 360, `vineta_${destino}`).setScale(0);
-      this.tweens.add({
-        targets: vineta,
-        scale: 1.15 / DENSIDAD,
-        delay: 250 + i * 180,
-        duration: 420,
-        ease: 'Back.out',
-      });
-      return vineta;
-    });
-    // No se elige hasta ver las dos: la decisión no se puede deshacer.
-    await this.esperar(1000);
-    const elegido = await this.tocarOpcion();
-    sonido.efecto('acierto');
-    vinetas.forEach((vineta, i) => {
-      const elegida = OPCIONES[i]!.destino === elegido;
-      this.tweens.add({
-        targets: vineta,
-        alpha: 0,
-        scale: (elegida ? 1.5 : 0.8) / DENSIDAD,
-        delay: elegida ? 350 : 0,
-        duration: 350,
-        onComplete: () => vineta.destroy(),
-      });
-    });
-    this.tweens.add({ targets: sombra, alpha: 0, delay: 350, duration: 400 });
-    this.progresar(decidir(this.partida, elegido));
+    const elegido = await elegirDestino(this, 'carcoma');
+    this.progresar(decidir(this.partida, 'carcoma', elegido));
     await this.esperar(800);
     if (elegido === 'seQueda') await this.encenderFragua();
     else await this.encoger();
     this.limites = [130, 1190];
     this.abrirSalida();
-  }
-
-  private tocarOpcion(): Promise<Destino> {
-    return new Promise((resolver) => {
-      const zonas = OPCIONES.map(({ destino, x }) =>
-        zonaTactil(this, x, 360, 440, 350).once(Phaser.Input.Events.POINTER_UP, () => {
-          for (const zona of zonas) zona.destroy();
-          resolver(destino);
-        }),
-      );
-    });
   }
 
   private async encenderFragua(): Promise<void> {
@@ -347,17 +267,5 @@ export class Taller extends Exploracion {
     sonido.efecto('victoria');
     this.acompanar(this.carcoma);
     await this.esperar(800);
-  }
-
-  private onda(x: number, y: number): void {
-    const circulo = this.add.circle(x, y, 40).setStrokeStyle(5, 0xf3e2b8);
-    this.tweens.add({
-      targets: circulo,
-      scale: 7,
-      alpha: 0,
-      duration: 900,
-      ease: 'Quad.out',
-      onComplete: () => circulo.destroy(),
-    });
   }
 }

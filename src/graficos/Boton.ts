@@ -1,13 +1,16 @@
 import * as Phaser from 'phaser';
 import type { Respuesta } from '../datos/gestos';
+import type { Herramienta } from '../datos/herramientas';
 import { pieza } from './piezas';
 import { zonaTactil } from './zona';
 
-export type Icono = Respuesta | 'escuchar' | 'jugar' | 'repetir';
+export type Icono = Respuesta | Herramienta | 'escuchar' | 'jugar' | 'repetir';
 
 interface Opciones {
   readonly icono: Icono;
   readonly lado?: number;
+  /** Tamaño del dibujo respecto al original. */
+  readonly escala?: number;
   readonly alPulsar: () => void;
 }
 
@@ -19,20 +22,23 @@ export class Boton extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, opciones: Opciones) {
     super(scene, x, y);
     const lado = opciones.lado ?? 140;
+    const escala = opciones.escala ?? 1;
+    this.setScale(escala);
     this.placa = pieza(scene, 0, 0, `boton_${opciones.icono}`);
     this.add(this.placa);
     scene.add.existing(this);
 
     const zona = zonaTactil(scene, x, y, lado);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => zona.destroy());
     let apoyado = false;
     const soltar = (): void => {
       apoyado = false;
-      this.setScale(1);
+      this.setScale(escala);
     };
     zona.on(Phaser.Input.Events.POINTER_DOWN, () => {
       if (!this.activo) return;
       apoyado = true;
-      this.setScale(0.9);
+      this.setScale(escala * 0.9);
     });
     zona.on(Phaser.Input.Events.POINTER_OUT, soltar);
     zona.on(Phaser.Input.Events.POINTER_UP, () => {

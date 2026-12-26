@@ -2,6 +2,8 @@ import * as Phaser from 'phaser';
 import { DENSIDAD, pieza, resplandor } from './piezas';
 
 export const SUELO = 508;
+/** Donde espera la criatura a la que hay que afinar. */
+export const SITIO_RIVAL = 716;
 
 /** Color de la penumbra: iguala las piezas sueltas con el fondo, que ya lleva la viñeta. */
 const PENUMBRA = 0xc9b79c;

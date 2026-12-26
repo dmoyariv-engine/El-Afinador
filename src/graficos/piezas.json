@@ -223,11 +223,11 @@
     0.5,
     0.91111
   ],
-  "vineta_seQueda": [
+  "vineta_carcoma_seQueda": [
     0.49282,
     0.49102
   ],
-  "vineta_acompana": [
+  "vineta_carcoma_acompana": [
     0.49282,
     0.49102
   ],
@@ -238,6 +238,154 @@
   "salida": [
     0.46154,
     0.5
+  ],
+  "zcuerpo_oculto": [
+    0.5,
+    0.93333
+  ],
+  "zcuerpo_inflarse": [
+    0.5,
+    0.92523
+  ],
+  "zcuerpo_aflojarse": [
+    0.49057,
+    0.78431
+  ],
+  "zcuerpo_chirriar": [
+    0.5,
+    0.94118
+  ],
+  "zcuerpo_embestir": [
+    0.67568,
+    0.8875
+  ],
+  "zcuerpo_afinada": [
+    0.5,
+    0.93617
+  ],
+  "zpendulo": [
+    0.5,
+    0.92308
+  ],
+  "zpata": [
+    0.5,
+    0.06977
+  ],
+  "zpie": [
+    0.52,
+    0.64706
+  ],
+  "zpista_inflarse": [
+    0.5,
+    0.5
+  ],
+  "zpista_aflojarse": [
+    0.5,
+    0.5
+  ],
+  "zpista_chirriar": [
+    0.5,
+    0.5
+  ],
+  "zpista_embestir": [
+    0.5,
+    0.5
+  ],
+  "fondo_galeria": [
+    0,
+    0
+  ],
+  "tubo_alto_a": [
+    0.5,
+    0.98077
+  ],
+  "tubo_alto_b": [
+    0.5,
+    0.98077
+  ],
+  "valvula": [
+    0.5,
+    0.5
+  ],
+  "onda": [
+    -0.5,
+    0.5
+  ],
+  "vecino": [
+    0.5,
+    0.68
+  ],
+  "jaula": [
+    0.5,
+    0.05682
+  ],
+  "fuelle": [
+    0.50725,
+    0.5
+  ],
+  "gorro": [
+    0.47059,
+    1.15
+  ],
+  "afinador_calvo": [
+    0.47059,
+    0.80702
+  ],
+  "fondo_pasarela": [
+    0,
+    0
+  ],
+  "viga": [
+    0.5,
+    0.5
+  ],
+  "plato": [
+    0.5,
+    0.84848
+  ],
+  "barril": [
+    0.5,
+    0.90323
+  ],
+  "fondo_puente": [
+    0,
+    0
+  ],
+  "puente": [
+    0.07018,
+    0.47368
+  ],
+  "paseante_a": [
+    0.46154,
+    0.91304
+  ],
+  "paseante_b": [
+    0.46154,
+    0.91304
+  ],
+  "paseante_c": [
+    0.46154,
+    0.91304
+  ],
+  "saco": [
+    0.5,
+    0.60938
+  ],
+  "vineta_zancuda_seQueda": [
+    0.49282,
+    0.49102
+  ],
+  "vineta_zancuda_acompana": [
+    0.49282,
+    0.49102
+  ],
+  "boton_diapason": [
+    0.5,
+    0.4878
+  ],
+  "boton_fuelle": [
+    0.5,
+    0.4878
   ],
   "boton_golpear": [
     0.5,
