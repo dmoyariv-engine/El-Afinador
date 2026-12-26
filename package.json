@@ -11,6 +11,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "simular": "vitest run tests/simulador.test.ts --reporter=default --silent=false",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
