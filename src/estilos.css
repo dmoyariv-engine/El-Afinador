@@ -1,0 +1,72 @@
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #14100d;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* El juego vive dentro de la zona segura: nada queda bajo la muesca ni la barra de inicio. */
+#juego {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+#juego canvas {
+  display: block;
+  touch-action: none;
+}
+
+#girar {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  background: #14100d;
+}
+
+#girar svg {
+  width: min(48vw, 220px);
+  fill: none;
+  stroke: #d9a441;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#girar .telefono {
+  transform-origin: 60px 60px;
+  animation: girar 2.4s ease-in-out infinite;
+}
+
+@keyframes girar {
+  0%,
+  25% {
+    transform: rotate(0);
+  }
+  60%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+
+@media (orientation: portrait) {
+  #girar {
+    display: grid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #girar .telefono {
+    animation: none;
+  }
+}
