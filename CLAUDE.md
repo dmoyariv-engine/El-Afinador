@@ -32,6 +32,8 @@ Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se 
 - Turno terminado sin acierto: cadena a 0 y -1 de temple. Máximo -1 de temple por turno.
 - Un acierto termina el turno. Victoria: cadena igual a la longitud del patrón.
 - Herramientas, un uso por combate y solo al empezar el turno. Diapasón: gasta 1 acción, revela el gesto actual y el siguiente, y cuenta como escuchar en los dos. Fuelle: aplaza el gesto actual y termina el turno, sin daño y sin tocar la cadena.
+- La Guardiana invierte el patrón una vez, al llegar a cadena 2: retrocede desde el último gesto acertado. No lo hace si se le devolvió el huevo.
+- Las decisiones dan ayudas pequeñas (`ayudas` en `logica/partida.ts`). Todo combate se puede ganar sin ellas.
 - Temple inicial: 5. Al llegar a 0, se vuelve a la pantalla anterior sin perder progreso.
 - Cada gesto se distingue por silueta, color y sonido. El sonido nunca es el único canal.
 
@@ -40,7 +42,7 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/datos/` | Gestos, criaturas, etapas de la aventura, puzles y pistas |
+| `src/datos/` | Gestos, criaturas, objetos, mapa, decisiones, puzles y pistas |
 | `src/logica/` | Reglas puras. Solo importa de `logica/` y `datos/` (lo vigila `tests/arquitectura.test.ts`) |
 | `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas. Las de la aventura extienden `Exploracion` |
 | `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`) y su animación. Sustituibles sin tocar la lógica |
@@ -51,7 +53,7 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 
 El combate es una función: `aplicarAccion(estado, accion)` devuelve el estado nuevo y la lista de eventos. La escena representa los eventos en orden.
 
-La aventura es lineal: `Partida` guarda la pantalla, la etapa pendiente y las decisiones. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION`.
+La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las zonas visitadas y las decisiones. Los requisitos de cada hecho y de cada paso del mapa están en `logica/partida.ts`, y los tests recorren todos los estados para que ninguno deje sin salida. Un requisito no puede dejar de cumplirse por una decisión posterior. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION`.
 
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.

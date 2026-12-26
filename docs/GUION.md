@@ -1,6 +1,6 @@
 # Guion de la demo: Barrio de la Madera
 
-Aprobado por David el 26/12/2026, con sus propuestas de reglas y su orden de fases. Duración estimada: 15-20 minutos.
+El guion lineal lo aprobó David el 26/12/2026. Ese mismo día pidió varias decisiones determinantes, un avance no lineal y objetos que se consiguen en una zona y se usan en otra, y dejó las decisiones de diseño a Claude hasta la versión final. Esto es lo construido. Duración estimada, sin cronometrar con jugadores: 15-20 minutos.
 
 ## La historia en cinco líneas
 El barrio vive dentro de los tubos de un órgano. Un día el órgano se desafina y los vecinos enloquecen.
@@ -11,20 +11,52 @@ Afinar no es vencer a nadie: es encontrarle un sitio a cada uno.
 ## Cómo se juega
 - **Tocar el suelo:** el afinador camina hasta allí.
 - **Tocar un objeto:** se acerca y lo usa.
-- **Tocar la caja de herramientas:** salen el diapasón y el fuelle. Se toca uno y después el objeto.
+- **Tocar la caja de herramientas:** salen las herramientas y los objetos recogidos. Se toca uno y después dónde usarlo.
 - **Tocar al afinador:** piensa una viñeta con una pista. Es la única ayuda y nunca lleva texto.
+- **Tocar el mapa:** se vuelve a cualquier zona ya visitada. Aparece al salir del taller.
 - Fallar un puzle no castiga: algo gracioso ocurre y se vuelve a intentar.
 
+## El mapa
+
+```
+              desván ─────────(con Zancuda)───────── cámara
+             /   |                                     |
+ (montacargas) (escala)                    puente ──(con el puente y la reja)
+           |     |                           |
+llegada ─ taller ─ galería ────────────── pasarela
+           |     |
+           └─ sótano
+```
+
+La galería es el cruce. Tras conseguir el fuelle, el sótano y el desván se pueden hacer antes o después de la pasarela y el puente. Al desván se llega por la escala de la galería o por el montacargas del sótano, según a dónde se mande el vapor. A la cámara se llega por el puente o por la claraboya, según lo que haga Zancuda.
+
 ## El rol: decisiones, no números
-Tras cada combate aparecen dos viñetas, y se toca una: la criatura **se queda** en el barrio o te **acompaña**. No hay opción buena ni mala.
+Se eligen entre viñetas y no se pueden deshacer. No hay opción buena ni mala.
 
-| Criatura | Si se queda | Si te acompaña |
+| Decisión | Opciones | Qué cambia |
 | --- | --- | --- |
-| **Carcoma**, el fuelle con patas (taller) | Sopla la fragua: se encienden las farolas de todo el barrio | Camina detrás de ti. En cada combate siguiente destapa el primer medallón |
-| **Zancuda**, la de patas de alambre (pasarela) | Maneja el puente: los vecinos vuelven a cruzar | Te sigue a zancadas. En el combate 3 para el primer golpe |
-| **Guardiana**, la del nido (cámara) | Su nido pasa a una campana sin corriente y ella cuida el registro | El nido viaja en tu caja de herramientas |
+| **Carcoma** (taller) | Se queda en la fragua | Farolas encendidas. La caldera se enciende llevando un ascua |
+| | Te acompaña | Enciende la caldera ella. En los combates destapa el primer gesto |
+| **Vapor** (sótano) | A las casas | Los vecinos descuelgan una escala al desván. Dos escuchas más por combate |
+| | Al órgano | Funciona el montacargas. Los combates empiezan con una campana encendida |
+| **Zancuda** (puente) | Se queda | Baja el puente. Para entrar en la cámara hay que traer la manivela del desván |
+| | Te acompaña | El puente queda en alto. Te sube a la cámara por la claraboya y para el primer golpe del combate 3 |
+| **Nido** (cámara) | A una campana | El órgano vuelve a sonar |
+| | Contigo | El órgano suena y la Guardiana se marcha contigo |
+| | En su tubo | El órgano se queda callado para siempre |
 
-## Las cinco pantallas
+## Los objetos
+
+| Objeto | Dónde está | Dónde se usa |
+| --- | --- | --- |
+| Diapasón | Cajón del taller | Galería y combates |
+| Fuelle | Jaula de la galería | Pasarela, desván y combates |
+| Aceitera | Cajón de abajo del taller | Palanca oxidada del sótano |
+| Ascua | Fragua, si Carcoma se queda | Caldera del sótano |
+| Manivela | Desván, al resolver las campanas | Reja del puente, si Zancuda se queda |
+| Huevo (opcional) | Repisa del desván, soplando con el fuelle | Dárselo a la Guardiana: su combate no se da la vuelta y nace otro polluelo |
+
+## Las pantallas
 
 ### 1. Llegada
 **Se ve:** la boca de un tubo caído, un portón cerrado, tres tubos cortos junto a él y un bulto tapado con tela roja. Una vecina cierra la ventana tapándose los oídos.
@@ -41,7 +73,7 @@ Si se falla, el pájaro niega con la cabeza y repite. Enseña lo mismo que el co
 
 **Qué se hace:** un cajón tiembla. Dentro está el **diapasón**. Al cogerlo suena, y el fuelle que roncaba se despierta: es Carcoma, y tapa la salida.
 
-**Combate 1:** Inflarse, Aflojarse, Chirriar. Es el que ya está hecho.
+**Combate 1:** Inflarse, Aflojarse, Chirriar. Es el que enseña a combatir.
 
 **Primera decisión:** Carcoma se queda o te acompaña.
 
@@ -67,22 +99,36 @@ La gracia es que un barril de corcho pesa más que el protagonista.
 
 **Combate 2, Zancuda:** Embestir, Inflarse, Chirriar, Aflojarse. Es el primero con herramientas.
 
-**Segunda decisión:** Zancuda se queda o te acompaña.
+**Tercera decisión:** Zancuda se queda o te acompaña.
 
-### 5. Cámara del registro
-**Se ve:** el gran tirador del órgano, atascado con tela roja, y la Guardiana abrazada a él. Detrás se intuye algo que se mueve.
+### 5. Sótano
+**Se ve:** la caldera del barrio, apagada, tres manómetros y tres palancas. La tercera está oxidada.
 
-**Combate 3, Guardiana:** Inflarse, Chirriar, Embestir, Aflojarse. Al llegar a dos campanas, la rueda de la pared gira, la fila de medallones se da la vuelta y el patrón sigue al revés.
+**Puzle 4, necesita la aceitera y fuego:**
+1. Encender la caldera: con el ascua o con Carcoma.
+2. Engrasar la palanca oxidada.
+3. Dejar las tres agujas en verde. La primera palanca mueve la primera y la segunda aguja; la segunda, la segunda y la tercera; la tercera, solo la primera. Solución: **primera una vez, segunda dos y tercera una**, en cualquier orden.
 
-**Después:** la Guardiana se aparta y se ve el nido. **Tercera decisión:** dónde estará a salvo. El afinador quita la tela y acciona el registro.
+La aguja que se pasa silba y vuelve abajo. **Segunda decisión:** a dónde va el vapor.
 
-## Los dos finales
-Son tres decisiones, así que siempre hay mayoría.
+### 6. Desván
+**Se ve:** cuatro campanas con un signo, una claraboya cerrada y un nido abandonado en una repisa.
 
-- **El barrio suena** (se quedan dos o tres): el órgano toca, se encienden las ventanas y los vecinos bailan como en el mural. El afinador se marcha por el tubo, solo, silbando la melodía.
-- **La banda ambulante** (te acompañan dos o tres): el barrio queda en calma, a media luz. El afinador se va con sus compañeros, que tocan mientras caminan. Una ventana se abre para escucharlos.
+**Puzle 5, la solución está en otra zona:** tocar las campanas en el orden **luna, gota, sol, estrella**. Lo enseña el mural del taller al tocarlo. Se abre la claraboya y cae la manivela.
 
-En los dos se ve dónde ha acabado cada criatura.
+### 7. Cámara del registro
+**Se ve:** el gran tirador del órgano, atascado con tela roja, y la Guardiana delante de su nido.
+
+**Combate 3, Guardiana:** Inflarse, Chirriar, Embestir, Aflojarse. Al llegar a dos campanas, una rueda gira, las flechas de los medallones se dan la vuelta y el patrón sigue al revés. Con el huevo devuelto, no se invierte.
+
+**Después:** la Guardiana se aparta, se ve el nido y se decide dónde estará a salvo.
+
+## Los tres finales
+- **El barrio suena:** el órgano toca y los vecinos bailan. Es el que sale si el órgano se arregla y te acompañan una criatura o ninguna.
+- **La banda ambulante:** el órgano se arregla y te acompañan dos o tres. La plaza queda a media luz y la banda toca mientras se marcha.
+- **El silencio:** el nido se queda en su tubo. Solo se oye a los polluelos.
+
+En los tres cambian las ventanas, los vecinos y el sitio de cada criatura según las decisiones. Al terminar, tres medallones enseñan qué finales se han visto; siguen en el inicio.
 
 ## Reglas aprobadas con el guion
 
@@ -92,15 +138,5 @@ En los dos se ve dónde ha acabado cada criatura.
 4. **Medallones:** siguen a la vista en los combates 2 y 3.
 5. **Ayuda de los compañeros:** es una novedad respecto al encargo. Es pequeña y todos los combates se pueden ganar sin ella.
 
-## Nuevo orden de trabajo
-| Fase | Contenido |
-| --- | --- |
-| 1 | Combate 1. Hecha |
-| 2 | Pantallas 1 y 2: caminar, tocar objetos, pistas, puzle 1, combate 1 dentro del taller, primera decisión y guardado |
-| 3 | Pantallas 3 y 4: diapasón, fuelle, puzles 2 y 3, combate 2 y segunda decisión |
-| 4 | Pantalla 5: combate 3, tercera decisión, dos finales, sonido y pulido |
-
-El encargo original hacía los combates 2 y 3 antes que las pantallas. Con este orden se comprueba antes si funciona como aventura.
-
 ## Fuera de la demo
-Inventario de objetos, mejoras, encargos de personajes, otros barrios, niveles, experiencia y estadísticas.
+Mejoras, encargos de personajes, otros barrios, niveles, experiencia y estadísticas.

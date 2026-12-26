@@ -193,7 +193,8 @@ export class Final extends Phaser.Scene {
       afinador.add(nidoViajero);
     }
     todos.forEach((quien, i) => {
-      quien.x = -90 - i * 160;
+      // El primero deja sitio para la caja y lo que lleve encima.
+      quien.x = -90 - (i && 70 + i * 160);
       this.tweens.add({ targets: quien, x: quien.x + 1560, duration: DURACION, delay: 600 });
     });
     if (fila.length) {

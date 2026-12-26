@@ -15,12 +15,15 @@ const PASO_CORTADO = 490;
 export class Camara extends Exploracion {
   private decorado!: DecoradoCamara;
   private guardiana!: Guardiana;
+  /** El nido viaja sobre la caja de herramientas. */
+  private nidoEnCaja = false;
 
   constructor() {
     super('Camara');
   }
 
   protected override montar(): void {
+    this.nidoEnCaja = false;
     this.entrada = 250;
     this.limites = [130, PASO_CORTADO];
     this.decorado = montarCamara(this, this.partida);
@@ -59,6 +62,10 @@ export class Camara extends Exploracion {
   override update(tiempo: number, delta: number): void {
     super.update(tiempo, delta);
     if (!this.companeros.includes(this.guardiana)) this.guardiana.actualizar(delta);
+    if (this.nidoEnCaja) {
+      const { x, y } = this.afinador.sitioCaja;
+      this.decorado.nido.setPosition(x, y - 6);
+    }
   }
 
   protected override async alEntrar(): Promise<void> {
@@ -170,6 +177,7 @@ export class Camara extends Exploracion {
 
   private async llevarNido(): Promise<void> {
     await this.moverNido(this.afinador.sitioCaja.x, this.afinador.sitioCaja.y - 6, 0.62);
+    this.nidoEnCaja = true;
     this.guardiana.mostrar('inflarse');
     await this.esperar(400);
     this.guardiana.mostrar('afinada');

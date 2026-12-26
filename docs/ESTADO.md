@@ -1,41 +1,17 @@
 # Estado
 
-**Fase actual:** 3. Las pantallas 3 y 4, las herramientas y el combate 2 están programados y pendientes de que David apruebe fusionar. Las fases 1 y 2 están publicadas en https://dmoyariv-engine.github.io/El-Afinador/.
+**Fase actual:** versión final de la demo, publicada en https://dmoyariv-engine.github.io/El-Afinador/ al fusionar su pull request en `main`.
 
-**Siguiente paso:** que David apruebe el pull request de la fase 3, la pruebe en el móvil y diga si la aprueba. Hasta entonces no se empieza la fase 4.
-
-## Fases
-Orden aprobado con `docs/GUION.md` el 26/12/2026:
-- [x] 1. Combate 1.
-- [x] 2. Pantallas 1 y 2, puzle 1, primera decisión y guardado.
-- [ ] 3. Pantallas 3 y 4, herramientas, puzles 2 y 3, combate 2 y segunda decisión. Programada, sin probar por David.
-- [ ] 4. Pantalla 5, combate 3, dos finales, sonido y pulido.
+**Siguiente paso:** que David la pruebe en el móvil. Los fallos y ajustes van en un pull request nuevo.
 
 ## Qué hay hecho
-- **Aventura:** `datos/aventura.ts` define las etapas, las soluciones y las pistas. `logica/partida.ts` avanza la partida y valida lo guardado. `logica/secuencia.ts` y `logica/balanza.ts` son las reglas de los puzles.
-- **Pantallas:** `escenas/Exploracion.ts` reúne lo común: caminar, tocar, pedir pistas, caja de herramientas y compañeros. Cada pantalla añade lo propio.
-- **Guardado:** en localStorage, al completar cada etapa y al cambiar de pantalla. Un guardado roto se ignora; los de la fase 2 siguen valiendo.
-- **Inicio:** el botón grande continúa la partida. El pequeño, que solo sale si hay una guardada, empieza otra. La guardada se conserva hasta que la nueva avanza.
-- **Herramientas en exploración:** se toca la caja y se elige. El diapasón suena y revela lo oculto. El fuelle se queda en la mano, y lo que se toca se sopla, hasta volver a tocar la caja.
-- **Herramientas en combate:** dos botones a la izquierda, un uso cada una, solo al empezar el turno y con las dos acciones. El diapasón revela el gesto actual y el siguiente. El fuelle aplaza el actual y termina el turno sin daño.
-- **Fin provisional:** cruzado el puente, la puerta lleva al inicio. La fase 4 la conectará con la cámara del registro.
-
-## Especificación pendiente de construir
-
-### Barrio de la Madera (5 pantallas)
-1. **Llegada:** hecha.
-2. **Taller:** hecho.
-3. **Galería de tubos:** hecha.
-4. **Pasarela y puente:** hechos.
-5. **Cámara del registro:** combate 3, patrón de 4 que se invierte una vez al llegar a cadena 2, con una señal visual clara.
-
-Tras cada combate, el jugador elige si la criatura se queda en el barrio o le acompaña. Debe producir al menos un cambio visible. La demo tiene 2 finales. La partida se guarda en localStorage.
-
-### Dirección artística
-Ilustración orgánica y texturizada: madera húmeda, latón oxidado, polvo y luz cálida filtrada. Animaciones pequeñas en todos los elementos. Humor físico y extraño. Diseños originales. Los gráficos van separados de la lógica.
-
-### Verificación
-Tests de todas las reglas y de la solución de cada puzle. Simulador de 1.000 partidas por combate: al azar, menos del 15 % de victorias; escuchando y memorizando, más del 90 %.
+- **Aventura:** ocho pantallas, cinco puzles, tres combates, cuatro decisiones y tres finales. `datos/aventura.ts` define hechos, decisiones, mapa y pistas. `logica/partida.ts` dice qué puede ocurrir, qué pasos están abiertos, qué lleva la caja y qué final toca.
+- **Puzles:** `logica/secuencia.ts` (tubos, válvulas y campanas), `logica/balanza.ts` y `logica/caldera.ts`.
+- **Pantallas:** `escenas/Exploracion.ts` reúne lo común: caminar, tocar, pedir pistas, caja, mapa y compañeros. Un objeto declara en `con` qué pasa al tocarlo con algo en la mano.
+- **Combate 3:** el patrón se invierte al llegar a dos campanas. `ayudas(partida)` traduce las decisiones a ventajas.
+- **Finales:** `escenas/Final.ts` monta la misma plaza según las decisiones. Al llegar se borra la partida y se anota el final visto.
+- **Sonido:** la melodía del mural suena de fondo, incompleta y desafinada, y se arregla al avanzar. El inicio tiene un botón para silenciar.
+- **Guardado:** en localStorage, tras cada hecho y cada cambio de pantalla. Las partidas de las fases 2 y 3 siguen valiendo.
 
 ## Decisiones
 Aprobadas por David el 26/12/2026:
@@ -47,33 +23,42 @@ Aprobadas por David el 26/12/2026:
 
 - El guion, sus reglas de herramientas, patrón invertido, medallones y compañeros, y el orden de fases.
 
+Tomadas por Claude el 26/12/2026, con el encargo de David de seguir sin preguntarle hasta la versión final:
+- Mapa abierto con la galería como cruce, objetos entre zonas y cuatro decisiones. `docs/GUION.md` lo detalla.
+- Tres finales en vez de dos: el silencio da peso a la última decisión.
+- Las ayudas de cada decisión no son necesarias: todos los combates se ganan sin ellas.
+- Cuando algo deja de servir por una decisión, desaparece de la caja. Así no queda ningún objeto inútil.
+- El huevo es lo único opcional.
+
 De implementación, fáciles de cambiar:
 - Un gesto oído con el diapasón conserva la cadena, pero no suma, como al escuchar. Si se aplaza con el fuelle ese segundo gesto, después cuenta con normalidad.
 - Carcoma, si acompaña, enseña el primer gesto del combate 2 sin que cuente como escuchar.
 - En el combate 2, Usar escenario deja caer un saco de contrapeso.
 - Pedir una segunda pista en el puzle 1 muestra la solución, para que nadie se quede atascado.
 - Tras 14 segundos sin tocar nada, el afinador piensa una viñeta vacía que invita a preguntarle.
-- Se puede volver del taller a la llegada para ver el barrio cambiado.
 - No hay botón de pasar turno: un turno sin acierto es el que agota sus acciones fallando.
 - No se puede escuchar un gesto que ya está a la vista, para no gastar un uso en balde.
 - La guía del combate 1 no bloquea los demás botones y acompaña hasta ganarlo.
 - El botón de cada respuesta lleva el color del gesto que afina, para enseñar la relación sin texto.
 
 ## Simulador (1.000 partidas por estrategia)
-Objetivo: menos del 15 % al azar y más del 90 % escuchando y memorizando. Se cumple en los dos combates.
+Objetivo: menos del 15 % al azar y más del 90 % escuchando y memorizando. Se cumple en los tres combates, sin ayudas y con todas las combinaciones de ayudas.
 
-| Estrategia | Combate 1 | Combate 2 |
-| --- | --- | --- |
-| Al azar | 10,2 % | 2,6 % |
-| Al azar, con escuchar y herramientas | 7,4 % | 1,0 % |
-| Escuchar, memorizar y responder | 100 % | 100 % |
-| Lo mismo, usando herramientas | 100 % | 100 % |
-| Tanteo: no escuchar nunca y memorizar lo que revela cada respuesta | 100 % | 100 % |
+| Estrategia, sin ayudas | Carcoma | Zancuda | Guardiana |
+| --- | --- | --- | --- |
+| Al azar | 10,2 % | 2,6 % | 2,7 % |
+| Al azar, con escuchar y herramientas | 7,4 % | 1,0 % | 1,0 % |
+| Escuchar, memorizar y responder | 100 % | 100 % | 100 % |
+| Lo mismo, usando herramientas | 100 % | 100 % | 100 % |
+| Tanteo: no escuchar nunca y memorizar lo que revela cada respuesta | 100 % | 100 % | 100 % |
 
-En el combate 2 el tanteo gana con 2,0 de temple de media; escuchando se gana con 5.
+## Comprobado
+- Tests: desde cualquier estado alcanzable se puede llegar a un final, y las 24 combinaciones de decisiones terminan.
+- Chromium con tamaño de móvil (844x390 y 568x320): los tres finales y las dos opciones de Carcoma, vapor y Zancuda, sin errores.
 
-## Preguntas abiertas para David
-- **Escuchar es prescindible.** El tanteo gana siempre: averiguar un patrón de 3 cuesta como mucho 3 de temple, y uno de 4, 4 de los 5. Queda para los ajustes a futuro.
+## Ajustes posibles
+- **Escuchar es prescindible.** El tanteo gana siempre, con unos 2 de temple de sobra en los combates 2 y 3.
 
 ## Sin comprobar
-- Sonido, 60 fps, zonas seguras y bloqueo del zoom en un teléfono real. Solo se ha probado en Chromium con tamaño de móvil.
+- Sonido, 60 fps, zonas seguras y bloqueo del zoom en un teléfono real.
+- La duración de 15-20 minutos con jugadores.
