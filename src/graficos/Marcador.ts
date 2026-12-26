@@ -1,45 +1,20 @@
-import type * as Phaser from 'phaser';
-import { COLOR } from './paleta';
+import * as Phaser from 'phaser';
+import { cambiarPieza, DENSIDAD, pieza, resplandor } from './piezas';
 
 export type Ficha = 'temple' | 'cadena' | 'accion' | 'escucha';
 
-interface Aspecto {
-  readonly paso: number;
-  readonly color: number;
-  readonly dibujar: (g: Phaser.GameObjects.Graphics, x: number) => void;
-}
+const PASO: Record<Ficha, number> = { temple: 44, cadena: 92, accion: 38, escucha: 28 };
+/** Las que se encienden tienen luz propia; el temple son clavijas que se rompen. */
+const BRILLO: Record<Ficha, number> = { temple: 0, cadena: 70, accion: 34, escucha: 20 };
 
-const FICHAS: Record<Ficha, Aspecto> = {
-  // Clavijas de afinar.
-  temple: {
-    paso: 46,
-    color: COLOR.temple,
-    dibujar: (g, x) => g.fillEllipse(x, -10, 34, 26).fillRect(x - 5, 0, 10, 24),
-  },
-  // Eslabones.
-  cadena: {
-    paso: 74,
-    color: COLOR.luz,
-    dibujar: (g, x) => g.fillRoundedRect(x - 32, -16, 64, 32, 16),
-  },
-  accion: {
-    paso: 40,
-    color: COLOR.crema,
-    dibujar: (g, x) =>
-      g
-        .fillTriangle(x - 14, 0, x + 14, 0, x, -16)
-        .fillTriangle(x - 14, 0, x + 14, 0, x, 16),
-  },
-  escucha: {
-    paso: 26,
-    color: COLOR.crema,
-    dibujar: (g, x) => g.fillCircle(x, 0, 8),
-  },
-};
+interface Pieza {
+  readonly imagen: Phaser.GameObjects.Image;
+  readonly luz: Phaser.GameObjects.Image | null;
+}
 
 /** Fila de fichas centrada en su posición: las que quedan, encendidas; el resto, apagadas. */
 export class Marcador {
-  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly fichas: readonly Pieza[];
   private valor: number | null = null;
 
   constructor(
@@ -47,28 +22,48 @@ export class Marcador {
     x: number,
     y: number,
     private readonly ficha: Ficha,
-    private readonly total: number,
+    total: number,
   ) {
-    this.g = scene.add.graphics({ x, y });
+    const alturaLuz = ficha === 'cadena' ? 30 : 0;
+    this.fichas = Array.from({ length: total }, (_, i) => {
+      const px = x + (i - (total - 1) / 2) * PASO[ficha];
+      const imagen = pieza(scene, px, y, `${ficha}_no`);
+      const radio = BRILLO[ficha];
+      const luz = radio ? resplandor(scene, px, y + alturaLuz, radio).setAlpha(0) : null;
+      return { imagen, luz };
+    });
   }
 
   poner(valor: number): void {
-    if (valor === this.valor) return;
-    const primera = this.valor === null;
+    const antes = this.valor;
+    if (valor === antes) return;
     this.valor = valor;
-    const { paso, color, dibujar } = FICHAS[this.ficha];
-    this.g.clear();
-    for (let i = 0; i < this.total; i++) {
-      this.g.fillStyle(i < valor ? color : COLOR.apagado);
-      dibujar(this.g, (i - (this.total - 1) / 2) * paso);
-    }
-    if (primera) return;
-    this.scene.tweens.killTweensOf(this.g);
-    this.g.setScale(1.2);
-    this.scene.tweens.add({ targets: this.g, scale: 1, duration: 260, ease: 'Back.out' });
+    this.fichas.forEach(({ imagen, luz }, i) => {
+      const encendida = i < valor;
+      if (antes !== null && encendida === i < antes) return;
+      cambiarPieza(imagen, `${this.ficha}_${encendida ? 'si' : 'no'}`);
+      luz?.setAlpha(encendida ? 0.55 : 0);
+      if (antes !== null) this.mover(imagen);
+    });
   }
 
   ocultar(): void {
-    this.g.setVisible(false);
+    for (const { imagen, luz } of this.fichas) {
+      imagen.setVisible(false);
+      luz?.setVisible(false);
+    }
+  }
+
+  private mover(imagen: Phaser.GameObjects.Image): void {
+    this.scene.tweens.killTweensOf(imagen);
+    imagen.setScale(1 / DENSIDAD);
+    if (this.ficha === 'cadena' || this.ficha === 'temple') {
+      // Cuelgan de un gancho: se balancean hasta pararse.
+      imagen.setAngle(24);
+      this.scene.tweens.add({ targets: imagen, angle: 0, duration: 900, ease: 'Elastic.out' });
+    } else {
+      imagen.setScale(1.35 / DENSIDAD);
+      this.scene.tweens.add({ targets: imagen, scale: 1 / DENSIDAD, duration: 260 });
+    }
   }
 }

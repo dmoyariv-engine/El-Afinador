@@ -1,33 +1,31 @@
 import * as Phaser from 'phaser';
+import type { Respuesta } from '../datos/gestos';
 import { ladoTactil } from '../movil/tactil';
-import { dibujarIcono, type Icono } from './iconos';
-import { COLOR } from './paleta';
+import { ANCHO, pieza } from './piezas';
+
+export type Icono = Respuesta | 'escuchar' | 'jugar' | 'repetir';
 
 interface Opciones {
   readonly icono: Icono;
-  readonly color: number;
   readonly lado?: number;
   readonly alPulsar: () => void;
 }
 
-/** Botón táctil con icono. Actúa al levantar el dedo dentro de él. */
+/** Botón táctil redondo. Actúa al levantar el dedo dentro de él. */
 export class Boton extends Phaser.GameObjects.Container {
+  private readonly placa: Phaser.GameObjects.Image;
   private activo = true;
 
   constructor(scene: Phaser.Scene, x: number, y: number, opciones: Opciones) {
     super(scene, x, y);
     const lado = opciones.lado ?? 140;
-    const fondo = scene.add.graphics();
-    fondo.fillStyle(COLOR.boton).fillRoundedRect(-lado / 2, -lado / 2, lado, lado, 26);
-    fondo.lineStyle(7, opciones.color).strokeRoundedRect(-lado / 2, -lado / 2, lado, lado, 26);
-    const icono = scene.add.graphics().setScale(lado / 130);
-    dibujarIcono(icono, opciones.icono);
-    this.add([fondo, icono]);
+    this.placa = pieza(scene, 0, 0, `boton_${opciones.icono}`);
+    this.add(this.placa);
     scene.add.existing(this);
 
     const zona = scene.add.zone(x, y, lado, lado).setInteractive();
     const ajustar = (): void => {
-      const escala = scene.scale.displaySize.width / scene.scale.gameSize.width;
+      const escala = scene.scale.displaySize.width / ANCHO;
       if (escala > 0) zona.setSize(ladoTactil(lado, escala), ladoTactil(lado, escala));
     };
     ajustar();
@@ -56,6 +54,7 @@ export class Boton extends Phaser.GameObjects.Container {
 
   activar(activo: boolean): void {
     this.activo = activo;
-    this.setAlpha(activo ? 1 : 0.35);
+    // Se apaga como una pieza sin luz; así no se transparenta el suelo.
+    this.placa.setTint(activo ? 0xffffff : 0x5c5248);
   }
 }

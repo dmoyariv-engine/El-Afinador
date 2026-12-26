@@ -1,8 +1,9 @@
+// Herramientas de dibujo a mano: ruido, texturas, trazo de tinta, tramas y piezas pintadas.
+// Todo es determinista: la misma semilla da siempre el mismo dibujo.
 let sem=7;const R=()=>{sem=(sem+0x6d2b79f5)|0;let t=Math.imul(sem^(sem>>>15),1|sem);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
 const rr=(a,b)=>a+(b-a)*R();
-const W=1280,H=720,S=2;
-const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;document.body.append(cv);
-let c=cv.getContext('2d');c.scale(S,S);
+const W=1280,H=720,S=1.5;
+let c;
 const h2=(x,y,s)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1274126177);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
 const vn=(x,y,s)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);const p=h2(i,j,s),q=h2(i+1,j,s),r=h2(i,j+1,s),t=h2(i+1,j+1,s);return p+(q-p)*a+(r-p)*b+(p-q-r+t)*a*b};
 const fbm=(x,y,o,s)=>{let v=0,a=.5,t=0;for(let k=0;k<o;k++){v+=a*vn(x,y,s+k);t+=a;a*=.5;x*=2.03;y*=2.03}return v/t};

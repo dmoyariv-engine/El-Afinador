@@ -1,14 +1,13 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { CARCOMA } from '../datos/criaturas';
-import { RESPUESTA_CORRECTA, type Gesto, type Respuesta } from '../datos/gestos';
+import { RESPUESTA_CORRECTA } from '../datos/gestos';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
-import { dibujarFondo, SUELO } from '../graficos/fondo';
+import { montarEscenario, SUELO } from '../graficos/escenario';
 import { Marcador } from '../graficos/Marcador';
-import { COLOR } from '../graficos/paleta';
-import { POSES } from '../graficos/poses';
+import { COLOR, encuadrar, pieza } from '../graficos/piezas';
 import {
   ACCIONES_POR_TURNO,
   aplicarAccion,
@@ -20,7 +19,7 @@ import {
   type Evento,
 } from '../logica/combate';
 
-const CENTRO = { x: 700, y: SUELO - 120 };
+const CENTRO = { x: 716, y: SUELO - 130 };
 
 /** Muestra un combate. Las reglas están en logica/combate; aquí solo se representan sus eventos. */
 export class Combate extends Phaser.Scene {
@@ -30,6 +29,7 @@ export class Combate extends Phaser.Scene {
   private marcadores!: Record<'temple' | 'cadena' | 'acciones' | 'escuchas', Marcador>;
   private respuestas: Boton[] = [];
   private escuchar!: Boton;
+  private alambre!: Phaser.GameObjects.Image;
 
   constructor() {
     super('Combate');
@@ -37,32 +37,33 @@ export class Combate extends Phaser.Scene {
 
   create(): void {
     this.estado = iniciarCombate(CARCOMA.patron);
-    dibujarFondo(this);
-    this.criatura = new Criatura(this, CENTRO.x, CENTRO.y);
+    encuadrar(this);
+    montarEscenario(this);
+    this.criatura = new Criatura(this, CENTRO.x, SUELO);
     this.afinador = new Afinador(this, 330, SUELO);
 
     const { patron, escuchas } = this.estado;
+    pieza(this, 144, 41, 'liston');
+    pieza(this, CENTRO.x, 34, 'barra');
+    this.alambre = pieza(this, 112, 550, 'alambre');
     this.marcadores = {
-      temple: new Marcador(this, 150, 60, 'temple', TEMPLE_INICIAL),
-      cadena: new Marcador(this, CENTRO.x, 50, 'cadena', patron.length),
-      acciones: new Marcador(this, 330, 370, 'accion', ACCIONES_POR_TURNO),
-      escuchas: new Marcador(this, 120, 528, 'escucha', escuchas),
+      temple: new Marcador(this, 144, 48, 'temple', TEMPLE_INICIAL),
+      cadena: new Marcador(this, CENTRO.x, 40, 'cadena', patron.length),
+      acciones: new Marcador(this, 330, 318, 'accion', ACCIONES_POR_TURNO),
+      escuchas: new Marcador(this, 112, 554, 'escucha', escuchas),
     };
     this.marcadores.temple.poner(this.estado.temple);
     this.marcadores.cadena.poner(this.estado.cadena);
 
-    this.escuchar = new Boton(this, 120, 625, {
+    this.escuchar = new Boton(this, 112, 636, {
       icono: 'escuchar',
-      color: COLOR.crema,
       alPulsar: () => void this.jugar({ tipo: 'escuchar' }),
     });
     // Cada respuesta lleva el color del gesto que afina: así se aprende sin texto.
-    const pares = Object.entries(RESPUESTA_CORRECTA) as [Gesto, Respuesta][];
-    this.respuestas = pares.map(
-      ([gesto, respuesta], i) =>
-        new Boton(this, 685 + i * 165, 625, {
+    this.respuestas = Object.values(RESPUESTA_CORRECTA).map(
+      (respuesta, i) =>
+        new Boton(this, 700 + i * 156, 636, {
           icono: respuesta,
-          color: POSES[gesto].color,
           alPulsar: () => void this.jugar({ tipo: 'responder', respuesta }),
         }),
     );
@@ -136,9 +137,9 @@ export class Combate extends Phaser.Scene {
     for (const boton of [...this.respuestas, this.escuchar]) boton.setVisible(false);
     this.marcadores.escuchas.ocultar();
     this.marcadores.acciones.ocultar();
-    new Boton(this, 640, 625, {
+    this.alambre.setVisible(false);
+    new Boton(this, CENTRO.x, 636, {
       icono: 'repetir',
-      color: COLOR.luz,
       alPulsar: () => {
         sonido.efecto('boton');
         this.scene.start('Inicio');

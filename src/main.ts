@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { sonido } from './audio/sonido';
+import { Carga } from './escenas/Carga';
 import { Combate } from './escenas/Combate';
 import { Inicio } from './escenas/Inicio';
+import { ALTO, ANCHO, DENSIDAD } from './graficos/piezas';
 import { bloquearGestosDelNavegador, pausarEnVertical, seguirTamano } from './movil/pantalla';
 import './estilos.css';
 
@@ -14,13 +16,13 @@ sonido.activarConToque();
 const juego = new Phaser.Game({
   type: Phaser.AUTO,
   parent: contenedor,
-  width: 1280,
-  height: 720,
+  width: ANCHO * DENSIDAD,
+  height: ALTO * DENSIDAD,
   backgroundColor: '#14100d',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // El sonido lo genera src/audio; Phaser no debe abrir otro contexto.
   audio: { noAudio: true },
-  scene: [Inicio, Combate],
+  scene: [Carga, Inicio, Combate],
 });
 
 seguirTamano(juego, contenedor);

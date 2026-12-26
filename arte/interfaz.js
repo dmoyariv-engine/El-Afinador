@@ -1,0 +1,29 @@
+// Interfaz: botones de latón, clavijas, campanas y bombillas.
+const trazo=(pts,w=4.5,cu=true)=>{const col='#f3e2b8';tinta(cu?sm(pts,false):lin(pts,false),w+3.5,false,.85,'#1a0f07',1);tinta(cu?sm(pts,false):lin(pts,false),w,false,1,col,1)};
+const relleno=p=>{c.fillStyle='#f0dcae';c.fill(P(p));tinta(p,2.2)};
+const IC={
+ mazo(){trazo([[-24,30],[8,-6]],6,false);relleno(tiembla(lin([[-12,-20],[8,-38],[34,-8],[14,10]]),.7))},
+ cuerda(){trazo([[-34,0],[-22,0],[-15,-13],[-6,13],[4,-13],[13,13],[21,0],[34,0]],4,false);relleno(tiembla(lin([[-46,0],[-31,-11],[-31,11]]),.5));relleno(tiembla(lin([[46,0],[31,-11],[31,11]]),.5))},
+ silencio(){relleno(tiembla(lin([[-36,-9],[-20,-9],[2,-28],[2,28],[-20,9],[-36,9]]),.7));trazo([[14,-13],[36,13]],5,false);trazo([[36,-13],[14,13]],5,false)},
+ palanca(){trazo([[0,22],[18,-18]],6,false);relleno(tiembla(lin([[-30,20],[30,20],[34,33],[-34,33]]),.6));relleno(eli(20,-24,10,10,.4));trazo([[-30,2],[-24,-14],[-8,-25]],3.5);relleno(tiembla(lin([[-40,-2],[-20,2],[-33,14]]),.4))},
+ jugar(){relleno(tiembla(lin([[-20,-32],[-20,32],[34,0]]),1))},
+ repetir(){const p=[];for(let i=0;i<=20;i++){const t=.3+i/20*4.7;p.push([Math.cos(t)*27,Math.sin(t)*27])}trazo(p,6);relleno(tiembla(lin([[-2,-42],[24,-26],[-3,-11]]),.6))},
+ oreja(){trazo([[-20,2],[-24,-18],[-8,-36],[16,-30],[22,-10],[8,8],[4,24],[-8,32],[-18,24]],5);trazo([[-9,-6],[-8,-20],[6,-20],[8,-8],[-1,2]],4)}
+};
+const placa=(r,col,ic)=>()=>{c.save();c.save();c.filter=`blur(${6*S}px)`;c.fillStyle='rgba(8,4,1,.75)';c.beginPath();c.arc(1,5,r+3,0,7);c.fill();c.restore();
+ pieza(eli(0,0,r+8,r+7,1.6),{base:'#8f6d35',tex:[['oxido',1],['verdin',1],'grano'],vol:.9,trama:.35,borde:6,tinta:2.4});
+ pieza(eli(0,0,r-5,r-6,1.2),{base:col,tex:[['mancha',.8],['chorro',.4],['oxido',.25],'grano'],vol:.75,trama:.35,borde:8,tinta:2});
+ for(let i=0;i<4;i++){const t=i/4*6.283+.78;remache(Math.cos(t)*(r+1.5),Math.sin(t)*(r+1),3)}c.scale(r/60,r/60);IC[ic]();c.restore()};
+
+function liston(){pieza(rec(-116,-7,232,15,1.6),{base:'#6a4826',tex:[['vetaH',1],'grano'],vol:.3,trama:.3,borde:4,tinta:2})}
+// Origen donde se clava en el listón.
+const clavija=on=>()=>{pieza(rec(-3.5,-4,7,24,.5),{base:on?'#a5823f':'#4d3d24',tex:[['oxido',.7]],cil:.8,borde:2,tinta:1.3});pieza(tiembla(sm([[-5,17],[5,17],[15,28],[12,44],[0,38],[-12,44],[-15,28]],true,3),.5),{base:on?'#dd7440':'#3a2c20',tex:['grano'],vol:.9,trama:.35,sep:4,borde:4,tinta:1.9});if(!on)linea([[-6,22],[1,29],[-3,33],[5,41]],1.6,.9,'#120a05',false)};
+function barra(){linea([[-136,-60],[-132,0]],2);linea([[136,-60],[132,0]],2);pieza(rec(-152,-6,304,12,1.5),{base:'#7f6232',tex:[['oxido',1],['verdin',.8]],vol:.3,borde:3,tinta:1.9})}
+// Origen en el gancho, para que se balancee.
+const campana=on=>()=>{linea([[0,0],[0,12]],2.4);pieza(tiembla(sm([[-6,10],[6,10],[14,30],[23,46],[0,51],[-23,46],[-14,30]],true,3),.6),{base:on?'#f0bd4e':'#5c4a2e',tex:on?[['mancha',.3],'grano']:[['oxido',1],['verdin',1],'grano'],vol:.9,trama:.3,sep:4,borde:4,tinta:2});pieza(eli(0,53,5,5,.3),{base:on?'#ffe2a0':'#3a2a18',tex:[],vol:.6,borde:1,tinta:1.4})};
+const bombilla=on=>()=>{linea([[0,-20],[0,-9]],2);pieza(eli(0,0,10,11,.5),{base:on?'#ffdf94':'#3a2c1c',tex:['grano'],vol:.6,borde:3,tinta:1.8});pieza(rec(-6,-15,12,7,.5),{base:'#8b6a35',tex:[['oxido',1]],borde:2,tinta:1.3})};
+const farolillo=on=>()=>pieza(eli(0,0,9,9,.5),{base:on?'#f0cf85':'#3a2a1a',tex:['grano'],vol:.7,borde:2,tinta:1.7});
+function alambre(){linea([[-62,-6],[0,-2],[64,-8]],1.8)}
+// Título sobre un tablón colgado. Origen en el centro.
+function rotulo(){linea([[-230,-170],[-226,-44]],2.6);linea([[230,-170],[226,-44]],2.6);pieza(tiembla(lin([[-300,-52],[-120,-60],[90,-55],[304,-62],[296,54],[60,62],[-140,56],[-306,60]]),2.4),{base:'#7a5430',tex:[['vetaH',1],['mancha',.8],['verdin',.3],'grano'],vol:.45,trama:.4,borde:9,tinta:2.8});linea([[-300,2],[-60,5],[120,0],[298,3]],1.8,.6);for(const[x,y]of[[-280,-38],[282,-44],[-284,42],[278,38]])remache(x,y,5);
+ c.font='italic 700 88px Caladea';c.textBaseline='middle';const t='El Afinador',w=[...t].map(l=>c.measureText(l).width*1.03);let x=-w.reduce((a,b)=>a+b)/2;[...t].forEach((l,i)=>{c.save();c.translate(x,rr(-3,3)+4);c.rotate(rr(-.05,.05));c.lineJoin='round';c.strokeStyle='#1a0f07';c.lineWidth=9;c.strokeText(l,0,0);c.fillStyle='#f3dca6';c.fillText(l,0,0);c.restore();x+=w[i]})}

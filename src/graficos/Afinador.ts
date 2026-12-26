@@ -1,45 +1,65 @@
 import * as Phaser from 'phaser';
-import { COLOR } from './paleta';
+import { pieza } from './piezas';
 
-/** El protagonista: diminuto, con sombrero y caja de herramientas. El origen está en los pies. */
+/** El protagonista: diminuto, con gorro y caja de herramientas. El origen está entre las botas. */
 export class Afinador extends Phaser.GameObjects.Container {
+  private readonly figura: Phaser.GameObjects.Container;
+  private readonly brazo: Phaser.GameObjects.Image;
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
-    const g = scene.add.graphics();
-    g.fillStyle(COLOR.tinta, 0.45).fillEllipse(0, 2, 76, 12);
-    g.fillStyle(0x6b4a2b).fillRoundedRect(-52, -30, 34, 28, 4);
-    g.lineStyle(4, COLOR.luz).strokeRoundedRect(-43, -38, 16, 10, 4);
-    g.fillStyle(COLOR.tinta).fillRect(-10, -14, 8, 14).fillRect(4, -14, 8, 14);
-    g.fillStyle(0x4f7a6a).fillRoundedRect(-15, -48, 31, 38, 10);
-    g.fillStyle(COLOR.crema).fillCircle(1, -58, 15);
-    g.fillStyle(COLOR.tinta).fillCircle(6, -58, 2.5).fillCircle(12, -58, 2.5);
-    g.fillStyle(0x8a3f2b).fillRect(-18, -71, 38, 6).fillRoundedRect(-11, -90, 24, 21, 4);
-    this.add(g);
+    const cabeza = pieza(scene, 0, -85, 'afinador_cabeza');
+    const bufanda = pieza(scene, -10, -74, 'afinador_bufanda');
+    this.brazo = pieza(scene, 13, -66, 'afinador_brazo');
+    this.figura = scene.add.container(0, 0, [
+      bufanda,
+      pieza(scene, 0, 0, 'afinador_cuerpo'),
+      cabeza,
+      this.brazo,
+    ]);
+    this.add([
+      pieza(scene, -20, 1, 'sombra').setScale(0.3, 0.45),
+      pieza(scene, -62, 0, 'caja'),
+      this.figura,
+    ]);
     scene.add.existing(this);
-    scene.tweens.add({ targets: g, scaleY: 0.96, duration: 700, yoyo: true, repeat: -1 });
+
+    const vaiven = { duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' };
+    scene.tweens.add({ ...vaiven, targets: cabeza, y: -83, angle: 2.5 });
+    scene.tweens.add({ ...vaiven, targets: bufanda, angle: { from: -7, to: 9 }, duration: 620 });
+    scene.tweens.add({ ...vaiven, targets: this.brazo, angle: 3, duration: 1100 });
   }
 
+  /** Salta y usa la herramienta. */
   actuar(): void {
     this.scene.tweens.add({
-      targets: this,
-      y: this.y - 46,
+      targets: this.figura,
+      y: -34,
+      x: 16,
       duration: 130,
       yoyo: true,
       ease: 'Quad.out',
+    });
+    this.scene.tweens.add({
+      targets: this.figura,
+      angle: { from: -10, to: 16 },
+      duration: 150,
+      yoyo: true,
+      onComplete: () => this.figura.setAngle(0),
     });
   }
 
   recibirGolpe(): void {
     this.scene.tweens.add({
-      targets: this,
+      targets: this.figura,
       angle: -28,
-      x: this.x - 34,
+      x: -30,
       duration: 140,
       yoyo: true,
     });
   }
 
   caer(): void {
-    this.scene.tweens.add({ targets: this, angle: -90, duration: 500, ease: 'Bounce.out' });
+    this.scene.tweens.add({ targets: this.figura, angle: -90, duration: 500, ease: 'Bounce.out' });
   }
 }
