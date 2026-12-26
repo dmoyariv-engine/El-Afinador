@@ -5,11 +5,12 @@ import { RESPUESTA_CORRECTA, type Respuesta } from '../datos/gestos';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
-import { montarEscenario, SUELO } from '../graficos/escenario';
+import { SUELO } from '../graficos/escenario';
 import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
 import { COLOR, encuadrar, pieza } from '../graficos/piezas';
 import { Pistas } from '../graficos/Pistas';
+import { montarTaller, SITIO_CARCOMA } from '../graficos/taller';
 import {
   ACCIONES_POR_TURNO,
   aplicarAccion,
@@ -23,14 +24,14 @@ import {
   type Evento,
 } from '../logica/combate';
 import { sugerencia } from '../logica/guia';
+import { completar, type Partida } from '../logica/partida';
+import { guardarPartida } from '../movil/guardado';
 
-/** Se guarda en el registro del juego: la guía acompaña hasta la primera victoria. */
-const YA_SABE_JUGAR = 'yaSabeJugar';
-
-const CENTRO = { x: 716, y: SUELO - 130 };
+const CENTRO = { x: SITIO_CARCOMA, y: SUELO - 130 };
 
 /** Muestra un combate. Las reglas están en logica/combate; aquí solo se representan sus eventos. */
 export class Combate extends Phaser.Scene {
+  private partida!: Partida;
   private estado!: EstadoCombate;
   private criatura!: Criatura;
   private afinador!: Afinador;
@@ -45,12 +46,16 @@ export class Combate extends Phaser.Scene {
     super('Combate');
   }
 
+  init({ partida }: { readonly partida: Partida }): void {
+    this.partida = partida;
+  }
+
   create(): void {
     this.estado = iniciarCombate(CARCOMA.patron);
     encuadrar(this);
-    montarEscenario(this);
+    montarTaller(this, this.partida);
     this.criatura = new Criatura(this, CENTRO.x, SUELO);
-    this.afinador = new Afinador(this, 330, SUELO);
+    this.afinador = new Afinador(this, 330, SUELO).llevarDiapason();
 
     const { patron, escuchas } = this.estado;
     pieza(this, 144, 41, 'liston');
@@ -98,8 +103,9 @@ export class Combate extends Phaser.Scene {
     this.guiar();
   }
 
+  /** Este es el primer combate: la guía acompaña hasta ganarlo. */
   private guiar(): void {
-    const accion = this.registry.get(YA_SABE_JUGAR) ? null : sugerencia(this.estado);
+    const accion = sugerencia(this.estado);
     if (!accion) this.mano.señalar(null);
     else if (accion.tipo === 'escuchar') this.mano.señalar(this.escuchar);
     else this.mano.señalar(this.respuestas.get(accion.respuesta) ?? null);
@@ -153,7 +159,6 @@ export class Combate extends Phaser.Scene {
   }
 
   private async ganar(): Promise<void> {
-    this.registry.set(YA_SABE_JUGAR, true);
     this.criatura.mostrar('afinada');
     sonido.efecto('victoria');
     for (let i = 0; i < 3; i++) {
@@ -165,22 +170,23 @@ export class Combate extends Phaser.Scene {
     this.marcadores.acciones.ocultar();
     this.alambre.setVisible(false);
     this.pistas.ocultar();
-    new Boton(this, CENTRO.x, 636, {
-      icono: 'repetir',
-      alPulsar: () => {
-        sonido.efecto('boton');
-        this.scene.start('Inicio');
-      },
-    });
+    this.partida = completar(this.partida, 'carcoma');
+    guardarPartida(this.partida);
+    await this.esperar(900);
+    await this.volver();
   }
 
   private async perder(): Promise<void> {
     this.afinador.caer();
     sonido.efecto('derrota');
     await this.esperar(700);
-    this.cameras.main.fadeOut(700, 20, 16, 13);
-    await this.esperar(750);
-    this.scene.start('Inicio');
+    await this.volver();
+  }
+
+  private async volver(): Promise<void> {
+    this.cameras.main.fadeOut(600, 20, 16, 13);
+    await this.esperar(650);
+    this.scene.start('Taller', { partida: this.partida, por: 'dentro' });
   }
 
   /** Onda sonora que sale de la criatura. */

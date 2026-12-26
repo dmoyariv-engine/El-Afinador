@@ -39,16 +39,18 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/datos/` | Gestos y criaturas |
+| `src/datos/` | Gestos, criaturas, etapas de la aventura, puzles y pistas |
 | `src/logica/` | Reglas puras. Solo importa de `logica/` y `datos/` (lo vigila `tests/arquitectura.test.ts`) |
-| `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas |
+| `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas. Las de la aventura extienden `Exploracion` |
 | `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`) y su animación. Sustituibles sin tocar la lógica |
 | `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos |
-| `src/movil/` | Giro, zonas táctiles y bloqueo de gestos del navegador |
+| `src/movil/` | Giro, zonas táctiles, bloqueo de gestos del navegador y guardado |
 | `simulador/` | Estrategias y partidas simuladas |
 | `arte/` | Código que dibuja las imágenes del juego. No se incluye en el build |
 
 El combate es una función: `aplicarAccion(estado, accion)` devuelve el estado nuevo y la lista de eventos. La escena representa los eventos en orden.
+
+La aventura es lineal: `Partida` guarda la pantalla, la etapa pendiente y las decisiones. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION`.
 
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.
@@ -58,7 +60,7 @@ El combate es una función: `aplicarAccion(estado, accion)` devuelve el estado n
 
 ## Móvil
 - Primero táctil y horizontal. En vertical, icono de girar y juego en pausa.
-- Zonas táctiles de al menos 48x48 px CSS tras escalar: usar `Boton` o `ladoTactil`. Nada depende de pasar el cursor.
+- Zonas táctiles de al menos 48x48 px CSS tras escalar: usar `Boton`, `zonaTactil` u `objeto`. Nada depende de pasar el cursor.
 - El lienzo vive dentro de las zonas seguras. El audio se activa con el primer toque.
 - Objetivo: 60 fps en un móvil de gama media.
 

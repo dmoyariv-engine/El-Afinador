@@ -1,6 +1,6 @@
 # Guion de la demo: Barrio de la Madera
 
-Propuesta pendiente de que David la valide. Duración estimada: 15-20 minutos.
+Aprobado por David el 26/12/2026, con sus propuestas de reglas y su orden de fases. Duración estimada: 15-20 minutos.
 
 ## La historia en cinco líneas
 El barrio vive dentro de los tubos de un órgano. Un día el órgano se desafina y los vecinos enloquecen.
@@ -84,8 +84,7 @@ Son tres decisiones, así que siempre hay mayoría.
 
 En los dos se ve dónde ha acabado cada criatura.
 
-## Reglas por confirmar
-Si David aprueba el guion sin comentarlas, se aplican estas propuestas.
+## Reglas aprobadas con el guion
 
 1. **Diapasón en combate:** gasta 1 acción. Revela el gesto actual y el siguiente. Acertar esos dos no enciende campana, igual que al escuchar.
 2. **Fuelle en combate:** gasta el turno entero. La criatura repite el mismo gesto en el siguiente y todo el patrón se retrasa un turno. No se pierden campanas ni clavijas.

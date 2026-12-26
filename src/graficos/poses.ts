@@ -2,7 +2,7 @@ import type { Gesto } from '../datos/gestos';
 import type { NombrePieza } from './piezas';
 
 /** 'oculto': aún no se sabe qué gesto prepara. 'afinada': combate ganado. */
-export type NombrePose = Gesto | 'oculto' | 'afinada';
+export type NombrePose = Gesto | 'oculto' | 'afinada' | 'dormida';
 
 /** Posición en unidades de juego desde el suelo, y giro en radianes. */
 type Sitio = readonly [x: number, y: number, giro: number];
@@ -38,6 +38,23 @@ export const POSES: Record<NombrePose, Pose> = {
     ],
     temblor: [2.5, 9],
     respiracion: [0.02, 3],
+  },
+  dormida: {
+    cuerpo: 'cuerpo_oculto',
+    mascara: [-34, -112, -0.1],
+    boca: 'boca_silbato',
+    ojos: 0,
+    tubos: [
+      [26, -184, 0.1],
+      [58, -170, 0.3],
+      [88, -146, 0.52],
+    ],
+    brazos: [
+      [-98, -66, -0.4],
+      [104, -66, -0.4],
+    ],
+    temblor: [0, 0],
+    respiracion: [0.06, 1.6],
   },
   inflarse: {
     cuerpo: 'cuerpo_inflarse',

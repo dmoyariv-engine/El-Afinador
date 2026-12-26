@@ -1,0 +1,47 @@
+import type * as Phaser from 'phaser';
+import { superada, type Partida } from '../logica/partida';
+import { lampara, polvo } from './escenario';
+import { DENSIDAD, pieza, resplandor } from './piezas';
+
+export interface Taller {
+  readonly cajones: readonly Phaser.GameObjects.Image[];
+  /** Enciende la fragua y las lámparas. */
+  encender(duracion: number): void;
+}
+
+/** Donde duerme Carcoma y donde se combate con ella. */
+export const SITIO_CARCOMA = 716;
+
+/** El cajón del medio guarda el diapasón. */
+export const CAJON_DIAPASON = 1;
+
+/** Escenario del taller. Lo comparten la exploración y el combate 1. */
+export function montarTaller(scene: Phaser.Scene, partida: Partida): Taller {
+  pieza(scene, 0, 0, 'fondo_taller');
+  const cajones = [0, 1, 2].map((i) => pieza(scene, 310, 343 + i * 60, 'cajon'));
+  if (superada(partida, 'cajon')) abrirCajon(cajones[CAJON_DIAPASON]!);
+
+  const llama = pieza(scene, 1010, 482, 'fuego');
+  const brasas = resplandor(scene, 1010, 450, 210, 0xff9a3c).setAlpha(0.7);
+  const fragua = scene.add.container(0, 0, [llama, brasas]).setAlpha(0);
+  scene.tweens.add({
+    targets: llama,
+    scaleY: { from: 0.86 / DENSIDAD, to: 1.12 / DENSIDAD },
+    duration: 170,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.inOut',
+  });
+  const luces = [lampara(scene, 450, 8, false), lampara(scene, 926, 0, false)];
+  polvo(scene);
+
+  const encender = (duracion: number): void => {
+    scene.tweens.add({ targets: [fragua, ...luces], alpha: 1, duration: duracion });
+  };
+  if (partida.carcoma === 'seQueda') encender(0);
+  return { cajones, encender };
+}
+
+export function abrirCajon(cajon: Phaser.GameObjects.Image): void {
+  cajon.setScale(1.08 / DENSIDAD).setY(cajon.y + 12);
+}

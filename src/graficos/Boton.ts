@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import type { Respuesta } from '../datos/gestos';
-import { ladoTactil } from '../movil/tactil';
-import { ANCHO, pieza } from './piezas';
+import { pieza } from './piezas';
+import { zonaTactil } from './zona';
 
 export type Icono = Respuesta | 'escuchar' | 'jugar' | 'repetir';
 
@@ -23,17 +23,7 @@ export class Boton extends Phaser.GameObjects.Container {
     this.add(this.placa);
     scene.add.existing(this);
 
-    const zona = scene.add.zone(x, y, lado, lado).setInteractive();
-    const ajustar = (): void => {
-      const escala = scene.scale.displaySize.width / ANCHO;
-      if (escala > 0) zona.setSize(ladoTactil(lado, escala), ladoTactil(lado, escala));
-    };
-    ajustar();
-    scene.scale.on(Phaser.Scale.Events.RESIZE, ajustar);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      scene.scale.off(Phaser.Scale.Events.RESIZE, ajustar);
-    });
-
+    const zona = zonaTactil(scene, x, y, lado);
     let apoyado = false;
     const soltar = (): void => {
       apoyado = false;

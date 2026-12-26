@@ -4,6 +4,7 @@ const PIEZAS = {
   fondo: [[0, 0, 1280, 720], fondo],
   rayos: [[200, 0, 940, 640], rayos],
   lampara: [[-30, 0, 30, 156], lampara],
+  lampara_luz: [[-12, -12, 12, 12], bombillaLuz],
   destello: [[-64, -64, 64, 64], destello],
   ropa1: [[-18, -6, 20, 36], () => prenda('#8c6b4a', 0)],
   ropa2: [[-18, -6, 20, 36], () => prenda('#6f7a62', 1)],
@@ -38,11 +39,33 @@ const PIEZAS = {
   chirridos: [[-270, -60, 270, 60], chirridos],
   sombra: [[-190, -36, 190, 36], sombraSuelo],
 
-  caja: [[-46, -104, 46, 10], cajaHerramientas],
+  caja: [[-46, -62, 46, 10], cajaHerramientas],
   afinador_cuerpo: [[-34, -84, 36, 8], cuerpoAfinador],
   afinador_cabeza: [[-32, -92, 36, 22], cabezaAfinador],
   afinador_bufanda: [[-40, -12, 10, 14], bufanda],
   afinador_brazo: [[-10, -72, 64, 14], brazoMazo],
+
+  afinador_pierna: [[-12, -8, 18, 34], pierna],
+
+  fondo_llegada: [[0, 0, 1280, 720], fondoLlegada],
+  hoja: [[-78, -270, 78, 8], hoja],
+  tubo_corto: [[-42, -130, 42, 10], tuboPuzle(56, 112, '#8c6a34')],
+  tubo_mediano: [[-42, -196, 42, 10], tuboPuzle(60, 178, '#7f6a3c')],
+  tubo_largo: [[-42, -268, 42, 10], tuboPuzle(64, 250, '#94713a')],
+  tela: [[-72, -126, 74, 14], tela],
+  pajaro: [[-70, -96, 42, 10], pajaro],
+  pajaro_cabeza: [[-26, -52, 54, 14], pajaroCabeza],
+  vecina: [[-40, -54, 40, 50], vecina],
+  postigo: [[-6, -54, 46, 54], postigo],
+
+  fondo_taller: [[0, 0, 1280, 720], fondoTaller],
+  cajon: [[-78, -32, 78, 32], cajon],
+  diapason: [[-22, -76, 22, 12], diapason],
+  fuego: [[-44, -82, 44, 8], fuego],
+  vineta_seQueda: [[-206, -164, 212, 170], vinetaQueda],
+  vineta_acompana: [[-206, -164, 212, 170], vinetaAcompana],
+  pensamiento: [[-130, -186, 190, 8], pensamiento],
+  salida: [[-48, -36, 56, 36], salida],
 
   boton_golpear: [[-80, -80, 80, 84], placa(60, '#b4562a', 'mazo')],
   boton_tensar: [[-80, -80, 80, 84], placa(60, '#2f7d80', 'cuerda')],
@@ -85,7 +108,7 @@ function exportar(nombre) {
   sem = [...nombre].reduce((s, l) => (s * 31 + l.charCodeAt(0)) | 0, 7);
   dibujar();
   return {
-    url: lienzo.toDataURL('image/webp', nombre === 'fondo' ? 0.86 : 0.9),
+    url: lienzo.toDataURL('image/webp', nombre.startsWith('fondo') ? 0.86 : 0.9),
     origen: [-x0 / (x1 - x0), -y0 / (y1 - y0)].map((v) => +v.toFixed(5)),
   };
 }
