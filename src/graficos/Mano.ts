@@ -3,7 +3,7 @@ import { pieza } from './piezas';
 
 /** Guante que enseña dónde tocar, dando golpecitos. */
 export class Mano {
-  private readonly imagen: Phaser.GameObjects.Image;
+  readonly imagen: Phaser.GameObjects.Image;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.imagen = pieza(scene, 0, 0, 'mano').setVisible(false).setDepth(1);

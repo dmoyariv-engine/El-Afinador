@@ -1,23 +1,27 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import { CARCOMA } from '../datos/criaturas';
+import { CARCOMA, ZANCUDA, type DatosCriatura, type IdCriatura } from '../datos/criaturas';
+import type { Pantalla } from '../datos/aventura';
 import { RESPUESTA_CORRECTA, type Respuesta } from '../datos/gestos';
+import type { Herramienta } from '../datos/herramientas';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
-import { SUELO } from '../graficos/escenario';
+import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
 import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
-import { COLOR, encuadrar, pieza } from '../graficos/piezas';
+import { COLOR, DENSIDAD, encuadrar, pieza } from '../graficos/piezas';
 import { Pistas } from '../graficos/Pistas';
-import { montarTaller, SITIO_CARCOMA } from '../graficos/taller';
+import { montarPuente } from '../graficos/puente';
+import { montarTaller } from '../graficos/taller';
+import { Zancuda } from '../graficos/Zancuda';
 import {
   ACCIONES_POR_TURNO,
   aplicarAccion,
   iniciarCombate,
   pistas,
-  posicionActual,
   puedeEscuchar,
+  puedeUsar,
   TEMPLE_INICIAL,
   type Accion,
   type EstadoCombate,
@@ -26,14 +30,43 @@ import {
 import { sugerencia } from '../logica/guia';
 import { completar, type Partida } from '../logica/partida';
 import { guardarPartida } from '../movil/guardado';
+import { ESCENA } from './Exploracion';
 
-const CENTRO = { x: SITIO_CARCOMA, y: SUELO - 130 };
+interface Rival {
+  readonly datos: DatosCriatura;
+  readonly pantalla: Pantalla;
+  readonly retratos: 'pista' | 'zpista';
+  readonly decorar: (scene: Phaser.Scene, partida: Partida) => unknown;
+  readonly crear: (scene: Phaser.Scene) => Criatura | Zancuda;
+}
+
+const RIVALES: Record<IdCriatura, Rival> = {
+  carcoma: {
+    datos: CARCOMA,
+    pantalla: 'taller',
+    retratos: 'pista',
+    decorar: montarTaller,
+    crear: (scene) => new Criatura(scene, CENTRO.x, SUELO),
+  },
+  zancuda: {
+    datos: ZANCUDA,
+    pantalla: 'puente',
+    retratos: 'zpista',
+    decorar: montarPuente,
+    crear: (scene) => new Zancuda(scene, CENTRO.x, SUELO),
+  },
+};
+
+const CENTRO = { x: SITIO_RIVAL, y: SUELO - 130 };
 
 /** Muestra un combate. Las reglas están en logica/combate; aquí solo se representan sus eventos. */
 export class Combate extends Phaser.Scene {
   private partida!: Partida;
   private estado!: EstadoCombate;
-  private criatura!: Criatura;
+  private rival!: Rival;
+  private criatura!: Criatura | Zancuda;
+  private companero: Criatura | null = null;
+  private utiles!: ReadonlyMap<Herramienta, Boton>;
   private afinador!: Afinador;
   private marcadores!: Record<'temple' | 'cadena' | 'acciones' | 'escuchas', Marcador>;
   private pistas!: Pistas;
@@ -46,15 +79,25 @@ export class Combate extends Phaser.Scene {
     super('Combate');
   }
 
-  init({ partida }: { readonly partida: Partida }): void {
+  init({ partida, criatura }: { readonly partida: Partida; readonly criatura: IdCriatura }): void {
     this.partida = partida;
+    this.rival = RIVALES[criatura];
+    this.companero = null;
   }
 
   create(): void {
-    this.estado = iniciarCombate(CARCOMA.patron);
+    const { datos, retratos, decorar, crear } = this.rival;
+    const ayudaCarcoma = this.partida.carcoma === 'acompana';
+    this.estado = iniciarCombate(datos.patron, {
+      herramientas: datos.herramientas,
+      primerGestoVisto: ayudaCarcoma,
+    });
     encuadrar(this);
-    montarTaller(this, this.partida);
-    this.criatura = new Criatura(this, CENTRO.x, SUELO);
+    decorar(this, this.partida);
+    this.criatura = crear(this);
+    if (ayudaCarcoma) {
+      this.companero = new Criatura(this, 180, SUELO - 6, 'afinada').setScale(-0.42, 0.42);
+    }
     this.afinador = new Afinador(this, 330, SUELO).llevarDiapason();
 
     const { patron, escuchas } = this.estado;
@@ -84,7 +127,19 @@ export class Combate extends Phaser.Scene {
         }),
       ]),
     );
-    this.pistas = new Pistas(this, 400, 618, patron.length);
+    this.utiles = new Map(
+      datos.herramientas.map((herramienta, i) => [
+        herramienta,
+        new Boton(this, 66, 318 + i * 124, {
+          icono: herramienta,
+          lado: 116,
+          escala: 0.8,
+          alPulsar: () => void this.jugar({ tipo: 'usar', herramienta }),
+        }),
+      ]),
+    );
+    this.pistas = new Pistas(this, 400, 618, patron.length, retratos);
+    this.pistas.descubrir(pistas(this.estado));
     this.mano = new Mano(this);
     this.esperarJugador();
     this.cameras.main.fadeIn(250, 20, 16, 13);
@@ -92,6 +147,7 @@ export class Combate extends Phaser.Scene {
 
   override update(_tiempo: number, delta: number): void {
     this.criatura.actualizar(delta);
+    this.companero?.actualizar(delta);
   }
 
   private esperarJugador(): void {
@@ -99,23 +155,26 @@ export class Combate extends Phaser.Scene {
     this.marcadores.escuchas.poner(this.estado.escuchas);
     for (const boton of this.respuestas.values()) boton.activar(true);
     this.escuchar.activar(puedeEscuchar(this.estado));
-    this.pistas.situar(posicionActual(this.estado));
+    for (const [util, boton] of this.utiles) boton.activar(puedeUsar(this.estado, util));
+    this.pistas.situar(this.estado.posicion);
     this.guiar();
   }
 
-  /** Este es el primer combate: la guía acompaña hasta ganarlo. */
+  /** La guía solo acompaña en el primer combate. */
   private guiar(): void {
-    const accion = sugerencia(this.estado);
+    const accion = this.rival.datos === CARCOMA ? sugerencia(this.estado) : null;
     if (!accion) this.mano.señalar(null);
     else if (accion.tipo === 'escuchar') this.mano.señalar(this.escuchar);
     else this.mano.señalar(this.respuestas.get(accion.respuesta) ?? null);
   }
 
   private async jugar(accion: Accion): Promise<void> {
-    for (const boton of [...this.respuestas.values(), this.escuchar]) boton.activar(false);
+    for (const boton of this.botones) boton.activar(false);
     this.mano.señalar(null);
-    this.marcadores.acciones.poner(this.estado.acciones - 1);
+    const turnoEntero = accion.tipo === 'usar' && accion.herramienta === 'fuelle';
+    this.marcadores.acciones.poner(turnoEntero ? 0 : this.estado.acciones - 1);
     if (accion.tipo === 'escuchar') sonido.efecto('escuchar');
+    else if (accion.tipo === 'usar') await this.animarUtil(accion.herramienta);
     else this.afinador.actuar();
 
     const { estado, eventos } = aplicarAccion(this.estado, accion);
@@ -132,7 +191,21 @@ export class Combate extends Phaser.Scene {
         sonido.gesto(evento.gesto);
         this.pistas.descubrir(pistas(this.estado));
         return this.esperar(650);
+      case 'siguienteRevelado':
+        // Su medallón ya se ha destapado junto al del gesto actual.
+        sonido.efecto('escuchar');
+        return this.esperar(450);
+      case 'gestoAplazado':
+        this.tweens.add({
+          targets: this.criatura,
+          x: CENTRO.x + 70,
+          duration: 260,
+          yoyo: true,
+          ease: 'Quad.out',
+        });
+        return this.esperar(560);
       case 'acierto':
+        if (evento.gesto === 'embestir') await this.soltarSaco();
         sonido.efecto(evento.sumaCadena ? 'acierto' : 'aciertoEscuchado');
         this.onda(evento.sumaCadena ? COLOR.luz : COLOR.crema);
         this.marcadores.cadena.poner(this.estado.cadena);
@@ -165,12 +238,12 @@ export class Combate extends Phaser.Scene {
       this.onda(COLOR.luz);
       await this.esperar(300);
     }
-    for (const boton of [...this.respuestas.values(), this.escuchar]) boton.setVisible(false);
+    for (const boton of this.botones) boton.setVisible(false);
     this.marcadores.escuchas.ocultar();
     this.marcadores.acciones.ocultar();
     this.alambre.setVisible(false);
     this.pistas.ocultar();
-    this.partida = completar(this.partida, 'carcoma');
+    this.partida = completar(this.partida, this.rival.datos.id);
     guardarPartida(this.partida);
     await this.esperar(900);
     await this.volver();
@@ -186,7 +259,55 @@ export class Combate extends Phaser.Scene {
   private async volver(): Promise<void> {
     this.cameras.main.fadeOut(600, 20, 16, 13);
     await this.esperar(650);
-    this.scene.start('Taller', { partida: this.partida, por: 'dentro' });
+    this.scene.start(ESCENA[this.rival.pantalla], { partida: this.partida, por: 'dentro' });
+  }
+
+  private get botones(): readonly Boton[] {
+    return [...this.respuestas.values(), ...this.utiles.values(), this.escuchar];
+  }
+
+  private async animarUtil(herramienta: Herramienta): Promise<void> {
+    const util = pieza(this, 370, SUELO - 90, herramienta).setScale(0);
+    this.tweens.add({ targets: util, scale: 1.5 / DENSIDAD, duration: 240, ease: 'Back.out' });
+    await this.esperar(260);
+    sonido.efecto(herramienta === 'diapason' ? 'diapason' : 'soplido');
+    if (herramienta === 'diapason') {
+      this.tweens.add({ targets: util, x: 374, duration: 30, yoyo: true, repeat: 12 });
+    } else {
+      this.tweens.add({ targets: util, scaleY: 0.7 / DENSIDAD, duration: 150, yoyo: true });
+      for (let i = 0; i < 4; i++) {
+        const aire = pieza(this, 460, SUELO - 90, 'vapor');
+        this.tweens.add({
+          targets: aire,
+          x: CENTRO.x - 40,
+          y: SUELO - 130 + i * 14,
+          scale: 2 / DENSIDAD,
+          alpha: 0,
+          delay: i * 60,
+          duration: 480,
+          onComplete: () => aire.destroy(),
+        });
+      }
+    }
+    await this.esperar(420);
+    this.tweens.add({ targets: util, alpha: 0, duration: 250, onComplete: () => util.destroy() });
+  }
+
+  /** Usar el escenario: un contrapeso cae delante de quien embiste. */
+  private async soltarSaco(): Promise<void> {
+    const saco = pieza(this, CENTRO.x - 150, -120, 'saco');
+    this.tweens.add({ targets: saco, y: SUELO - 90, duration: 300, ease: 'Quad.in' });
+    await this.esperar(300);
+    sonido.efecto('golpeSeco');
+    this.cameras.main.shake(160, 0.006);
+    this.tweens.add({
+      targets: saco,
+      y: -120,
+      delay: 500,
+      duration: 700,
+      ease: 'Quad.in',
+      onComplete: () => saco.destroy(),
+    });
   }
 
   /** Onda sonora que sale de la criatura. */

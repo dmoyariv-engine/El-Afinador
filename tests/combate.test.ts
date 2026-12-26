@@ -6,6 +6,7 @@ import {
   iniciarCombate,
   pistas,
   puedeEscuchar,
+  puedeUsar,
   type Accion,
   type EstadoCombate,
 } from '../src/logica/combate';
@@ -185,5 +186,70 @@ describe('eventos', () => {
     const estado = Object.freeze(iniciarCombate(PATRON));
     expect(() => fallar(estado)).not.toThrow();
     expect(estado).toEqual(iniciarCombate(PATRON));
+  });
+});
+
+describe('herramientas', () => {
+  const PATRON_4: readonly Gesto[] = ['embestir', 'inflarse', 'chirriar', 'aflojarse'];
+  const usar = (herramienta: 'diapason' | 'fuelle'): Accion => ({ tipo: 'usar', herramienta });
+  const responderA = (e: EstadoCombate): EstadoCombate =>
+    jugar(e, responder(RESPUESTA_CORRECTA[e.patron[e.posicion]!]));
+  const inicio = iniciarCombate(PATRON_4, { herramientas: ['diapason', 'fuelle'] });
+
+  it('el diapasón gasta una acción y revela el gesto actual y el siguiente', () => {
+    const { estado, eventos } = aplicarAccion(inicio, usar('diapason'));
+    expect(estado).toMatchObject({ acciones: 1, escuchas: 5, turno: 0, herramientas: ['fuelle'] });
+    expect(pistas(estado)).toEqual(['embestir', 'inflarse', null, null]);
+    expect(eventos).toEqual([
+      { tipo: 'gestoRevelado', gesto: 'embestir' },
+      { tipo: 'siguienteRevelado', gesto: 'inflarse' },
+    ]);
+  });
+
+  it('acertar los dos gestos del diapasón conserva la cadena, y el tercero ya suma', () => {
+    const uno = responderA(inicio);
+    const dos = responderA(jugar(uno, usar('diapason')));
+    expect(dos).toMatchObject({ cadena: 1, escuchado: true });
+    expect(gestoVisible(dos)).toBe('chirriar');
+    const tres = responderA(dos);
+    expect(tres).toMatchObject({ cadena: 1, escuchado: false });
+    expect(responderA(tres).cadena).toBe(2);
+  });
+
+  it('en el último gesto del patrón, el diapasón enseña el primero', () => {
+    const ultimo = responderA(responderA(responderA(inicio)));
+    expect(pistas(jugar(ultimo, usar('diapason')))[0]).toBe('embestir');
+  });
+
+  it('el fuelle gasta el turno, repite el gesto y no cambia cadena ni temple', () => {
+    const antes = responderA(inicio);
+    const { estado, eventos } = aplicarAccion(antes, usar('fuelle'));
+    expect(estado).toMatchObject({ turno: 2, posicion: 1, acciones: 2, cadena: 1, temple: 5 });
+    expect(eventos).toEqual([{ tipo: 'gestoAplazado' }, { tipo: 'turnoTerminado' }]);
+    expect(gestoVisible(estado)).toBeNull();
+    expect(responderA(responderA(estado))).toMatchObject({ posicion: 3, cadena: 3 });
+  });
+
+  it('el fuelle en el segundo turno del diapasón deja que ese gesto sume', () => {
+    const segundo = responderA(jugar(inicio, usar('diapason')));
+    expect(responderA(segundo).cadena).toBe(0);
+    expect(responderA(jugar(segundo, usar('fuelle'))).cadena).toBe(1);
+  });
+
+  it('cada herramienta se usa una vez y solo al empezar el turno', () => {
+    for (const herramienta of ['diapason', 'fuelle'] as const) {
+      const usada = responderA(jugar(inicio, usar(herramienta)));
+      expect(puedeUsar(usada, herramienta)).toBe(false);
+      expect(jugar(usada, usar(herramienta))).toBe(usada);
+      const empezado = jugar(inicio, ESCUCHAR);
+      expect(jugar(empezado, usar(herramienta))).toBe(empezado);
+    }
+    expect(puedeUsar(iniciarCombate(PATRON_4), 'diapason')).toBe(false);
+  });
+
+  it('la ayuda de Carcoma destapa el primer gesto y acertarlo suma', () => {
+    const ayudado = iniciarCombate(PATRON_4, { primerGestoVisto: true });
+    expect(pistas(ayudado)).toEqual(['embestir', null, null, null]);
+    expect(responderA(ayudado).cadena).toBe(1);
   });
 });

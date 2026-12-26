@@ -2,6 +2,8 @@
 const trazo=(pts,w=4.5,cu=true)=>{const col='#f3e2b8';tinta(cu?sm(pts,false):lin(pts,false),w+3.5,false,.85,'#1a0f07',1);tinta(cu?sm(pts,false):lin(pts,false),w,false,1,col,1)};
 const relleno=p=>{c.fillStyle='#f0dcae';c.fill(P(p));tinta(p,2.2)};
 const IC={
+ diapason(){trazo([[0,36],[0,10]],7,false);trazo([[-17,-36],[-17,-4],[0,10],[17,-4],[17,-36]],7);for(const s of[-1,1])trazo([[s*31,-30],[s*37,-18],[s*31,-6]],3.5)},
+ fuelle(){relleno(tiembla(sm([[-26,-20],[-4,-25],[18,-5],[18,5],[-4,25],[-26,20]],true,3),.6));for(const x of[-16,-6,4])linea([[x,-18],[x+2,0],[x,18]],2.4);trazo([[18,0],[30,0]],7,false);trazo([[-26,-18],[-42,-14]],6,false);trazo([[-26,18],[-42,14]],6,false)},
  mazo(){trazo([[-24,30],[8,-6]],6,false);relleno(tiembla(lin([[-12,-20],[8,-38],[34,-8],[14,10]]),.7))},
  cuerda(){trazo([[-34,0],[-22,0],[-15,-13],[-6,13],[4,-13],[13,13],[21,0],[34,0]],4,false);relleno(tiembla(lin([[-46,0],[-31,-11],[-31,11]]),.5));relleno(tiembla(lin([[46,0],[31,-11],[31,11]]),.5))},
  silencio(){relleno(tiembla(lin([[-36,-9],[-20,-9],[2,-28],[2,28],[-20,9],[-36,9]]),.7));trazo([[14,-13],[36,13]],5,false);trazo([[36,-13],[14,13]],5,false)},

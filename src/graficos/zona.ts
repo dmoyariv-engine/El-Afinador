@@ -17,7 +17,8 @@ export function zonaTactil(
   };
   ajustar();
   scene.scale.on(Phaser.Scale.Events.RESIZE, ajustar);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+  // Al cerrar la escena también se destruyen sus zonas.
+  zona.once(Phaser.GameObjects.Events.DESTROY, () => {
     scene.scale.off(Phaser.Scale.Events.RESIZE, ajustar);
   });
   return zona;

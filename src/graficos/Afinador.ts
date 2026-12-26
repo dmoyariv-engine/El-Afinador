@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
-import { pieza } from './piezas';
+import { cambiarPieza, DENSIDAD, pieza } from './piezas';
 
 /** El protagonista: diminuto, con gorro y caja de herramientas. El origen está entre las botas. */
 export class Afinador extends Phaser.GameObjects.Container {
   private readonly figura: Phaser.GameObjects.Container;
+  private readonly cabeza: Phaser.GameObjects.Image;
+  private readonly fuelle: Phaser.GameObjects.Image;
   private readonly brazo: Phaser.GameObjects.Image;
   private readonly piernas: readonly Phaser.GameObjects.Image[];
   private readonly caja: Phaser.GameObjects.Container;
@@ -12,9 +14,10 @@ export class Afinador extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
-    const cabeza = pieza(scene, 0, -85, 'afinador_cabeza');
+    this.cabeza = pieza(scene, 0, -85, 'afinador_cabeza');
     const bufanda = pieza(scene, -10, -74, 'afinador_bufanda');
     this.brazo = pieza(scene, 13, -66, 'afinador_brazo');
+    this.fuelle = pieza(scene, 40, -46, 'fuelle').setScale(0.75 / DENSIDAD).setVisible(false);
     this.piernas = [pieza(scene, -6, -26, 'afinador_pierna'), pieza(scene, 10, -26, 'afinador_pierna')];
     this.diapason = pieza(scene, -18, -36, 'diapason').setAngle(-14).setVisible(false);
     this.caja = scene.add.container(-62, 0, [this.diapason, pieza(scene, 0, 0, 'caja')]);
@@ -22,8 +25,9 @@ export class Afinador extends Phaser.GameObjects.Container {
       ...this.piernas,
       bufanda,
       pieza(scene, 0, 0, 'afinador_cuerpo'),
-      cabeza,
+      this.cabeza,
       this.brazo,
+      this.fuelle,
     ]);
     this.add([
       pieza(scene, -20, 1, 'sombra').setScale(0.3, 0.45),
@@ -33,7 +37,7 @@ export class Afinador extends Phaser.GameObjects.Container {
     scene.add.existing(this);
 
     const vaiven = { duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' };
-    scene.tweens.add({ ...vaiven, targets: cabeza, y: -83, angle: 2.5 });
+    scene.tweens.add({ ...vaiven, targets: this.cabeza, y: -83, angle: 2.5 });
     scene.tweens.add({ ...vaiven, targets: bufanda, angle: { from: -7, to: 9 }, duration: 620 });
     scene.tweens.add({ ...vaiven, targets: this.brazo, angle: 3, duration: 1100 });
   }
@@ -47,6 +51,42 @@ export class Afinador extends Phaser.GameObjects.Container {
   /** Lugar de la caja en la escena, para guardar en ella lo que se recoge. */
   get sitioCaja(): { x: number; y: number } {
     return { x: this.x - 80 * this.scaleX, y: this.y - 60 * this.scaleY };
+  }
+
+  /** Cambia el mazo por el fuelle, o al revés. */
+  empunarFuelle(si: boolean): void {
+    this.fuelle.setVisible(si);
+    this.brazo.setVisible(!si);
+  }
+
+  soplar(): void {
+    this.scene.tweens.add({
+      targets: this.fuelle,
+      scaleY: 0.35 / DENSIDAD,
+      duration: 160,
+      yoyo: true,
+      ease: 'Quad.in',
+    });
+    this.scene.tweens.add({ targets: this.figura, angle: -8, duration: 160, yoyo: true });
+  }
+
+  /** Un soplido le arranca el gorro, que vuelve a caer en su sitio. */
+  perderGorro(): void {
+    const gorro = pieza(this.scene, 0, -85, 'gorro');
+    this.figura.add(gorro);
+    cambiarPieza(this.cabeza, 'afinador_calvo');
+    this.scene.tweens.add({ targets: gorro, angle: 360, duration: 1100 });
+    this.scene.tweens.add({
+      targets: gorro,
+      y: -250,
+      duration: 550,
+      yoyo: true,
+      ease: 'Quad.out',
+      onComplete: () => {
+        gorro.destroy();
+        cambiarPieza(this.cabeza, 'afinador_cabeza');
+      },
+    });
   }
 
   mirarA(x: number): void {

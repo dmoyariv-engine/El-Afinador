@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { RESPUESTA_CORRECTA, type Gesto } from '../src/datos/gestos';
-import { aplicarAccion, iniciarCombate, pistas, posicionActual } from '../src/logica/combate';
+import { aplicarAccion, iniciarCombate, pistas } from '../src/logica/combate';
 import { sugerencia } from '../src/logica/guia';
 
 const PATRON: readonly Gesto[] = ['inflarse', 'aflojarse', 'chirriar'];
@@ -25,7 +25,7 @@ it('enseña a escuchar y responder, después a responder sin escuchar, y se reti
 
   // A partir de ahí basta con copiar las pistas.
   while (estado.resultado === 'enCurso') {
-    const gesto = pistas(estado)[posicionActual(estado)]!;
+    const gesto = pistas(estado)[estado.posicion]!;
     const accion = { tipo: 'responder', respuesta: RESPUESTA_CORRECTA[gesto] } as const;
     estado = aplicarAccion(estado, accion).estado;
   }

@@ -2,7 +2,8 @@ import type { Gesto } from '../datos/gestos';
 import type { NombrePieza } from './piezas';
 
 /** 'oculto': aún no se sabe qué gesto prepara. 'afinada': combate ganado. */
-export type NombrePose = Gesto | 'oculto' | 'afinada' | 'dormida';
+export type PoseDeCombate = Gesto | 'oculto' | 'afinada';
+export type NombrePose = PoseDeCombate | 'dormida';
 
 /** Posición en unidades de juego desde el suelo, y giro en radianes. */
 type Sitio = readonly [x: number, y: number, giro: number];

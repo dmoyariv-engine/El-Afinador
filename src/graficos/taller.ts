@@ -9,9 +9,6 @@ export interface Taller {
   encender(duracion: number): void;
 }
 
-/** Donde duerme Carcoma y donde se combate con ella. */
-export const SITIO_CARCOMA = 716;
-
 /** El cajón del medio guarda el diapasón. */
 export const CAJON_DIAPASON = 1;
 

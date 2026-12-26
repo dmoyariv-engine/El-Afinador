@@ -20,6 +20,8 @@ export class Pistas {
     x: number,
     y: number,
     total: number,
+    /** Retratos de la criatura: cada una tiene los suyos. */
+    private readonly retratos: 'pista' | 'zpista',
   ) {
     const lugar = (i: number): number => x + (i - (total - 1) / 2) * PASO;
     this.conocidas = Array.from({ length: total }, () => null);
@@ -74,7 +76,7 @@ export class Pistas {
             scaleX: 0,
             scaleY: ACTUAL,
             duration: 130,
-            onComplete: () => cambiarPieza(medallon, `pista_${gesto}`),
+            onComplete: () => cambiarPieza(medallon, `${this.retratos}_${gesto}`),
           },
           { scaleX: ACTUAL, duration: 300, ease: 'Back.out' },
         ],
