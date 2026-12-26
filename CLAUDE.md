@@ -46,6 +46,7 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 | `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos |
 | `src/movil/` | Giro, zonas táctiles y bloqueo de gestos del navegador |
 | `simulador/` | Estrategias y partidas simuladas |
+| `arte/` | Muestras visuales y el código que las dibuja. No forma parte del juego |
 
 El combate es una función: `aplicarAccion(estado, accion)` devuelve el estado nuevo y la lista de eventos. La escena representa los eventos en orden.
 

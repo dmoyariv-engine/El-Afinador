@@ -1,11 +1,11 @@
 # Estado
 
-**Fase actual:** 1, combate 1 jugable sin herramientas. Pendiente de que David revise el pull request.
+**Fase actual:** 1. El combate 1 está publicado en https://dmoyariv-engine.github.io/El-Afinador/ (PR 1). David lo ha abierto y rechaza la estética de formas simples: quiere algo tipo Machinarium. Aún no ha opinado sobre la jugabilidad ni ha aprobado la fase.
 
-**Siguiente paso:** cuando David apruebe, fusionar, comprobar la publicación en https://dmoyariv-engine.github.io/El-Afinador/ y pasarle 3-5 cosas que probar. Después, esperar a que diga que la ha probado antes de empezar la fase 2.
+**Siguiente paso:** que David valide la muestra `arte/muestra/combate-1.jpg`. Es una imagen fija, dibujada por código sin usar imágenes externas. Si la aprueba, llevar ese estilo al combate 1 (fondo, criatura con sus poses, afinador e interfaz) sin tocar las reglas. La fase 2 sigue en espera.
 
 ## Fases
-- [x] 1. Combate 1, sin herramientas, con formas simples, listo para publicar en GitHub Pages.
+- [ ] 1. Combate 1, sin herramientas, con formas simples, publicado en GitHub Pages. Falta la aprobación de David.
 - [ ] 2. Combates 2 y 3, diapasón y fuelle.
 - [ ] 3. Las 5 pantallas, navegación, puzles y guardado.
 - [ ] 4. Decisiones, 2 finales, sonido y pulido visual.
@@ -36,6 +36,7 @@ Aprobadas por David el 26/12/2026:
 - Tras fallar, el gesto queda a la vista y acertar en el segundo intento suma +1 a la cadena.
 - Patrón del combate 1: Inflarse, Aflojarse, Chirriar. Los cuatro botones se ven desde el principio. Embestir se reserva para el combate 2.
 - En la fase 1, perder lleva a un inicio sencillo desde el que se puede repetir.
+- La dirección artística se adelanta a la fase 1. Machinarium es referencia de tono: dibujo a mano, texturas, óxido y luz cálida. Los diseños siguen siendo originales.
 
 De implementación, fáciles de cambiar:
 - No hay botón de pasar turno: un turno sin acierto es el que agota sus acciones fallando.
