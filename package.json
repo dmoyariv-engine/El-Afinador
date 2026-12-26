@@ -1,0 +1,26 @@
+{
+  "name": "el-afinador",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aventura gráfica 2D con combate por turnos",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "simular": "vitest run tests/simulador.test.ts --reporter=default --silent=false",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
