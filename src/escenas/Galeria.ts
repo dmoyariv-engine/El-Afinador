@@ -3,7 +3,7 @@ import { sonido } from '../audio/sonido';
 import { ONDAS_GALERIA, ORDEN_VALVULAS } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
 import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
-import { completar, superada } from '../logica/partida';
+import { completar, hayPaso, hecho, toca } from '../logica/partida';
 import { tocarEnOrden } from '../logica/secuencia';
 import { Exploracion } from './Exploracion';
 
@@ -22,6 +22,8 @@ const BOCA = BASE - 292;
 const VALVULA = BASE - 120;
 const JAULA = { x: 1062, arriba: -40, abajo: 236 };
 const SALIDA = 1200;
+const TRAMPILLA = { x: 880, y: 668 };
+const ESCALA_X = 206;
 
 /** Pantalla 3. Puzle: el diapasón descubre tres válvulas y se abren de menos a más ondas. */
 export class Galeria extends Exploracion {
@@ -39,6 +41,7 @@ export class Galeria extends Exploracion {
     pieza(this, 0, 0, 'fondo_galeria');
     for (const x of [420, 700, 980]) lampara(this, x, 20, this.partida.carcoma === 'seQueda');
     this.montarJaula();
+    this.montarSubidas();
     this.tubos = ONDAS_GALERIA.map((ondas, i) => this.montarTubo(330 + i * 145, ondas, i));
     this.vapor = this.add.particles(1224, 256, 'vapor', {
       lifespan: 900,
@@ -47,7 +50,7 @@ export class Galeria extends Exploracion {
       speedX: { min: -34, max: 34 },
       scale: { start: 0.5, end: 1.7 },
       alpha: { start: 0.75, end: 0 },
-      emitting: !superada(this.partida, 'valvulas'),
+      emitting: !hecho(this.partida, 'valvulas'),
     });
     polvo(this);
 
@@ -87,14 +90,36 @@ export class Galeria extends Exploracion {
     });
   }
 
+  /** La trampilla del sótano y, si los vecinos tienen vapor, la escala que descuelgan al desván. */
+  private montarSubidas(): void {
+    pieza(this, TRAMPILLA.x, TRAMPILLA.y, 'trampilla');
+    this.objeto({
+      ...TRAMPILLA,
+      ancho: 180,
+      alto: 90,
+      desde: TRAMPILLA.x,
+      alUsar: () => this.trepar(false, 'sotano'),
+    });
+    if (!hayPaso(this.partida, 'galeria', 'desvan')) return;
+    pieza(this, ESCALA_X, 152, 'escala');
+    this.objeto({
+      x: ESCALA_X,
+      y: 320,
+      ancho: 96,
+      alto: 340,
+      desde: ESCALA_X,
+      alUsar: () => this.trepar(true, 'desvan'),
+    });
+  }
+
   protected override alEntrar(): void {
     // Es la primera vez que hace falta abrir la caja de herramientas.
-    if (this.partida.etapa === 'galeria') this.mano.señalar(this.afinador.sitioCaja);
+    if (toca(this.partida, 'galeria')) this.mano.señalar(this.afinador.sitioCaja);
   }
 
   /** Los tubos con mecanismo responden; en los otros dos alguien pierde la paciencia. */
   protected override async alSonar(): Promise<void> {
-    if (superada(this.partida, 'valvulas')) return;
+    if (hecho(this.partida, 'valvulas')) return;
     for (const [i, tubo] of this.tubos.entries()) {
       if (!tubo.ondas) {
         void this.asomarVecino(i);
@@ -119,7 +144,7 @@ export class Galeria extends Exploracion {
         pieza(this, x - 40 + n * 20, BASE - 215, 'onda').setAlpha(0),
       ),
     };
-    if (superada(this.partida, 'galeria') && ondas) this.mostrarMecanismo(tubo, 0);
+    if (hecho(this.partida, 'galeria') && ondas) this.mostrarMecanismo(tubo, 0);
     return tubo;
   }
 
@@ -137,8 +162,8 @@ export class Galeria extends Exploracion {
   }
 
   private montarJaula(): void {
-    const abajo = superada(this.partida, 'valvulas');
-    const contenido = superada(this.partida, 'jaula') ? [] : [pieza(this, 0, 112, 'fuelle')];
+    const abajo = hecho(this.partida, 'valvulas');
+    const contenido = hecho(this.partida, 'jaula') ? [] : [pieza(this, 0, 112, 'fuelle')];
     const cadena = this.add.rectangle(0, 0, 5, 400, 0x2a1b0e).setOrigin(0.5, 1);
     this.jaula = this.add.container(JAULA.x, abajo ? JAULA.abajo : JAULA.arriba, [
       cadena,
@@ -175,7 +200,7 @@ export class Galeria extends Exploracion {
       await this.asomarVecino(i);
       return;
     }
-    if (this.partida.etapa !== 'valvulas') {
+    if (!toca(this.partida, 'valvulas')) {
       sonido.efecto('largo');
       await this.esperar(400);
       return;
@@ -249,7 +274,7 @@ export class Galeria extends Exploracion {
   }
 
   private async tocarJaula(): Promise<void> {
-    if (this.partida.etapa !== 'jaula') return;
+    if (!toca(this.partida, 'jaula')) return;
     this.afinador.actuar();
     this.jaula.getAt(1).destroy();
     this.progresar(completar(this.partida, 'jaula'));
@@ -262,7 +287,8 @@ export class Galeria extends Exploracion {
     const vecino = pieza(this, x, BOCA + 26, 'vecino').setScale(0.6 / DENSIDAD, 0);
     this.tweens.add({ targets: vecino, scale: 1 / DENSIDAD, duration: 220, ease: 'Back.out' });
     await this.esperar(240);
-    sonido.efecto('fallo');
+    // Con vapor en casa ya no se quejan.
+    sonido.efecto(this.partida.vapor === 'casas' ? 'mural' : 'fallo');
     this.tweens.add({
       targets: vecino,
       angle: { from: -9, to: 9 },
@@ -281,11 +307,11 @@ export class Galeria extends Exploracion {
   }
 
   private async cruzar(): Promise<void> {
-    if (superada(this.partida, 'jaula')) {
+    if (hecho(this.partida, 'jaula')) {
       await this.salir('derecha', 'pasarela');
       return;
     }
-    if (this.partida.etapa === 'jaula') {
+    if (toca(this.partida, 'jaula')) {
       this.pensar(['jaula'], 2400);
       return;
     }

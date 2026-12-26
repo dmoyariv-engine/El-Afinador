@@ -1,17 +1,19 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import { CARCOMA, ZANCUDA, type DatosCriatura, type IdCriatura } from '../datos/criaturas';
+import { CARCOMA, GUARDIANA, ZANCUDA, type DatosCriatura, type IdCriatura } from '../datos/criaturas';
 import type { Pantalla } from '../datos/aventura';
 import { RESPUESTA_CORRECTA, type Respuesta } from '../datos/gestos';
 import type { Herramienta } from '../datos/herramientas';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
+import { montarCamara } from '../graficos/camara';
 import { Criatura } from '../graficos/Criatura';
 import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
+import { Guardiana } from '../graficos/Guardiana';
 import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
 import { COLOR, DENSIDAD, encuadrar, pieza } from '../graficos/piezas';
-import { Pistas } from '../graficos/Pistas';
+import { Pistas, type Retratos } from '../graficos/Pistas';
 import { montarPuente } from '../graficos/puente';
 import { montarTaller } from '../graficos/taller';
 import { Zancuda } from '../graficos/Zancuda';
@@ -28,16 +30,16 @@ import {
   type Evento,
 } from '../logica/combate';
 import { sugerencia } from '../logica/guia';
-import { completar, type Partida } from '../logica/partida';
+import { afinacion, ayudas, completar, type Partida } from '../logica/partida';
 import { guardarPartida } from '../movil/guardado';
-import { ESCENA } from './Exploracion';
+import { ESCENA, type Companero } from './Exploracion';
 
 interface Rival {
   readonly datos: DatosCriatura;
   readonly pantalla: Pantalla;
-  readonly retratos: 'pista' | 'zpista';
+  readonly retratos: Retratos;
   readonly decorar: (scene: Phaser.Scene, partida: Partida) => unknown;
-  readonly crear: (scene: Phaser.Scene) => Criatura | Zancuda;
+  readonly crear: (scene: Phaser.Scene) => Companero;
 }
 
 const RIVALES: Record<IdCriatura, Rival> = {
@@ -55,6 +57,13 @@ const RIVALES: Record<IdCriatura, Rival> = {
     decorar: montarPuente,
     crear: (scene) => new Zancuda(scene, CENTRO.x, SUELO),
   },
+  guardiana: {
+    datos: GUARDIANA,
+    pantalla: 'camara',
+    retratos: 'gpista',
+    decorar: montarCamara,
+    crear: (scene) => new Guardiana(scene, CENTRO.x, SUELO),
+  },
 };
 
 const CENTRO = { x: SITIO_RIVAL, y: SUELO - 130 };
@@ -64,8 +73,9 @@ export class Combate extends Phaser.Scene {
   private partida!: Partida;
   private estado!: EstadoCombate;
   private rival!: Rival;
-  private criatura!: Criatura | Zancuda;
-  private companero: Criatura | null = null;
+  private criatura!: Companero;
+  private carcoma: Criatura | null = null;
+  private zancuda: Zancuda | null = null;
   private utiles!: ReadonlyMap<Herramienta, Boton>;
   private afinador!: Afinador;
   private marcadores!: Record<'temple' | 'cadena' | 'acciones' | 'escuchas', Marcador>;
@@ -82,21 +92,26 @@ export class Combate extends Phaser.Scene {
   init({ partida, criatura }: { readonly partida: Partida; readonly criatura: IdCriatura }): void {
     this.partida = partida;
     this.rival = RIVALES[criatura];
-    this.companero = null;
+    this.carcoma = null;
+    this.zancuda = null;
   }
 
   create(): void {
     const { datos, retratos, decorar, crear } = this.rival;
-    const ayudaCarcoma = this.partida.carcoma === 'acompana';
+    const { herramientas, invierteEn } = datos;
     this.estado = iniciarCombate(datos.patron, {
-      herramientas: datos.herramientas,
-      primerGestoVisto: ayudaCarcoma,
+      ...ayudas(this.partida),
+      herramientas,
+      invierteEn,
     });
     encuadrar(this);
     decorar(this, this.partida);
     this.criatura = crear(this);
-    if (ayudaCarcoma) {
-      this.companero = new Criatura(this, 180, SUELO - 6, 'afinada').setScale(-0.42, 0.42);
+    if (this.partida.zancuda === 'acompana') {
+      this.zancuda = new Zancuda(this, 214, SUELO - 10, 'afinada').setScale(-0.46, 0.46);
+    }
+    if (this.partida.carcoma === 'acompana') {
+      this.carcoma = new Criatura(this, 180, SUELO - 6, 'afinada').setScale(-0.42, 0.42);
     }
     this.afinador = new Afinador(this, 330, SUELO).llevarDiapason();
 
@@ -141,12 +156,15 @@ export class Combate extends Phaser.Scene {
     this.pistas = new Pistas(this, 400, 618, retratos, pistas(this.estado));
     this.mano = new Mano(this);
     this.esperarJugador();
+    // Cuanto más afinado está el barrio, menos rota suena la música de fondo.
+    sonido.musica(afinacion(this.partida));
     this.cameras.main.fadeIn(250, 20, 16, 13);
   }
 
   override update(_tiempo: number, delta: number): void {
     this.criatura.actualizar(delta);
-    this.companero?.actualizar(delta);
+    this.carcoma?.actualizar(delta);
+    this.zancuda?.actualizar(delta);
   }
 
   private esperarJugador(): void {
@@ -220,6 +238,10 @@ export class Combate extends Phaser.Scene {
         this.afinador.recibirGolpe();
         this.marcadores.temple.poner(this.estado.temple);
         return this.esperar(450);
+      case 'golpeParado':
+        return this.pararGolpe();
+      case 'patronInvertido':
+        return this.darLaVuelta();
       case 'turnoTerminado':
         this.criatura.mostrar('oculto');
         return this.esperar(300);
@@ -290,6 +312,39 @@ export class Combate extends Phaser.Scene {
     }
     await this.esperar(420);
     this.tweens.add({ targets: util, alpha: 0, duration: 250, onComplete: () => util.destroy() });
+  }
+
+  /** Zancuda se cruza de un salto y se lleva el golpe. */
+  private async pararGolpe(): Promise<void> {
+    const { zancuda } = this;
+    if (!zancuda) return;
+    const { x } = zancuda;
+    this.tweens.add({ targets: zancuda, x: 440, duration: 180, ease: 'Quad.out' });
+    await this.esperar(190);
+    zancuda.mostrar('inflarse');
+    sonido.efecto('golpeSeco');
+    this.onda(COLOR.crema);
+    await this.esperar(520);
+    zancuda.mostrar('afinada');
+    this.tweens.add({ targets: zancuda, x, duration: 420, ease: 'Sine.inOut' });
+    await this.esperar(440);
+  }
+
+  /** Señal clara de que el patrón sigue al revés: gira la rueda de la pared y las flechas. */
+  private async darLaVuelta(): Promise<void> {
+    const rueda = pieza(this, CENTRO.x, 210, 'rueda1').setScale(0).setDepth(1);
+    this.tweens.chain({
+      targets: rueda,
+      tweens: [
+        { scale: 3.4 / DENSIDAD, duration: 280, ease: 'Back.out' },
+        { angle: -540, duration: 900, ease: 'Cubic.inOut' },
+        { scale: 0, duration: 220, onComplete: () => rueda.destroy() },
+      ],
+    });
+    sonido.efecto('vuelta');
+    this.cameras.main.shake(300, 0.004);
+    this.pistas.invertir();
+    await this.esperar(1450);
   }
 
   /** Usar el escenario: un contrapeso cae delante de quien embiste. */

@@ -3,7 +3,7 @@ import { sonido } from '../audio/sonido';
 import { ORDEN_TUBOS, type Tubo } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
 import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
-import { completar, superada } from '../logica/partida';
+import { completar, hecho, toca } from '../logica/partida';
 import { tocarEnOrden } from '../logica/secuencia';
 import { Exploracion } from './Exploracion';
 
@@ -48,7 +48,7 @@ export class Llegada extends Exploracion {
       this.cabeza,
     ]);
     this.tela = pieza(this, PAJARO.x, PAJARO.y, 'tela');
-    const destapado = superada(this.partida, 'tela');
+    const destapado = hecho(this.partida, 'tela');
     this.tela.setVisible(!destapado);
     this.pajaro.setVisible(destapado);
     // Algo se mueve debajo de la tela.
@@ -79,7 +79,7 @@ export class Llegada extends Exploracion {
       ancho: 130,
       alto: 140,
       desde: 420,
-      alUsar: () => (superada(this.partida, 'tela') ? this.cantar() : this.destapar()),
+      alUsar: () => (hecho(this.partida, 'tela') ? this.cantar() : this.destapar()),
     });
     for (const nombre of ORDEN_TUBOS) {
       const { x, alto } = TUBOS[nombre];
@@ -103,16 +103,20 @@ export class Llegada extends Exploracion {
   }
 
   protected override async alEntrar(): Promise<void> {
-    if (superada(this.partida, 'tela')) return;
+    if (hecho(this.partida, 'tela')) return;
     await this.asomarVecina();
     this.mano.señalar({ x: PAJARO.x, y: PAJARO.y - 70 });
+  }
+
+  private get hayAlegria(): boolean {
+    return this.partida.carcoma === 'seQueda' || this.partida.vapor === 'casas';
   }
 
   private montarVentana(): void {
     const { x, y } = VENTANA;
     this.vecina = pieza(this, x, y, 'vecina').setVisible(false);
-    // La fragua de Carcoma devuelve la luz a la casa: se queda abierta.
-    const conLuz = this.partida.carcoma === 'seQueda';
+    // Con la fragua encendida o con vapor en casa, la ventana se queda abierta.
+    const conLuz = this.hayAlegria;
     if (conLuz) {
       this.add.rectangle(x, y, 72, 84, 0xd9a04a);
       resplandor(this, x, y, 150).setAlpha(0.4);
@@ -122,7 +126,7 @@ export class Llegada extends Exploracion {
   }
 
   private montarPorton(): void {
-    const abierto = superada(this.partida, 'tubos');
+    const abierto = hecho(this.partida, 'tubos');
     this.hoja = pieza(this, PORTON.x, PORTON.y, 'hoja').setVisible(!abierto);
   }
 
@@ -133,7 +137,7 @@ export class Llegada extends Exploracion {
 
   /** Abre, se tapa los oídos y cierra de golpe: así se entiende que el órgano suena mal. */
   private async asomarVecina(): Promise<void> {
-    if (this.partida.carcoma === 'seQueda') {
+    if (this.hayAlegria) {
       sonido.efecto('mural');
       return;
     }
@@ -231,7 +235,7 @@ export class Llegada extends Exploracion {
     this.afinador.actuar();
     this.sonar(nombre);
     await this.esperar(320);
-    if (this.partida.etapa !== 'tubos') return;
+    if (!toca(this.partida, 'tubos')) return;
     const { aciertos, resultado } = tocarEnOrden(ORDEN_TUBOS, this.aciertos, nombre);
     this.aciertos = aciertos;
     if (resultado === 'fallo') await this.negar();
@@ -276,7 +280,7 @@ export class Llegada extends Exploracion {
   }
 
   private async cruzar(): Promise<void> {
-    if (superada(this.partida, 'tubos')) {
+    if (hecho(this.partida, 'tubos')) {
       await this.salir('derecha', 'taller');
       return;
     }

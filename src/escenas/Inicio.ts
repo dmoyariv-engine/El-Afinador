@@ -3,9 +3,10 @@ import { sonido } from '../audio/sonido';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { montarEscenario, SUELO } from '../graficos/escenario';
+import { medallasFinales } from '../graficos/medallas';
 import { encuadrar, pieza } from '../graficos/piezas';
-import { nuevaPartida, type Partida } from '../logica/partida';
-import { cargarPartida } from '../movil/guardado';
+import { afinacion, nuevaPartida, type Partida } from '../logica/partida';
+import { cargarPartida, finalesVistos, guardarSilencio } from '../movil/guardado';
 import { ESCENA, type Llegada } from './Exploracion';
 
 /** Menú: seguir la partida guardada o empezar otra. */
@@ -42,6 +43,19 @@ export class Inicio extends Phaser.Scene {
     if (guardada) {
       new Boton(this, 860, 420, { icono: 'repetir', alPulsar: () => jugar(nuevaPartida()) });
     }
+    const boton = new Boton(this, 1206, 74, {
+      icono: sonido.silenciado ? 'mudo' : 'sonido',
+      lado: 124,
+      escala: 0.78,
+      alPulsar: () => {
+        sonido.silenciar(!sonido.silenciado);
+        guardarSilencio(sonido.silenciado);
+        boton.cambiarIcono(sonido.silenciado ? 'mudo' : 'sonido');
+        sonido.efecto('boton');
+      },
+    });
+    if (finalesVistos().length) medallasFinales(this, 640, 640, 0.9);
+    sonido.musica(guardada ? afinacion(guardada) : finalesVistos().length ? 1 : 0);
     this.cameras.main.fadeIn(250, 20, 16, 13);
   }
 }

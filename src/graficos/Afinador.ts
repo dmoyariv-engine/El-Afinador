@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
+import type { Util } from '../datos/objetos';
 import { cambiarPieza, DENSIDAD, pieza } from './piezas';
 
 /** El protagonista: diminuto, con gorro y caja de herramientas. El origen está entre las botas. */
 export class Afinador extends Phaser.GameObjects.Container {
   private readonly figura: Phaser.GameObjects.Container;
   private readonly cabeza: Phaser.GameObjects.Image;
-  private readonly fuelle: Phaser.GameObjects.Image;
+  private readonly util: Phaser.GameObjects.Image;
   private readonly brazo: Phaser.GameObjects.Image;
   private readonly piernas: readonly Phaser.GameObjects.Image[];
   private readonly caja: Phaser.GameObjects.Container;
@@ -17,7 +18,7 @@ export class Afinador extends Phaser.GameObjects.Container {
     this.cabeza = pieza(scene, 0, -85, 'afinador_cabeza');
     const bufanda = pieza(scene, -10, -74, 'afinador_bufanda');
     this.brazo = pieza(scene, 13, -66, 'afinador_brazo');
-    this.fuelle = pieza(scene, 40, -46, 'fuelle').setScale(0.75 / DENSIDAD).setVisible(false);
+    this.util = pieza(scene, 40, -46, 'fuelle').setScale(0.75 / DENSIDAD).setVisible(false);
     this.piernas = [pieza(scene, -6, -26, 'afinador_pierna'), pieza(scene, 10, -26, 'afinador_pierna')];
     this.diapason = pieza(scene, -18, -36, 'diapason').setAngle(-14).setVisible(false);
     this.caja = scene.add.container(-62, 0, [this.diapason, pieza(scene, 0, 0, 'caja')]);
@@ -27,7 +28,7 @@ export class Afinador extends Phaser.GameObjects.Container {
       pieza(scene, 0, 0, 'afinador_cuerpo'),
       this.cabeza,
       this.brazo,
-      this.fuelle,
+      this.util,
     ]);
     this.add([
       pieza(scene, -20, 1, 'sombra').setScale(0.3, 0.45),
@@ -53,15 +54,17 @@ export class Afinador extends Phaser.GameObjects.Container {
     return { x: this.x - 80 * this.scaleX, y: this.y - 60 * this.scaleY };
   }
 
-  /** Cambia el mazo por el fuelle, o al revés. */
-  empunarFuelle(si: boolean): void {
-    this.fuelle.setVisible(si);
-    this.brazo.setVisible(!si);
+  /** Cambia el mazo por otra cosa; null lo devuelve a la mano. */
+  empunar(util: Util | null): void {
+    this.util.setVisible(util !== null);
+    this.brazo.setVisible(util === null);
+    if (!util) return;
+    cambiarPieza(this.util, util).setScale((util === 'fuelle' ? 0.75 : 0.9) / DENSIDAD);
   }
 
   soplar(): void {
     this.scene.tweens.add({
-      targets: this.fuelle,
+      targets: this.util,
       scaleY: 0.35 / DENSIDAD,
       duration: 160,
       yoyo: true,

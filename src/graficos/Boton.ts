@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
 import type { Respuesta } from '../datos/gestos';
-import type { Herramienta } from '../datos/herramientas';
-import { pieza } from './piezas';
+import type { Util } from '../datos/objetos';
+import { cambiarPieza, pieza } from './piezas';
 import { zonaTactil } from './zona';
 
-export type Icono = Respuesta | Herramienta | 'escuchar' | 'jugar' | 'repetir';
+export type Icono = Respuesta | Util | 'escuchar' | 'jugar' | 'repetir' | 'mapa' | 'sonido' | 'mudo';
 
 interface Opciones {
   readonly icono: Icono;
@@ -46,6 +46,10 @@ export class Boton extends Phaser.GameObjects.Container {
       soltar();
       if (pulsado) opciones.alPulsar();
     });
+  }
+
+  cambiarIcono(icono: Icono): void {
+    cambiarPieza(this.placa, `boton_${icono}`);
   }
 
   activar(activo: boolean): void {

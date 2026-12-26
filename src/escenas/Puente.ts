@@ -1,11 +1,10 @@
-import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import { elegirDestino } from '../graficos/Eleccion';
+import { elegir } from '../graficos/Eleccion';
 import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
-import { pieza } from '../graficos/piezas';
-import { montarPuente } from '../graficos/puente';
+import { DENSIDAD, pieza } from '../graficos/piezas';
+import { montarPuente, type DecoradoPuente } from '../graficos/puente';
 import { Zancuda } from '../graficos/Zancuda';
-import { decidir, superada } from '../logica/partida';
+import { completar, decidir, hecho, toca, tocaDecidir } from '../logica/partida';
 import { Exploracion, type Llegada } from './Exploracion';
 
 /** Hasta aquí se puede caminar mientras Zancuda corta el paso. */
@@ -15,7 +14,7 @@ const VACIO = 1028;
 
 /** Pantalla 4, arriba: el combate 2 y la segunda decisión. */
 export class Puente extends Exploracion {
-  private tablero!: Phaser.GameObjects.Image;
+  private decorado!: DecoradoPuente;
   private zancuda: Zancuda | null = null;
   private recienLlegado = false;
 
@@ -30,16 +29,25 @@ export class Puente extends Exploracion {
   }
 
   protected override montar(): void {
-    const { etapa, zancuda } = this.partida;
-    this.tablero = montarPuente(this, this.partida);
+    const { zancuda } = this.partida;
+    this.decorado = montarPuente(this, this.partida);
+    this.objeto({
+      x: 66,
+      y: 380,
+      ancho: 120,
+      alto: 240,
+      desde: 130,
+      alUsar: () => this.trepar(false, 'pasarela'),
+    });
     this.limites = [130, zancuda ? ORILLA : PASO_CORTADO];
     if (zancuda === 'seQueda') {
       this.zancuda = new Zancuda(this, VACIO, SUELO, 'puente');
       this.pasearVecinos();
     } else if (!zancuda) {
-      const pose = etapa === 'zancuda' ? 'oculto' : 'afinada';
+      const porAfinar = toca(this.partida, 'zancuda');
+      const pose = porAfinar ? 'oculto' : 'afinada';
       this.zancuda = new Zancuda(this, SITIO_RIVAL, SUELO, pose);
-      if (etapa === 'zancuda') {
+      if (porAfinar) {
         this.objeto({
           x: SITIO_RIVAL,
           y: SUELO - 150,
@@ -50,7 +58,7 @@ export class Puente extends Exploracion {
         });
       }
     }
-    if (superada(this.partida, 'decisionZancuda')) this.abrirSalida();
+    if (zancuda) this.abrirSalida();
   }
 
   override update(tiempo: number, delta: number): void {
@@ -59,11 +67,11 @@ export class Puente extends Exploracion {
   }
 
   protected override async alEntrar(): Promise<void> {
-    if (this.partida.etapa === 'zancuda') {
+    if (toca(this.partida, 'zancuda')) {
       if (this.recienLlegado) await this.caerDelTecho();
       else this.mano.señalar({ x: SITIO_RIVAL, y: SUELO - 170 });
     }
-    if (this.partida.etapa === 'decisionZancuda') await this.elegir();
+    if (tocaDecidir(this.partida, 'zancuda')) await this.decidirZancuda();
   }
 
   private async caerDelTecho(): Promise<void> {
@@ -82,26 +90,31 @@ export class Puente extends Exploracion {
     await this.combatir('zancuda');
   }
 
-  private async elegir(): Promise<void> {
+  private async decidirZancuda(): Promise<void> {
     await this.esperar(500);
-    const elegido = await elegirDestino(this, 'zancuda');
+    const elegido = await elegir(this, 'zancuda');
     this.progresar(decidir(this.partida, 'zancuda', elegido));
     await this.esperar(800);
     const zancuda = this.zancuda!;
-    this.tweens.add({ targets: zancuda, x: VACIO, duration: 1100, ease: 'Sine.inOut' });
-    await this.esperar(1100);
-    zancuda.mostrar('puente');
-    await this.esperar(350);
-    // En los dos casos baja el puente; cambia lo que hace después.
-    sonido.efecto('porton');
-    this.tweens.add({ targets: this.tablero, angle: 0, duration: 900, ease: 'Bounce.out' });
-    await this.esperar(950);
-    sonido.efecto('victoria');
     if (elegido === 'seQueda') {
+      this.tweens.add({ targets: zancuda, x: VACIO, duration: 1100, ease: 'Sine.inOut' });
+      await this.esperar(1100);
+      zancuda.mostrar('puente');
+      await this.esperar(350);
+      sonido.efecto('porton');
+      this.tweens.add({
+        targets: this.decorado.tablero,
+        angle: 0,
+        duration: 900,
+        ease: 'Bounce.out',
+      });
+      await this.esperar(950);
+      sonido.efecto('victoria');
       this.pasearVecinos();
       await this.esperar(900);
     } else {
-      zancuda.mostrar('afinada');
+      // El puente se queda sin nadie que lo baje: habrá que llegar por otro lado.
+      sonido.efecto('victoria');
       this.tweens.add({
         targets: zancuda,
         x: this.afinador.x + 200,
@@ -152,14 +165,57 @@ export class Puente extends Exploracion {
       alto: 240,
       desde: ORILLA,
       alUsar: () => this.cruzar(),
+      con: { manivela: () => this.abrirReja() },
     });
   }
 
-  private async cruzar(): Promise<void> {
+  private async pasarPuente(): Promise<void> {
     this.afinador.andar();
     this.tweens.add({ targets: this.afinador, y: SUELO + 6, x: 930, duration: 420 });
     await this.esperar(430);
-    // La cámara del registro llega en la fase 4; por ahora la salida lleva al inicio.
-    await this.salir('derecha', 'inicio');
+  }
+
+  private async cruzar(): Promise<void> {
+    if (this.partida.zancuda !== 'seQueda' || !hecho(this.partida, 'puerta')) {
+      // Con el puente en alto no hay paso; con él bajado, falta abrir la reja.
+      sonido.efecto('golpeSeco');
+      this.pensar(this.dibujosPista(0), 2600);
+      await this.esperar(300);
+      return;
+    }
+    await this.pasarPuente();
+    await this.salir('derecha', 'camara');
+  }
+
+  private async abrirReja(): Promise<void> {
+    if (!toca(this.partida, 'puerta')) return this.cruzar();
+    await this.pasarPuente();
+    this.limites = [130, 1120];
+    await this.caminar(1120);
+    this.empunar(null);
+    this.progresar(completar(this.partida, 'puerta'));
+    const manivela = pieza(this, 1208, 396, 'manivela').setScale(1.2 / DENSIDAD);
+    this.tweens.add({ targets: manivela, angle: 1080, duration: 1500, ease: 'Sine.inOut' });
+    for (let i = 0; i < 3; i++) {
+      sonido.efecto('valvula');
+      await this.esperar(300);
+    }
+    sonido.efecto('porton');
+    const reja = this.decorado.reja!;
+    const { width, height } = reja;
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 1100,
+      onUpdate: (tween) => {
+        const subida = tween.getValue() ?? 1;
+        reja.setY(500 - 200 * subida).setCrop(0, height * subida, width, height);
+      },
+      onComplete: () => reja.setVisible(false),
+    });
+    await this.esperar(1200);
+    sonido.efecto('victoria');
+    await this.esperar(500);
+    await this.salir('derecha', 'camara');
   }
 }

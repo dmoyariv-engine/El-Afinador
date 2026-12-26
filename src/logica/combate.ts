@@ -25,6 +25,12 @@ export interface EstadoCombate {
   readonly herido: boolean;
   /** Posiciones del patrón cuyo gesto ya se ha visto alguna vez. */
   readonly descubiertos: readonly boolean[];
+  /** 1 si el patrón avanza y -1 si va hacia atrás. */
+  readonly sentido: 1 | -1;
+  /** Cadena con la que el patrón se dará la vuelta, una sola vez; null si no lo hará. */
+  readonly invierteEn: number | null;
+  /** Zancuda aún puede parar un golpe. */
+  readonly golpeParado: boolean;
   readonly resultado: Resultado;
 }
 
@@ -42,6 +48,8 @@ export type Evento =
   | { readonly tipo: 'fallo'; readonly respuesta: Respuesta }
   | { readonly tipo: 'cadenaRota' }
   | { readonly tipo: 'templePerdido' }
+  | { readonly tipo: 'golpeParado' }
+  | { readonly tipo: 'patronInvertido' }
   | { readonly tipo: 'turnoTerminado' }
   | { readonly tipo: 'victoria' }
   | { readonly tipo: 'derrota' };
@@ -55,11 +63,29 @@ export interface Preparacion {
   readonly herramientas?: readonly Herramienta[];
   /** Carcoma, si acompaña al afinador, destapa el primer gesto del patrón. */
   readonly primerGestoVisto?: boolean;
+  /** Zancuda, si acompaña, para el primer golpe: ese fallo no quita temple. */
+  readonly golpeParado?: boolean;
+  /** Con vapor en los tubos, el órgano ya da las primeras notas. */
+  readonly cadenaInicial?: number;
+  /** Los vecinos con vapor en casa ayudan a escuchar. */
+  readonly escuchasExtra?: number;
+  /** Cadena con la que el patrón se da la vuelta. */
+  readonly invierteEn?: number | null;
+  /** El patrón no se da la vuelta. */
+  readonly calma?: boolean;
 }
 
 export function iniciarCombate(
   patron: readonly Gesto[],
-  { herramientas = [], primerGestoVisto = false }: Preparacion = {},
+  {
+    herramientas = [],
+    primerGestoVisto = false,
+    golpeParado = false,
+    cadenaInicial = 0,
+    escuchasExtra = 0,
+    invierteEn = null,
+    calma = false,
+  }: Preparacion = {},
 ): EstadoCombate {
   if (patron.length < 3 || patron.length > 4) {
     throw new RangeError(`El patrón debe tener 3 o 4 gestos y tiene ${patron.length}`);
@@ -69,20 +95,24 @@ export function iniciarCombate(
     turno: 0,
     posicion: 0,
     acciones: ACCIONES_POR_TURNO,
-    escuchas: patron.length + 1,
-    cadena: 0,
+    escuchas: patron.length + 1 + escuchasExtra,
+    cadena: cadenaInicial,
     temple: TEMPLE_INICIAL,
     escuchado: false,
     escuchadoSiguiente: false,
     herramientas: [...herramientas],
     herido: false,
     descubiertos: patron.map((_, i) => primerGestoVisto && i === 0),
+    sentido: 1,
+    invierteEn: calma ? null : invierteEn,
+    golpeParado,
     resultado: 'enCurso',
   };
 }
 
 function posicionSiguiente(estado: EstadoCombate): number {
-  return (estado.posicion + 1) % estado.patron.length;
+  const { length } = estado.patron;
+  return (estado.posicion + estado.sentido + length) % length;
 }
 
 function gestoActual(estado: EstadoCombate): Gesto {
@@ -190,6 +220,11 @@ function responder(anterior: EstadoCombate, respuesta: Respuesta): Paso {
       eventos.push({ tipo: 'victoria' });
       return { estado: { ...estado, cadena, resultado: 'victoria' }, eventos };
     }
+    if (sumaCadena && cadena === estado.invierteEn) {
+      // Retrocede desde el gesto que se acaba de acertar.
+      eventos.push({ tipo: 'patronInvertido' });
+      return siguienteTurno({ ...estado, cadena, sentido: -1, invierteEn: null }, eventos);
+    }
     return siguienteTurno({ ...estado, cadena }, eventos);
   }
 
@@ -204,6 +239,11 @@ function penalizar(estado: EstadoCombate, previos: readonly Evento[]): Paso {
   const eventos = [...previos];
   if (estado.cadena > 0) eventos.push({ tipo: 'cadenaRota' });
   if (estado.herido) return { estado: { ...estado, cadena: 0 }, eventos };
+
+  if (estado.golpeParado) {
+    eventos.push({ tipo: 'golpeParado' });
+    return { estado: { ...estado, cadena: 0, herido: true, golpeParado: false }, eventos };
+  }
 
   const temple = estado.temple - 1;
   eventos.push({ tipo: 'templePerdido' });

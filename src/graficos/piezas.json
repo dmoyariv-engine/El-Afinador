@@ -379,6 +379,234 @@
     0.49282,
     0.49102
   ],
+  "gcuerpo_oculto": [
+    0.5,
+    0.94697
+  ],
+  "gcuerpo_inflarse": [
+    0.5,
+    0.95484
+  ],
+  "gcuerpo_aflojarse": [
+    0.5,
+    0.84416
+  ],
+  "gcuerpo_chirriar": [
+    0.5,
+    0.96354
+  ],
+  "gcuerpo_embestir": [
+    0.43182,
+    0.94017
+  ],
+  "gcuerpo_afinada": [
+    0.5,
+    0.94964
+  ],
+  "gpista_inflarse": [
+    0.5,
+    0.5
+  ],
+  "gpista_aflojarse": [
+    0.5,
+    0.5
+  ],
+  "gpista_chirriar": [
+    0.5,
+    0.5
+  ],
+  "gpista_embestir": [
+    0.5,
+    0.5
+  ],
+  "nido": [
+    0.5,
+    0.81818
+  ],
+  "huevo": [
+    0.5,
+    0.55556
+  ],
+  "polluelo": [
+    0.5,
+    0.88
+  ],
+  "fondo_sotano": [
+    0,
+    0
+  ],
+  "manometro": [
+    0.5,
+    0.5
+  ],
+  "aguja": [
+    0.5,
+    0.73913
+  ],
+  "palanca": [
+    0.5,
+    0.89091
+  ],
+  "palanca_oxidada": [
+    0.5,
+    0.89091
+  ],
+  "montacargas": [
+    0.5,
+    0.98729
+  ],
+  "trampilla": [
+    0.5,
+    0.48276
+  ],
+  "escala": [
+    0.5,
+    0.01156
+  ],
+  "vineta_vapor_casas": [
+    0.49282,
+    0.49102
+  ],
+  "vineta_vapor_organo": [
+    0.49282,
+    0.49102
+  ],
+  "fondo_desvan": [
+    0,
+    0
+  ],
+  "campana_sol": [
+    0.5,
+    0.03297
+  ],
+  "campana_luna": [
+    0.5,
+    0.03297
+  ],
+  "campana_gota": [
+    0.5,
+    0.03297
+  ],
+  "campana_estrella": [
+    0.5,
+    0.03297
+  ],
+  "signo_sol": [
+    0.5,
+    0.5
+  ],
+  "signo_luna": [
+    0.5,
+    0.5
+  ],
+  "signo_gota": [
+    0.5,
+    0.5
+  ],
+  "signo_estrella": [
+    0.5,
+    0.5
+  ],
+  "claraboya": [
+    0.5,
+    0.0566
+  ],
+  "claraboya_hueco": [
+    0.5,
+    0.33333
+  ],
+  "manivela": [
+    0.2973,
+    0.71795
+  ],
+  "aceitera": [
+    0.52273,
+    0.575
+  ],
+  "ascua": [
+    0.5,
+    0.5122
+  ],
+  "fondo_camara": [
+    0,
+    0
+  ],
+  "registro": [
+    0.57143,
+    0.2766
+  ],
+  "tela_registro": [
+    0.52381,
+    0.30233
+  ],
+  "reja": [
+    0.5,
+    0.96429
+  ],
+  "cajetin": [
+    0.5,
+    0.5
+  ],
+  "vineta_nido_campana": [
+    0.49282,
+    0.49102
+  ],
+  "vineta_nido_viaje": [
+    0.49282,
+    0.49102
+  ],
+  "vineta_nido_tubo": [
+    0.49282,
+    0.49102
+  ],
+  "fondo_final": [
+    0,
+    0
+  ],
+  "ventana_luz": [
+    0.5,
+    0.5
+  ],
+  "final_concierto": [
+    0.5,
+    0.5
+  ],
+  "final_banda": [
+    0.5,
+    0.5
+  ],
+  "final_silencio": [
+    0.5,
+    0.5
+  ],
+  "boton_aceitera": [
+    0.5,
+    0.4878
+  ],
+  "boton_ascua": [
+    0.5,
+    0.4878
+  ],
+  "boton_manivela": [
+    0.5,
+    0.4878
+  ],
+  "boton_huevo": [
+    0.5,
+    0.4878
+  ],
+  "boton_mapa": [
+    0.5,
+    0.4878
+  ],
+  "boton_sonido": [
+    0.5,
+    0.4878
+  ],
+  "boton_mudo": [
+    0.5,
+    0.4878
+  ],
   "boton_diapason": [
     0.5,
     0.4878

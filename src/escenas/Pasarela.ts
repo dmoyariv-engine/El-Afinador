@@ -4,7 +4,7 @@ import type { Dibujo } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
 import { pieza } from '../graficos/piezas';
 import { BALANZA_INICIAL, moverBalanza, type EstadoBalanza } from '../logica/balanza';
-import { completar } from '../logica/partida';
+import { completar, hecho, toca } from '../logica/partida';
 import { CAMINO, Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -28,14 +28,17 @@ export class Pasarela extends Exploracion {
   private inclinacion = CAIDA;
   /** Mientras vuela, el barril no sigue al plato. */
   private barrilEnElAire = false;
+  private resuelta = false;
 
   constructor() {
     super('Pasarela');
   }
 
   protected override montar(): void {
-    this.balanza = BALANZA_INICIAL;
-    this.inclinacion = CAIDA;
+    // Una vez resuelta, el plato espera abajo para volver a subir.
+    this.resuelta = hecho(this.partida, 'balanza');
+    this.balanza = this.resuelta ? { barril: 'izquierda', afinador: 'suelo' } : BALANZA_INICIAL;
+    this.inclinacion = this.resuelta ? -CAIDA : CAIDA;
     this.barrilEnElAire = false;
     this.limites = [130, 890];
     pieza(this, 0, 0, 'fondo_pasarela');
@@ -58,8 +61,12 @@ export class Pasarela extends Exploracion {
         alto: 270,
         desde: () => this.sitioPara(lado),
         alUsar: () => this.tocarPlato(lado),
-        alSoplar: () =>
-          this.balanza.barril === lado ? this.soplarBarril() : this.tocarPlato(lado),
+        con: {
+          fuelle: () =>
+            this.balanza.barril === lado && !this.resuelta
+              ? this.soplarBarril()
+              : this.tocarPlato(lado),
+        },
       });
     }
     this.objeto({
@@ -75,7 +82,7 @@ export class Pasarela extends Exploracion {
   protected override alEntrar(): void {}
 
   protected override dibujosPista(veces: number): readonly Dibujo[] {
-    if (this.partida.etapa !== 'balanza') return super.dibujosPista(veces);
+    if (!toca(this.partida, 'balanza')) return super.dibujosPista(veces);
     const { barril, afinador } = this.balanza;
     return barril === 'izquierda' && afinador === 'suelo' ? ['plato'] : ['fuelle', 'barril'];
   }
@@ -123,7 +130,7 @@ export class Pasarela extends Exploracion {
   /** Para soplar el barril hay que ponerse del lado contrario al que debe ir. */
   private sitioPara(lado: 'izquierda' | 'derecha'): number | null {
     if (this.balanza.afinador === 'plato') return null;
-    return lado === 'izquierda' ? 236 : 890;
+    return lado === 'izquierda' || this.resuelta ? 236 : 890;
   }
 
   private async tocarPlato(lado: 'izquierda' | 'derecha'): Promise<void> {
@@ -131,7 +138,7 @@ export class Pasarela extends Exploracion {
       this.pensar(this.dibujosPista(0), 1800);
       return;
     }
-    if (lado === 'derecha') {
+    if (lado === 'derecha' && !this.resuelta) {
       // Un barril demasiado pesado para empujarlo a mano.
       this.afinador.actuar();
       sonido.efecto('golpeSeco');
@@ -153,6 +160,10 @@ export class Pasarela extends Exploracion {
     sonido.efecto('golpeSeco');
     this.balanza = estado;
     this.afinador.mirarA(this.barril.x);
+    if (!this.resuelta) return;
+    this.empunar('fuelle');
+    await this.esperar(200);
+    await this.soplarBarril();
   }
 
   private async soplarBarril(): Promise<void> {

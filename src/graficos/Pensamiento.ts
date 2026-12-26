@@ -12,8 +12,11 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   cajon: [0.95, ['cajon', 0, 0]],
   carcoma: [0.95, ['pista_inflarse', 0, 0]],
   zancuda: [0.95, ['zpista_embestir', 0, 0]],
-  salida: [1.1, ['salida', 0, 0]],
-  vuelta: [-1.1, ['salida', 0, 0]],
+  guardiana: [0.95, ['gpista_inflarse', 0, 0]],
+  derecha: [1.1, ['salida', 0, 0]],
+  izquierda: [-1.1, ['salida', 0, 0]],
+  arriba: [1.1, ['salida', 0, 0]],
+  abajo: [1.1, ['salida', 0, 0]],
   diapason: [0.75, ['diapason', 0, 32]],
   fuelle: [0.6, ['fuelle', 0, 0]],
   valvula: [1, ['valvula', 0, 0]],
@@ -23,10 +26,28 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   jaula: [0.5, ['jaula', 0, -78], ['fuelle', 0, 34]],
   barril: [0.65, ['barril', 0, 48]],
   plato: [0.55, ['plato', 0, 24]],
+  aceitera: [1, ['aceitera', 0, 4]],
+  ascua: [1, ['ascua', 0, 2]],
+  manivela: [1, ['manivela', -14, 14]],
+  huevo: [1.3, ['huevo', 0, 2]],
+  sol: [0.95, ['signo_sol', 0, 0]],
+  luna: [0.95, ['signo_luna', 0, 0]],
+  gota: [0.95, ['signo_gota', 0, 0]],
+  estrella: [0.95, ['signo_estrella', 0, 0]],
+  fuego: [0.8, ['fuego', 0, 36]],
+  palanca: [0.8, ['palanca', 0, 44]],
+  manometro: [0.68, ['manometro', 0, 0], ['aguja', 0, 0]],
+  campana: [0.46, ['campana_luna', 0, -80]],
+  mural: [0.3, ['paseante_a', -70, 40], ['paseante_b', 0, 40], ['paseante_c', 70, 40]],
+  reja: [0.36, ['reja', 0, 104]],
+  nido: [0.5, ['nido', 0, 24], ['huevo', 0, -4]],
+  tirador: [0.7, ['registro', 0, -16]],
 };
 
 const CENTRO = { x: 30, y: -104 };
 const PASO = 70;
+
+const GIRO: { readonly [D in Dibujo]?: number } = { arriba: -90, abajo: 90 };
 
 /** Viñeta que piensa el afinador: la única ayuda del juego, sin texto. */
 export class Pensamiento {
@@ -41,18 +62,20 @@ export class Pensamiento {
     const lado = x > 960 ? -1 : 1;
     const fondo = pieza(this.scene, 0, 0, 'pensamiento');
     fondo.scaleX *= lado;
+    const paso = dibujos.length > 3 ? 62 : PASO;
     const globo = this.scene.add.container(x, y, [fondo]).setScale(0);
     dibujos.forEach((dibujo, i) => {
       const [escala, ...partes] = DIBUJOS[dibujo];
       const hueco = this.scene.add
-        .container(CENTRO.x * lado + (i - (dibujos.length - 1) / 2) * PASO, CENTRO.y, [
+        .container(CENTRO.x * lado + (i - (dibujos.length - 1) / 2) * paso, CENTRO.y, [
           ...partes.map(([nombre, px, py]) => pieza(this.scene, px, py, nombre)),
         ])
         // Una escala negativa refleja el dibujo.
-        .setScale(escala, Math.abs(escala));
+        .setScale(escala, Math.abs(escala))
+        .setAngle(GIRO[dibujo] ?? 0);
       globo.add(hueco);
       if (i > 0) {
-        const flecha = pieza(this.scene, hueco.x - PASO / 2, CENTRO.y + 36, 'flecha');
+        const flecha = pieza(this.scene, hueco.x - paso / 2, CENTRO.y + 36, 'flecha');
         globo.add(flecha.setScale(0.8 / DENSIDAD));
       }
     });
