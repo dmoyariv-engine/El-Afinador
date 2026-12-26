@@ -4,6 +4,7 @@ import {
   aplicarAccion,
   gestoVisible,
   iniciarCombate,
+  pistas,
   puedeEscuchar,
   type Accion,
   type EstadoCombate,
@@ -119,6 +120,25 @@ describe('escuchar', () => {
     expect(estado.escuchas).toBe(0);
     expect(puedeEscuchar(estado)).toBe(false);
     expect(jugar(estado, ESCUCHAR)).toBe(estado);
+  });
+});
+
+describe('pistas', () => {
+  it('empiezan ocultas y se descubren al escuchar', () => {
+    const inicio = iniciarCombate(PATRON);
+    expect(pistas(inicio)).toEqual([null, null, null]);
+    expect(pistas(jugar(inicio, ESCUCHAR))).toEqual(['inflarse', null, null]);
+  });
+
+  it('también se descubren al acertar o al fallar', () => {
+    expect(pistas(fallar(acertar(iniciarCombate(PATRON))))).toEqual(['inflarse', 'aflojarse', null]);
+  });
+
+  it('siguen a la vista en las vueltas siguientes', () => {
+    let estado = iniciarCombate(PATRON);
+    for (const _ of PATRON) estado = acertar(jugar(estado, ESCUCHAR));
+    expect(gestoVisible(estado)).toBeNull();
+    expect(pistas(estado)).toEqual(PATRON);
   });
 });
 

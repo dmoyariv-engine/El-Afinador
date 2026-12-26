@@ -1,23 +1,31 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { CARCOMA } from '../datos/criaturas';
-import { RESPUESTA_CORRECTA } from '../datos/gestos';
+import { RESPUESTA_CORRECTA, type Respuesta } from '../datos/gestos';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
 import { montarEscenario, SUELO } from '../graficos/escenario';
+import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
 import { COLOR, encuadrar, pieza } from '../graficos/piezas';
+import { Pistas } from '../graficos/Pistas';
 import {
   ACCIONES_POR_TURNO,
   aplicarAccion,
   iniciarCombate,
+  pistas,
+  posicionActual,
   puedeEscuchar,
   TEMPLE_INICIAL,
   type Accion,
   type EstadoCombate,
   type Evento,
 } from '../logica/combate';
+import { sugerencia } from '../logica/guia';
+
+/** Se guarda en el registro del juego: la guía acompaña hasta la primera victoria. */
+const YA_SABE_JUGAR = 'yaSabeJugar';
 
 const CENTRO = { x: 716, y: SUELO - 130 };
 
@@ -27,7 +35,9 @@ export class Combate extends Phaser.Scene {
   private criatura!: Criatura;
   private afinador!: Afinador;
   private marcadores!: Record<'temple' | 'cadena' | 'acciones' | 'escuchas', Marcador>;
-  private respuestas: Boton[] = [];
+  private pistas!: Pistas;
+  private mano!: Mano;
+  private respuestas!: ReadonlyMap<Respuesta, Boton>;
   private escuchar!: Boton;
   private alambre!: Phaser.GameObjects.Image;
 
@@ -60,13 +70,17 @@ export class Combate extends Phaser.Scene {
       alPulsar: () => void this.jugar({ tipo: 'escuchar' }),
     });
     // Cada respuesta lleva el color del gesto que afina: así se aprende sin texto.
-    this.respuestas = Object.values(RESPUESTA_CORRECTA).map(
-      (respuesta, i) =>
+    this.respuestas = new Map(
+      Object.values(RESPUESTA_CORRECTA).map((respuesta, i) => [
+        respuesta,
         new Boton(this, 700 + i * 156, 636, {
           icono: respuesta,
           alPulsar: () => void this.jugar({ tipo: 'responder', respuesta }),
         }),
+      ]),
     );
+    this.pistas = new Pistas(this, 400, 618, patron.length);
+    this.mano = new Mano(this);
     this.esperarJugador();
     this.cameras.main.fadeIn(250, 20, 16, 13);
   }
@@ -78,12 +92,22 @@ export class Combate extends Phaser.Scene {
   private esperarJugador(): void {
     this.marcadores.acciones.poner(this.estado.acciones);
     this.marcadores.escuchas.poner(this.estado.escuchas);
-    for (const boton of this.respuestas) boton.activar(true);
+    for (const boton of this.respuestas.values()) boton.activar(true);
     this.escuchar.activar(puedeEscuchar(this.estado));
+    this.pistas.situar(posicionActual(this.estado));
+    this.guiar();
+  }
+
+  private guiar(): void {
+    const accion = this.registry.get(YA_SABE_JUGAR) ? null : sugerencia(this.estado);
+    if (!accion) this.mano.señalar(null);
+    else if (accion.tipo === 'escuchar') this.mano.señalar(this.escuchar);
+    else this.mano.señalar(this.respuestas.get(accion.respuesta) ?? null);
   }
 
   private async jugar(accion: Accion): Promise<void> {
-    for (const boton of [...this.respuestas, this.escuchar]) boton.activar(false);
+    for (const boton of [...this.respuestas.values(), this.escuchar]) boton.activar(false);
+    this.mano.señalar(null);
     this.marcadores.acciones.poner(this.estado.acciones - 1);
     if (accion.tipo === 'escuchar') sonido.efecto('escuchar');
     else this.afinador.actuar();
@@ -100,6 +124,7 @@ export class Combate extends Phaser.Scene {
       case 'gestoRevelado':
         this.criatura.mostrar(evento.gesto);
         sonido.gesto(evento.gesto);
+        this.pistas.descubrir(pistas(this.estado));
         return this.esperar(650);
       case 'acierto':
         sonido.efecto(evento.sumaCadena ? 'acierto' : 'aciertoEscuchado');
@@ -128,16 +153,18 @@ export class Combate extends Phaser.Scene {
   }
 
   private async ganar(): Promise<void> {
+    this.registry.set(YA_SABE_JUGAR, true);
     this.criatura.mostrar('afinada');
     sonido.efecto('victoria');
     for (let i = 0; i < 3; i++) {
       this.onda(COLOR.luz);
       await this.esperar(300);
     }
-    for (const boton of [...this.respuestas, this.escuchar]) boton.setVisible(false);
+    for (const boton of [...this.respuestas.values(), this.escuchar]) boton.setVisible(false);
     this.marcadores.escuchas.ocultar();
     this.marcadores.acciones.ocultar();
     this.alambre.setVisible(false);
+    this.pistas.ocultar();
     new Boton(this, CENTRO.x, 636, {
       icono: 'repetir',
       alPulsar: () => {

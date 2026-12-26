@@ -27,3 +27,16 @@ function alambre(){linea([[-62,-6],[0,-2],[64,-8]],1.8)}
 // Título sobre un tablón colgado. Origen en el centro.
 function rotulo(){linea([[-230,-170],[-226,-44]],2.6);linea([[230,-170],[226,-44]],2.6);pieza(tiembla(lin([[-300,-52],[-120,-60],[90,-55],[304,-62],[296,54],[60,62],[-140,56],[-306,60]]),2.4),{base:'#7a5430',tex:[['vetaH',1],['mancha',.8],['verdin',.3],'grano'],vol:.45,trama:.4,borde:9,tinta:2.8});linea([[-300,2],[-60,5],[120,0],[298,3]],1.8,.6);for(const[x,y]of[[-280,-38],[282,-44],[-284,42],[278,38]])remache(x,y,5);
  c.font='italic 700 88px Caladea';c.textBaseline='middle';const t='El Afinador',w=[...t].map(l=>c.measureText(l).width*1.03);let x=-w.reduce((a,b)=>a+b)/2;[...t].forEach((l,i)=>{c.save();c.translate(x,rr(-3,3)+4);c.rotate(rr(-.05,.05));c.lineJoin='round';c.strokeStyle='#1a0f07';c.lineWidth=9;c.strokeText(l,0,0);c.fillStyle='#f3dca6';c.fillText(l,0,0);c.restore();x+=w[i]})}
+// Fila de pistas: medallones con el retrato de cada gesto.
+function medallon(col){pieza(eli(0,0,44,43,1.2),{base:col||'#6f5a34',tex:col?[['mancha',.6],'grano']:[['oxido',1],['verdin',1],'grano'],vol:.8,trama:.3,borde:4,tinta:2.2});pieza(eli(0,0,35,34,.9),{base:'#d9c08a',tex:[['mancha',.8],'grano'],vol:.35,trama:.15,borde:6,tinta:1.8})}
+const RETRATOS={inflarse:['#c4602c',.165,[-55,-178],1,'silbato',22],aflojarse:['#2f8488',.15,[-52,-78],.3,'mustia',12],chirriar:['#b59d2e',.155,[-8,-146],1,'grito',22],embestir:['#7f4f88',.155,[-158,-100],.65,'silbato',16]};
+const retrato=g=>()=>{const[col,e,m,ap,boca,dy]=RETRATOS[g];medallon(col);c.save();c.beginPath();c.arc(0,0,33,0,7);c.clip();c.translate(g=='embestir'?6:0,dy);c.scale(e,e);CUERPOS[g]();c.translate(...m);c.scale(1.25,1.25);c.save();mascara();c.restore();for(const[x,y,r]of[[-29,-10,20],[27,-14,26]]){c.save();c.translate(x,y);ojo(r);c.save();c.translate(-5,4);c.scale(1.2,1.2);pupila();c.restore();if(ap<1){c.beginPath();c.rect(-r-4,-r-4,2*r+8,(2*r+4)*(1-ap));c.clip();parpado(r)}c.restore()}c.translate(-2,43);BOCAS[boca]();c.restore();tinta(eli(0,0,34,33,.5),2)};
+function incognita(){medallon();c.save();c.beginPath();c.arc(0,0,33,0,7);c.clip();c.fillStyle='rgba(40,26,14,.55)';c.fillRect(-40,-40,80,80);c.translate(2,2);c.scale(.72,.72);nube();c.restore();tinta(eli(0,0,34,33,.5),2)}
+function flecha(){trazo([[-9,0],[4,0]],3.5,false);relleno(tiembla(lin([[2,-8],[14,0],[2,8]]),.4))}
+// Del último gesto se vuelve al primero.
+function bucle(){trazo([[110,0],[104,15],[70,21],[0,23],[-70,21],[-104,15],[-109,6]],3.2);relleno(tiembla(lin([[-118,8],[-110,-7],[-101,8]]),.4))}
+// Guante que señala hacia abajo a la izquierda. Origen en la punta del dedo.
+function mano(){c.rotate(.75);const g={base:'#e6cf9c',tex:[['mancha',.4],'grano'],vol:.5,trama:.25,sep:4,borde:4,tinta:2.4};
+ pieza(tiembla(sm([[-7,-4],[0,0],[7,-4],[8,-34],[14,-40],[24,-38],[27,-50],[24,-76],[-12,-78],[-20,-62],[-24,-44],[-18,-38],[-9,-46]],true,3),.7),g);
+ linea([[8,-34],[7,-50]],1.7);linea([[17,-39],[15,-54]],1.7);linea([[-9,-46],[-10,-56]],1.7);
+ pieza(rec(-17,-94,46,19,1.2),{base:'#a34a2a',tex:[['mancha',.6],'grano'],vol:.4,trama:.4,borde:4,tinta:2.2})}
