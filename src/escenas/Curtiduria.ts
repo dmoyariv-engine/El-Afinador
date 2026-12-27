@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import { Criatura } from '../graficos/Criatura';
 import { polvo } from '../graficos/escenario';
 import { cortarCuero } from '../graficos/mesa';
 import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
@@ -347,6 +348,7 @@ export class Curtiduria extends Exploracion {
       await this.esperar(260);
     }
     this.progresar(completar(this.partida, 'remiendo'));
+    if (carcoma instanceof Criatura) carcoma.remendar();
     carcoma.mostrar('inflarse');
     sonido.gesto('inflarse');
     this.destellar(carcoma.x, carcoma.y - 80, 150);

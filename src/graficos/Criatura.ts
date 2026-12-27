@@ -91,6 +91,13 @@ export class Criatura extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
+  /** Lleva cosido el retal de la Curtidora. */
+  remendar(): this {
+    const remiendo = pieza(this.scene, 74, -62, 'remiendo').setScale(0.52 / DENSIDAD).setAngle(-12);
+    this.todo.addAt(remiendo, this.todo.getIndex(this.cuerpo) + 1);
+    return this;
+  }
+
   mostrar(nombre: NombrePose): void {
     if (nombre === this.nombre) return;
     this.nombre = nombre;

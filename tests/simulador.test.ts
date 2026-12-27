@@ -64,7 +64,7 @@ describe.each(Object.entries(resultados))('partidas contra %s', (criatura, datos
 /** Todas las ayudas que pueden juntarse según lo decidido. */
 const si = [false, true];
 const AYUDAS = si.flatMap((golpeParado) =>
-  si.flatMap((calma) => [0, 1].map((templeExtra) => ({ golpeParado, calma, templeExtra }))),
+  si.flatMap((calma) => [0, 1, 2].map((templeExtra) => ({ golpeParado, calma, templeExtra }))),
 );
 
 it.each(AYUDAS)('las ayudas no regalan ningún combate: %j', (ayuda) => {

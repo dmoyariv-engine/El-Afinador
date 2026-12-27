@@ -14,20 +14,29 @@ const PASO_CORTADO = 490;
 /** Donde cuelga la campana que hace de nido nuevo. */
 const COLGADO = { x: 560, y: 292 };
 
+/** El agujero que se abre en el suelo cuando el órgano canta: baja al pozo. */
+const AGUJERO = { x: 640, y: 566 };
+
 /** Cámara del registro: el combate 3, la decisión sobre el nido y el tirón que despierta algo muy abajo. */
 export class Camara extends Exploracion {
   private decorado!: DecoradoCamara;
   private guardiana!: Guardiana;
+  private agujero!: Phaser.GameObjects.Image;
 
   constructor() {
     super('Camara', ['fondo_camara']);
   }
 
   protected override montar(): void {
-    this.entrada = 250;
     this.decorado = montarCamara(this, this.partida);
     const afinada = hecho(this.partida, 'guardiana');
     const terminada = hecho(this.partida, 'registro');
+    this.entrada = terminada ? AGUJERO.x + 110 : 250;
+    // La primera vez se abre delante del jugador, al volver de la cinemática.
+    const recienAbierto = terminada && this.vuelveA !== null && !hecho(this.partida, 'cuerda');
+    this.agujero = pieza(this, AGUJERO.x, AGUJERO.y, 'trampilla')
+      .setScale(1.1 / DENSIDAD)
+      .setVisible(terminada && !recienAbierto);
     this.limites = [130, terminada ? 1150 : PASO_CORTADO];
     this.guardiana = new Guardiana(this, SITIO_RIVAL, SUELO, afinada ? 'afinada' : 'oculto');
     if (terminada) this.dejarTerminada();
@@ -43,6 +52,15 @@ export class Camara extends Exploracion {
           ? this.salir('izquierda', 'puente')
           : this.trepar(false, 'desvan'),
     });
+    if (terminada) {
+      this.objeto({
+        ...AGUJERO,
+        ancho: 220,
+        alto: 90,
+        desde: AGUJERO.x,
+        alUsar: () => this.trepar(false, 'pozo'),
+      }).setDepth(0.5);
+    }
     this.objeto({
       ...REGISTRO,
       ancho: 150,
@@ -92,12 +110,14 @@ export class Camara extends Exploracion {
   }
 
   protected override siguiente(): { x: number; y: number } | null {
+    if (toca(this.partida, 'cuerda')) return AGUJERO;
     return toca(this.partida, 'guardiana') ? { x: SITIO_RIVAL, y: SUELO - 150 } : null;
   }
 
   protected override async alEntrar(): Promise<void> {
     if (tocaDecidir(this.partida, 'nido')) await this.decidirNido();
     if (toca(this.partida, 'registro')) await this.terminar();
+    if (hecho(this.partida, 'registro') && !this.agujero.visible) await this.abrirSuelo();
     if (!toca(this.partida, 'guardiana')) return;
     this.guardiana.mostrar('chirriar');
     sonido.gesto('chirriar');
@@ -107,6 +127,30 @@ export class Camara extends Exploracion {
     this.guardiana.mostrar('oculto');
     await this.esperar(300);
     this.mano.señalar({ x: SITIO_RIVAL, y: SUELO - 150 });
+  }
+
+  /** Lo que respondió desde abajo ha partido el suelo. */
+  private async abrirSuelo(): Promise<void> {
+    await this.esperar(350);
+    sonido.efecto('latido');
+    sacudir(this, 700, 0.007);
+    this.afinador.recibirGolpe();
+    await this.esperar(650);
+    sonido.efecto('porton');
+    sacudir(this, 420, 0.01);
+    this.agujero.setVisible(true).setScale(0.1 / DENSIDAD);
+    this.tweens.add({
+      targets: this.agujero,
+      scale: 1.1 / DENSIDAD,
+      duration: 420,
+      ease: 'Back.out',
+    });
+    for (const dx of [-90, 0, 90]) this.polvareda(AGUJERO.x + dx, AGUJERO.y + 8, 1.2);
+    await this.esperar(900);
+    sonido.efecto('ronquido');
+    this.bocanada(AGUJERO.x, AGUJERO.y, 150, 2.4);
+    await this.esperar(700);
+    this.mano.señalar(AGUJERO);
   }
 
   /** La tela no cede mientras la Guardiana la sujete. */
@@ -194,7 +238,7 @@ export class Camara extends Exploracion {
     await this.soltarRegistro();
     this.progresar(completar(this.partida, 'registro'));
     // El órgano canta, y algo lo oye desde abajo.
-    await this.contar('ojo', 'Inicio');
+    await this.contar('ojo', undefined, 440);
   }
 
   private async colgarNido(): Promise<void> {

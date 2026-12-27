@@ -163,7 +163,10 @@ export abstract class Exploracion extends Phaser.Scene {
     const viaja = nido === 'viaje' && hecho(this.partida, 'registro');
     if (viaja) this.afinador.llevarNido();
     if (!this.aSolas) {
-      if (carcoma === 'acompana') this.acompanar(new Criatura(this, entrada, CAMINO, 'afinada'));
+      if (carcoma === 'acompana') {
+        const criatura = new Criatura(this, entrada, CAMINO, 'afinada');
+        this.acompanar(hecho(this.partida, 'remiendo') ? criatura.remendar() : criatura);
+      }
       if (zancuda === 'acompana') this.acompanar(new Zancuda(this, entrada, CAMINO, 'afinada'));
       if (viaja) this.acompanar(new Guardiana(this, entrada, CAMINO, 'afinada'));
     }

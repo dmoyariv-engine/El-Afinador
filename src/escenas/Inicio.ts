@@ -23,6 +23,9 @@ import { ESCENA } from './nombres';
 import { abrirPausa } from './Pausa';
 
 const PIE = 104;
+const RECUERDOS_POR_FILA = 3;
+/** Tamaño de cada recuerdo en el álbum. */
+const RECUERDO = 0.82;
 
 /** Menú de inicio, con la ciudad detrás tan encendida como la deje la partida. */
 export class Inicio extends Phaser.Scene {
@@ -172,14 +175,19 @@ export class Inicio extends Phaser.Scene {
     const vistos = recuerdosVistos();
     const cerrar = this.abrirPanel('texto_recuerdos_titulo', 118);
     RECUERDOS.forEach((recuerdo, i) => {
-      const x = 640 + ((i % 2) - 0.5) * 330;
-      const y = 262 + Math.floor(i / 2) * 184;
+      const fila = Math.floor(i / RECUERDOS_POR_FILA);
+      const enFila = Math.min(RECUERDOS_POR_FILA, RECUERDOS.length - fila * RECUERDOS_POR_FILA);
+      const x = 640 + ((i % RECUERDOS_POR_FILA) - (enFila - 1) / 2) * 246;
+      const y = 236 + fila * 142;
       const visto = vistos.includes(recuerdo);
       const lamina = pieza(this, x, y, visto ? `recuerdo_${recuerdo}` : 'recuerdo_tapado');
-      this.panel.push(lamina.setDepth(3));
+      this.panel.push(lamina.setScale(RECUERDO / DENSIDAD).setDepth(3));
       if (!visto) return;
-      const marco = this.add.rectangle(x, y, 254, 150).setStrokeStyle(5, 0x1a0f07).setDepth(3);
-      const zona = zonaTactil(this, x, y, 260, 160)
+      const marco = this.add
+        .rectangle(x, y, 254 * RECUERDO, 150 * RECUERDO)
+        .setStrokeStyle(5, 0x1a0f07)
+        .setDepth(3);
+      const zona = zonaTactil(this, x, y, 230, 136)
         .setDepth(3)
         .once(Phaser.Input.Events.POINTER_UP, () => {
           sonido.efecto('boton');
@@ -188,7 +196,7 @@ export class Inicio extends Phaser.Scene {
       this.panel.push(marco, zona);
     });
     this.dentroDelPanel([
-      new Boton(this, 640, 612, { icono: 'cerrar', escala: 0.8, alPulsar: () => cerrar() }),
+      new Boton(this, 936, 596, { icono: 'cerrar', escala: 0.7, alPulsar: () => cerrar() }),
     ]);
   }
 

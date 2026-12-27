@@ -19,6 +19,8 @@ type Imagen = Phaser.GameObjects.Image;
 
 const HOGAR = { x: 420, y: 488 };
 const MONTACARGAS = { x: 1174, y: 494 };
+/** Por donde caía el carbón: da a la mina. */
+const CARBONERA = { x: 762, y: 468 };
 /** En primer término: así el afinador no la tapa al pasar. */
 const LLAVE = { x: 1000, y: 694 };
 /** Centro del primer hueco del tablero y lado de cada uno. */
@@ -70,6 +72,7 @@ export class Sotano extends Exploracion {
       .setScale(1.25 / DENSIDAD)
       .setAngle(vapor ? 24 : -24)
       .setDepth(1);
+    pieza(this, CARBONERA.x, CARBONERA.y, 'carbonera').setScale(0.92 / DENSIDAD);
     pieza(this, MONTACARGAS.x, MONTACARGAS.y, 'montacargas');
     if (vapor === 'organo') this.despertarMontacargas();
     this.vinetas = { casas: this.montarVineta('casas'), organo: this.montarVineta('organo') };
@@ -98,7 +101,15 @@ export class Sotano extends Exploracion {
       alto: 260,
       desde: 560,
       alUsar: () => this.tocarCaldera(),
-      con: { ascua: () => this.llevarAscua() },
+      con: { ascua: () => this.llevarAscua(), farol: () => this.prenderFarol() },
+    });
+    this.objeto({
+      x: CARBONERA.x,
+      y: 466,
+      ancho: 170,
+      alto: 118,
+      desde: CARBONERA.x,
+      alUsar: () => this.entrarEnLaMina(),
     });
     this.objeto({
       x: MONTACARGAS.x,
@@ -133,7 +144,7 @@ export class Sotano extends Exploracion {
   protected override alEntrar(): void {}
 
   protected override siguiente(): { x: number; y: number } | null {
-    if (toca(this.partida, 'caldera')) return { x: HOGAR.x, y: 420 };
+    if (toca(this.partida, 'caldera') || toca(this.partida, 'llama')) return { x: HOGAR.x, y: 420 };
     if (toca(this.partida, 'junta')) return this.hueco(this.red.oxidado);
     if (!toca(this.partida, 'presion')) return null;
     if (recorrido(this.red).salida) return { x: LLAVE.x, y: LLAVE.y - 60 };
@@ -229,6 +240,7 @@ export class Sotano extends Exploracion {
     if (!toca(this.partida, 'caldera')) {
       sonido.efecto(hecho(this.partida, 'caldera') ? 'fragua' : 'golpeSeco');
       if (!hecho(this.partida, 'caldera')) this.pensar(['fuego'], 2400);
+      else if (toca(this.partida, 'llama')) this.pensar(['farol'], 2400);
       await this.esperar(300);
       return;
     }
@@ -248,6 +260,37 @@ export class Sotano extends Exploracion {
     sonido.efecto('soplido');
     await this.encender();
     this.companerosAlPaso = true;
+  }
+
+  /** El farol del pozo se enciende en la caldera: es la única llama que las polillas no han apagado. */
+  private async prenderFarol(): Promise<void> {
+    if (!toca(this.partida, 'llama')) return this.tocarCaldera();
+    this.afinador.actuar();
+    await this.esperar(260);
+    this.progresar(completar(this.partida, 'llama'));
+    sonido.efecto('fragua');
+    this.destellar(HOGAR.x, HOGAR.y - 60, 200);
+    await this.esperar(350);
+    sonido.efecto('farol');
+    this.destellar(this.afinador.x - 40, this.afinador.y - 90, 170, 1100);
+    this.onda(this.afinador.x - 40, this.afinador.y - 90);
+    await this.esperar(800);
+    this.empunar(null);
+    this.pensar(this.dibujosPista(0), 2600);
+  }
+
+  /** La carbonera da a las galerías de la mina, pero a oscuras no se ve nada. */
+  private async entrarEnLaMina(): Promise<void> {
+    this.afinador.actuar();
+    if (hayPaso(this.partida, 'sotano', 'mina')) {
+      sonido.efecto('golpeSeco');
+      await this.viajar('mina', 'izquierda');
+      return;
+    }
+    sonido.efecto('aleteo');
+    this.bocanada(CARBONERA.x, CARBONERA.y, 70, 1.6);
+    await this.esperar(400);
+    this.pensar(hecho(this.partida, 'cuerda') ? ['farol'] : ['polillas'], 2200);
   }
 
   private async llevarAscua(): Promise<void> {

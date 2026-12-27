@@ -281,6 +281,7 @@ describe('lo que cambia según lo hecho', () => {
         partida.carcoma === 'acompana' ? 'curtiduria' : 'taller',
       );
       expect(ayudas(partida).herramientas.filter((h) => h === 'fuelle')).toHaveLength(2);
+      if (partida.carcoma === 'acompana') expect(ayudas(partida).golpeParado).toBe(true);
     }
   });
 

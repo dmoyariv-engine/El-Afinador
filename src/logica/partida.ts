@@ -311,7 +311,7 @@ export interface Ayudas {
   readonly calma: boolean;
 }
 
-/** Lo que las decisiones anteriores cambian en los combates 2 y 3. */
+/** Lo que las decisiones anteriores cambian en los combates que vienen después. */
 export function ayudas(partida: Partida): Ayudas {
   return {
     herramientas: [
@@ -322,10 +322,13 @@ export function ayudas(partida: Partida): Ayudas {
         : []),
       ...(partida.vapor === 'organo' ? (['diapason'] as const) : []),
     ],
-    // Los vecinos con vapor en casa mandan al afinador con algo caliente en el cuerpo.
-    templeExtra: partida.vapor === 'casas' ? 1 : 0,
-    // Zancuda se cruza una vez delante del golpe.
-    golpeParado: partida.zancuda === 'acompana',
+    // Con algo caliente en el cuerpo y el faro encendido se aguanta más.
+    templeExtra: (partida.vapor === 'casas' ? 1 : 0) + (partida.polillas === 'seQueda' ? 1 : 0),
+    // Una vez por combate, alguien se cruza delante: Zancuda, el enjambre o Carcoma remendada.
+    golpeParado:
+      partida.zancuda === 'acompana' ||
+      partida.polillas === 'acompana' ||
+      (partida.carcoma === 'acompana' && hecho(partida, 'remiendo')),
     // Con su huevo de vuelta, la Guardiana no pierde los nervios a mitad del combate.
     calma: hecho(partida, 'consuelo'),
   };
