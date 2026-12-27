@@ -3,63 +3,82 @@ import { sonido } from '../audio/sonido';
 import type { Dibujo } from '../datos/aventura';
 import { sacudir } from '../graficos/efectos';
 import { lampara, polvo } from '../graficos/escenario';
-import { pieza } from '../graficos/piezas';
-import { BALANZA_INICIAL, moverBalanza, type EstadoBalanza } from '../logica/balanza';
+import { DENSIDAD, pieza } from '../graficos/piezas';
+import {
+  BALANZA_INICIAL,
+  BALANZA_RESUELTA,
+  desnivel,
+  moverBalanza,
+  PESAS,
+  planBalanza,
+  type AccionBalanza,
+  type EstadoBalanza,
+  type Lado,
+} from '../logica/balanza';
 import { completar, hecho, toca } from '../logica/partida';
 import { CAMINO, Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
+type Punto = { readonly x: number; readonly y: number };
 
 const EJE = { x: 560, y: 365 };
 const BRAZO = 225;
-/** Inclinación de la balanza, en radianes, con el barril a la derecha. */
+/** Inclinación mayor de la balanza, en radianes. */
 const CAIDA = 0.47;
+const CAIDA_MINIMA = 0.2;
+/** Con tanta diferencia ya no se inclina más. */
+const DIFERENCIA_MAXIMA = 5;
 /** Del extremo del brazo a la parte de arriba del plato. */
 const PLATO = 42;
-const BARRIL_IZQUIERDA = 34;
-const AFINADOR_EN_PLATO = -34;
+const AFINADOR_EN_PLATO = -30;
 const ARRIBA = 228;
+/** Sitio de cada pesa en el suelo y en un plato. */
+const EN_EL_SUELO: readonly Punto[] = [
+  { x: 196, y: 566 },
+  { x: 936, y: 566 },
+];
+const EN_EL_PLATO = [-58, 60];
+const TAMANO_PESA = 0.74;
+const ORILLAS: Record<Lado, number> = { izquierda: 236, derecha: 890 };
 
-/** Pantalla 4, abajo. Puzle: usar un barril de corcho como contrapeso para subir. */
+/**
+ * Pasarela. Puzle: una balanza con un barril de corcho y dos pesas. Hay que dejar el otro plato un punto más
+ * pesado, ni menos ni más, para que al soplar el barril suba despacio hasta la pasarela de arriba.
+ */
 export class Pasarela extends Exploracion {
   private balanza: EstadoBalanza = BALANZA_INICIAL;
   private viga!: Imagen;
-  private platos!: readonly [Imagen, Imagen];
+  private platos!: Record<Lado, Imagen>;
   private barril!: Imagen;
-  private inclinacion = CAIDA;
+  private pesas!: readonly { readonly imagen: Imagen; readonly zona: Phaser.GameObjects.Zone }[];
+  private inclinacion = 0;
   /** Mientras vuela, el barril no sigue al plato. */
   private barrilEnElAire = false;
   private resuelta = false;
 
   constructor() {
-    super('Pasarela');
+    super('Pasarela', ['fondo_pasarela']);
   }
 
   protected override montar(): void {
     // Una vez resuelta, el plato espera abajo para volver a subir.
     this.resuelta = hecho(this.partida, 'balanza');
-    this.balanza = this.resuelta ? { barril: 'izquierda', afinador: 'suelo' } : BALANZA_INICIAL;
-    this.inclinacion = this.resuelta ? -CAIDA : CAIDA;
+    this.balanza = this.resuelta ? BALANZA_RESUELTA : BALANZA_INICIAL;
+    this.inclinacion = this.caida();
     this.barrilEnElAire = false;
     this.limites = [130, 890];
     pieza(this, 0, 0, 'fondo_pasarela');
     for (const x of [330, 740]) lampara(this, x, -60, this.partida.carcoma === 'seQueda');
     this.viga = pieza(this, EJE.x, EJE.y, 'viga');
-    this.platos = [pieza(this, 0, 0, 'plato'), pieza(this, 0, 0, 'plato')];
+    this.platos = { izquierda: pieza(this, 0, 0, 'plato'), derecha: pieza(this, 0, 0, 'plato') };
     this.barril = pieza(this, 0, 0, 'barril');
-    this.colocar();
-    polvo(this);
 
-    const [izquierdo, derecho] = [this.extremo(-1), this.extremo(1)];
-    for (const [x, lado] of [
-      [izquierdo.x, 'izquierda'],
-      [derecho.x, 'derecha'],
-    ] as const) {
+    for (const lado of ['izquierda', 'derecha'] as const) {
       this.objeto({
-        x,
+        x: this.extremo(lado).x,
         y: 370,
-        ancho: 190,
-        alto: 270,
+        ancho: 200,
+        alto: 280,
         desde: () => this.sitioPara(lado),
         alUsar: () => this.tocarPlato(lado),
         con: {
@@ -70,73 +89,196 @@ export class Pasarela extends Exploracion {
         },
       });
     }
-    this.objeto({
-      x: 66,
-      y: 380,
-      ancho: 120,
-      alto: 240,
-      desde: 130,
-      alUsar: () => this.salir('izquierda', 'galeria'),
+    EN_EL_SUELO.forEach(({ x, y }, i) => {
+      this.objeto({
+        x,
+        y: y - 20,
+        ancho: 110,
+        alto: 100,
+        desde: Math.min(x + 40, ORILLAS.derecha),
+        alUsar: () => this.dejarEnElSuelo(i),
+      });
     });
+    this.pesas = PESAS.map((peso, i) => ({
+      imagen: pieza(this, 0, 0, peso === 2 ? 'pesa_2' : 'pesa_3').setScale(TAMANO_PESA / DENSIDAD),
+      zona: this.objeto({
+        x: 0,
+        y: 0,
+        ancho: 96,
+        alto: 96,
+        desde: () => this.desdePesa(i),
+        alUsar: () => this.tocarPesa(i),
+        con: { fuelle: () => this.tocarPesa(i) },
+      }),
+    }));
+    this.colocar();
+    polvo(this);
+    this.arco('izquierda', 'galeria');
   }
 
   protected override alEntrar(): void {}
 
+  override update(tiempo: number, delta: number): void {
+    super.update(tiempo, delta);
+    this.colocarPesas();
+  }
+
   protected override dibujosPista(veces: number): readonly Dibujo[] {
-    if (!toca(this.partida, 'balanza')) return super.dibujosPista(veces);
-    const { barril, afinador } = this.balanza;
-    return barril === 'izquierda' && afinador === 'suelo' ? ['plato'] : ['fuelle', 'barril'];
+    const generales = 2;
+    if (!toca(this.partida, 'balanza') || veces < generales) return super.dibujosPista(veces);
+    const accion = planBalanza(this.balanza)?.[0];
+    switch (accion?.tipo) {
+      case 'coger':
+        return ['pesa'];
+      case 'dejar':
+        return ['pesa', accion.en === 'suelo' ? 'abajo' : 'plato'];
+      case 'soplar':
+        return ['fuelle', 'barril'];
+      case 'bajar':
+        return ['abajo'];
+      default:
+        return ['plato'];
+    }
+  }
+
+  protected override siguiente(): Punto | null {
+    if (!toca(this.partida, 'balanza')) return null;
+    const accion = planBalanza(this.balanza)?.[0];
+    if (!accion) return null;
+    if (accion.tipo === 'coger') return this.pesas[accion.pesa]!.imagen;
+    if (accion.tipo === 'soplar') {
+      return this.enMano === 'fuelle' ? this.barril : this.afinador.sitioCaja;
+    }
+    if (accion.tipo === 'bajar') return { x: ORILLAS.izquierda, y: CAMINO };
+    if (accion.tipo === 'dejar' && accion.en === 'suelo') {
+      return EN_EL_SUELO[this.balanza.pesas.indexOf('mano')]!;
+    }
+    return this.platos[accion.tipo === 'dejar' ? (accion.en as Lado) : 'izquierda'];
   }
 
   /** Si está en el plato, primero baja de un salto. */
   protected override async caminar(x: number): Promise<boolean> {
     if (this.balanza.afinador === 'plato' && x !== this.afinador.x) {
-      this.balanza = moverBalanza(this.balanza, 'bajar').estado;
-      await this.actuar(() => this.saltar(this.extremo(-1).x - 110, CAMINO));
+      this.balanza = moverBalanza(this.balanza, { tipo: 'bajar' }).estado;
+      await this.actuar(() => this.saltar(ORILLAS.izquierda, CAMINO));
       this.companerosAlPaso = true;
+      await this.actuar(() => this.inclinar());
     }
     return super.caminar(x);
   }
 
-  private extremo(lado: -1 | 1): { x: number; y: number } {
+  /** Inclinación que toca según los pesos: cuanta más diferencia, más. */
+  private caida(): number {
+    const cae = desnivel(this.balanza);
+    if (cae === 0) return 0;
+    const parte = Math.min(Math.abs(cae), DIFERENCIA_MAXIMA) / DIFERENCIA_MAXIMA;
+    return Math.sign(cae) * (CAIDA_MINIMA + (CAIDA - CAIDA_MINIMA) * parte);
+  }
+
+  private extremo(lado: Lado): { x: number; y: number } {
+    const signo = lado === 'izquierda' ? -1 : 1;
     return {
-      x: EJE.x + Math.cos(this.inclinacion) * BRAZO * lado,
-      y: EJE.y + Math.sin(this.inclinacion) * BRAZO * lado,
+      x: EJE.x + Math.cos(this.inclinacion) * BRAZO * signo,
+      y: EJE.y + Math.sin(this.inclinacion) * BRAZO * signo,
     };
   }
 
   /** Coloca cada pieza según la inclinación. */
   private colocar(): void {
     this.viga.rotation = this.inclinacion;
-    ([-1, 1] as const).forEach((lado, i) => {
+    for (const lado of ['izquierda', 'derecha'] as const) {
       const { x, y } = this.extremo(lado);
-      this.platos[i]!.setPosition(x, y);
-    });
+      this.platos[lado].setPosition(x, y);
+    }
     if (!this.barrilEnElAire) {
-      const { x, y } = this.sitioBarril();
-      this.barril.setPosition(x, y);
+      const { x, y } = this.extremo(this.balanza.barril);
+      this.barril.setPosition(x, y - PLATO);
     }
     if (this.balanza.afinador === 'plato') {
-      const { x, y } = this.extremo(-1);
+      const { x, y } = this.extremo('izquierda');
       this.afinador.setPosition(x + AFINADOR_EN_PLATO, y - PLATO);
     }
   }
 
-  private sitioBarril(): { x: number; y: number } {
-    const aLaIzquierda = this.balanza.barril === 'izquierda';
-    const { x, y } = this.extremo(aLaIzquierda ? -1 : 1);
-    return { x: x + (aLaIzquierda ? BARRIL_IZQUIERDA : 0), y: y - PLATO };
+  private colocarPesas(): void {
+    this.balanza.pesas.forEach((sitio, i) => {
+      const { imagen, zona } = this.pesas[i]!;
+      const { x, y } = this.sitioPesa(i, sitio);
+      const suave = sitio === 'mano' ? 1 : 0.35;
+      imagen.x += (x - imagen.x) * suave;
+      imagen.y += (y - imagen.y) * suave;
+      zona.setPosition(imagen.x, imagen.y - 34);
+    });
   }
 
-  /** Para soplar el barril hay que ponerse del lado contrario al que debe ir. */
-  private sitioPara(lado: 'izquierda' | 'derecha'): number | null {
-    if (this.balanza.afinador === 'plato') return null;
-    return lado === 'izquierda' || this.resuelta ? 236 : 890;
+  private sitioPesa(i: number, sitio: EstadoBalanza['pesas'][number]): Punto {
+    if (sitio === 'suelo') return EN_EL_SUELO[i]!;
+    // En brazos, por encima del gorro.
+    if (sitio === 'mano') return { x: this.afinador.x, y: this.afinador.y - 176 };
+    const { x, y } = this.extremo(sitio);
+    return { x: x + EN_EL_PLATO[i]!, y: y - PLATO + 8 };
   }
 
-  private async tocarPlato(lado: 'izquierda' | 'derecha'): Promise<void> {
+  private get cargado(): boolean {
+    return this.balanza.pesas.includes('mano');
+  }
+
+  /** Desde el plato no se mueve; para soplar, al lado contrario al que debe ir el barril. */
+  private sitioPara(lado: Lado): number | null {
+    return this.balanza.afinador === 'plato' ? null : ORILLAS[this.resuelta ? 'izquierda' : lado];
+  }
+
+  private desdePesa(i: number): number | null {
+    const sitio = this.balanza.pesas[i]!;
+    if (sitio === 'mano') return null;
+    if (sitio !== 'suelo') return this.sitioPara(sitio);
+    return Math.min(EN_EL_SUELO[i]!.x + 40, ORILLAS.derecha);
+  }
+
+  private async tocarPesa(i: number): Promise<void> {
+    const sitio = this.balanza.pesas[i]!;
+    if (this.resuelta) return this.tocarPlato('izquierda');
+    // Con otra en brazos, lo que se toca es el plato en el que está.
+    if (this.cargado) {
+      if (sitio === 'izquierda' || sitio === 'derecha') await this.tocarPlato(sitio);
+      return;
+    }
     if (this.balanza.afinador === 'plato') {
-      this.pensar(this.dibujosPista(0), 1800);
+      this.pensar(this.dibujosPista(2), 1800);
+      return;
+    }
+    this.empunar(null);
+    await this.probar({ tipo: 'coger', pesa: i });
+  }
+
+  private async dejarEnElSuelo(i: number): Promise<void> {
+    if (this.balanza.pesas[i] !== 'mano') return;
+    await this.probar({ tipo: 'dejar', en: 'suelo' });
+  }
+
+  /** Coge o deja una pesa, y la balanza responde. */
+  private async probar(accion: AccionBalanza): Promise<void> {
+    const { estado, efecto } = moverBalanza(this.balanza, accion);
+    if (efecto === 'alto') {
+      await this.saltar(this.afinador.x, CAMINO);
+      sonido.efecto('fallo');
+      return;
+    }
+    if (efecto !== 'hecho') return;
+    this.afinador.actuar();
+    this.balanza = estado;
+    sonido.efecto(accion.tipo === 'coger' ? 'boton' : 'golpeSeco');
+    await this.esperar(260);
+    await this.inclinar();
+  }
+
+  private async tocarPlato(lado: Lado): Promise<void> {
+    if (this.balanza.afinador === 'plato') {
+      this.pensar(this.dibujosPista(2), 1800);
+      return;
+    }
+    if (this.cargado) {
+      await this.probar({ tipo: 'dejar', en: lado });
       return;
     }
     if (lado === 'derecha' && !this.resuelta) {
@@ -149,18 +291,19 @@ export class Pasarela extends Exploracion {
       await this.esperar(420);
       return;
     }
-    const { estado, efecto } = moverBalanza(this.balanza, 'subir');
+    const { estado, efecto } = moverBalanza(this.balanza, { tipo: 'subir' });
     if (efecto === 'alto') {
       await this.saltar(this.afinador.x, CAMINO);
       sonido.efecto('fallo');
       return;
     }
     this.companerosAlPaso = false;
-    const { x, y } = this.extremo(-1);
+    const { x, y } = this.extremo('izquierda');
     await this.saltar(x + AFINADOR_EN_PLATO, y - PLATO);
     sonido.efecto('golpeSeco');
     this.balanza = estado;
-    this.afinador.mirarA(this.barril.x);
+    await this.inclinar();
+    this.afinador.mirarA(EJE.x);
     if (!this.resuelta) return;
     this.empunar('fuelle');
     await this.esperar(200);
@@ -168,42 +311,85 @@ export class Pasarela extends Exploracion {
   }
 
   private async soplarBarril(): Promise<void> {
+    if (this.cargado) {
+      // Con una pesa en brazos no se puede soplar.
+      sonido.efecto('fallo');
+      this.pensar(['pesa', 'abajo'], 2000);
+      return;
+    }
     this.afinador.mirarA(this.barril.x);
     await this.soplar();
-    const { estado, efecto } = moverBalanza(this.balanza, 'soplar');
-    this.balanza = estado;
-    await this.volcar();
-    if (efecto === 'elevado') await this.subir();
+    const { estado, efecto } = moverBalanza(this.balanza, { tipo: 'soplar' });
+    if (efecto === 'nada') return;
+    const enPlato = this.balanza.afinador === 'plato';
+    this.balanza = { ...estado, afinador: this.balanza.afinador };
+    await this.lanzarBarril();
+    if (efecto === 'elevado') return this.subir();
+    if (efecto === 'catapulta') return this.salirVolando(estado);
+    await this.inclinar();
+    if (enPlato) {
+      sonido.efecto('fallo');
+      this.pensar(['pesa', 'derecha'], 2200);
+    }
   }
 
-  /** El barril vuela al otro plato y la balanza cae hacia ese lado. */
-  private async volcar(): Promise<void> {
-    const destino = this.balanza.barril === 'derecha' ? CAIDA : -CAIDA;
+  /** El barril vuela al otro plato. */
+  private async lanzarBarril(): Promise<void> {
     const antes = { x: this.barril.x, y: this.barril.y };
-    const { x, y } = this.sitioBarril();
+    const { x, y } = this.extremo(this.balanza.barril);
     this.barrilEnElAire = true;
-    await this.contar(700, (t) => {
+    await this.durante(700, (t) => {
       this.barril
-        .setPosition(antes.x + (x - antes.x) * t, antes.y + (y - antes.y) * t - 170 * Math.sin(Math.PI * t))
+        .setPosition(
+          antes.x + (x - antes.x) * t,
+          antes.y + (y - PLATO - antes.y) * t - 170 * Math.sin(Math.PI * t),
+        )
         .setAngle((x > antes.x ? 360 : -360) * t);
     });
     this.barril.setAngle(0);
     this.barrilEnElAire = false;
-    sonido.efecto('porton');
+    sonido.efecto('golpeSeco');
+  }
+
+  /** La balanza cae hacia el lado que pesa más. */
+  private async inclinar(hasta = this.caida(), ms = 650, ease = 'Bounce.out'): Promise<void> {
     const desde = this.inclinacion;
-    await this.contar(
-      650,
+    if (Math.abs(hasta - desde) < 0.01) {
+      this.colocar();
+      return;
+    }
+    sonido.efecto('porton');
+    await this.durante(
+      ms,
       (t) => {
-        this.inclinacion = desde + (destino - desde) * t;
+        this.inclinacion = desde + (hasta - desde) * t;
         this.colocar();
       },
-      'Bounce.out',
+      ease,
     );
-    sacudir(this, 140, 0.004);
+    sacudir(this, 120, 0.003);
+  }
+
+  /** Demasiado peso al otro lado: el plato sube de golpe y lo lanza por los aires. */
+  private async salirVolando(estado: EstadoBalanza): Promise<void> {
+    await this.inclinar(this.caida(), 240, 'Quad.in');
+    this.balanza = estado;
+    sonido.efecto('despertar');
+    this.afinador.perderGorro();
+    await this.saltar(ORILLAS.izquierda, CAMINO, 330);
+    this.polvareda(ORILLAS.izquierda, CAMINO);
+    sonido.efecto('golpeSeco');
+    sacudir(this, 200, 0.006);
+    this.afinador.recibirGolpe();
+    this.companerosAlPaso = true;
+    await this.inclinar();
+    this.pensar(['pesa', 'plato'], 2200);
+    await this.esperar(400);
   }
 
   /** Desde el plato pasa a la pasarela de arriba y sale por la derecha. */
   private async subir(): Promise<void> {
+    await this.inclinar(CAIDA, 1500, 'Sine.inOut');
     this.progresar(completar(this.partida, 'balanza'));
     sonido.efecto('victoria');
     this.balanza = { ...this.balanza, afinador: 'suelo' };
@@ -214,34 +400,7 @@ export class Pasarela extends Exploracion {
     }
     await this.esperar(this.companeros.length ? 1150 : 500);
     for (const companero of this.companeros) companero.mostrar('afinada');
-    this.afinador.setY(ARRIBA);
+    await this.saltar(this.afinador.x + 60, ARRIBA, 40);
     await this.salir('derecha', 'puente');
-  }
-
-  private async saltar(x: number, y: number): Promise<void> {
-    const antes = { x: this.afinador.x, y: this.afinador.y };
-    this.afinador.mirarA(x);
-    await this.contar(480, (t) => {
-      this.afinador.setPosition(
-        antes.x + (x - antes.x) * t,
-        antes.y + (y - antes.y) * t - 90 * Math.sin(Math.PI * t),
-      );
-    });
-  }
-
-  private contar(duration: number, paso: (t: number) => void, ease = 'Linear'): Promise<void> {
-    return new Promise((seguir) => {
-      this.tweens.addCounter({
-        from: 0,
-        to: 1,
-        duration,
-        ease,
-        onUpdate: (tween) => paso(tween.getValue() ?? 1),
-        onComplete: () => {
-          paso(1);
-          seguir();
-        },
-      });
-    });
   }
 }

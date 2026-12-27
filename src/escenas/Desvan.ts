@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { ORDEN_CAMPANAS, SIGNOS, type Signo } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
-import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { cambiarPieza, DENSIDAD, pieza } from '../graficos/piezas';
 import { Zancuda } from '../graficos/Zancuda';
 import { completar, hayPaso, hecho, toca } from '../logica/partida';
 import { tocarEnOrden } from '../logica/secuencia';
@@ -15,18 +15,23 @@ const VIGA = 138;
 const CLARABOYA = { x: 675, y: 14 };
 const NIDO = { x: 333, y: 250 };
 const MANIVELA = { x: 1080, y: 356 };
+const VENTANUCO = { x: 676, y: 408 };
 
-/** Desván. Puzle: tocar las campanas en el orden pintado en el mural del taller. */
+/**
+ * Desván. Puzle: tocar las campanas en un orden de cinco repartido entre el mural del taller y los tejados.
+ * Sin vapor están mudas.
+ */
 export class Desvan extends Exploracion {
   private campanas!: Record<Signo, Imagen>;
   private hoja!: Imagen;
   private luz!: Imagen;
   private manivela!: Imagen;
   private huevo!: Imagen;
+  private luces: readonly Imagen[] = [];
   private aciertos = 0;
 
   constructor() {
-    super('Desvan');
+    super('Desvan', ['fondo_desvan']);
   }
 
   protected override montar(): void {
@@ -48,6 +53,16 @@ export class Desvan extends Exploracion {
       gota: campana('gota'),
       estrella: campana('estrella'),
     };
+    // Una luz por campana acertada: así se sabe cuántas faltan.
+    this.luces = ORDEN_CAMPANAS.map((_, i) =>
+      pieza(
+        this,
+        CLARABOYA.x + (i - (ORDEN_CAMPANAS.length - 1) / 2) * 34,
+        VIGA - 8,
+        abierta ? 'accion_si' : 'accion_no',
+      ),
+    );
+    pieza(this, VENTANUCO.x, VENTANUCO.y, 'ventanuco');
     this.huevo = pieza(this, NIDO.x - 14, NIDO.y - 26, 'huevo').setVisible(
       !hecho(this.partida, 'huevo'),
     );
@@ -73,8 +88,14 @@ export class Desvan extends Exploracion {
       ancho: 140,
       alto: 240,
       desde: 160,
-      alUsar: () =>
-        this.trepar(false, hayPaso(this.partida, 'galeria', 'desvan') ? 'galeria' : 'sotano'),
+      alUsar: () => this.bajar(),
+    });
+    this.objeto({
+      ...VENTANUCO,
+      ancho: 110,
+      alto: 110,
+      desde: VENTANUCO.x,
+      alUsar: () => this.salirAlTejado(),
     });
     this.objeto({
       x: NIDO.x - 14,
@@ -105,25 +126,65 @@ export class Desvan extends Exploracion {
 
   protected override alEntrar(): void {}
 
+  protected override siguiente(): { x: number; y: number } | null {
+    if (toca(this.partida, 'campanas')) {
+      return { x: CAMPANA_X[ORDEN_CAMPANAS[this.aciertos]!], y: 250 };
+    }
+    return toca(this.partida, 'manivela') ? MANIVELA : null;
+  }
+
+  private async bajar(): Promise<void> {
+    const abajo = (['galeria', 'sotano'] as const).find((p) => hayPaso(this.partida, p, 'desvan'));
+    if (abajo) {
+      await this.trepar(false, abajo);
+      return;
+    }
+    // Se ha llegado por los tejados: por aquí aún no hay escala ni montacargas.
+    this.afinador.actuar();
+    sonido.efecto('golpeSeco');
+    this.pensar(['cano'], 2200);
+    await this.esperar(300);
+  }
+
+  private async salirAlTejado(): Promise<void> {
+    if (hayPaso(this.partida, 'tejados', 'desvan')) {
+      await this.viajar('tejados', 'derecha');
+      return;
+    }
+    this.afinador.actuar();
+    sonido.efecto('golpeSeco');
+    this.pensar(['farola'], 2200);
+    await this.esperar(300);
+  }
+
   private async tocarCampana(signo: Signo): Promise<void> {
     const campana = this.campanas[signo];
     this.afinador.actuar();
     await this.esperar(120);
+    if (!this.partida.vapor) {
+      // Sin vapor el badajo ni se mueve.
+      sonido.efecto('golpeSeco');
+      this.tweens.add({ targets: campana, angle: 3, duration: 90, yoyo: true, repeat: 1 });
+      this.polvareda(campana.x, VIGA + 170, 0.6);
+      await this.esperar(400);
+      this.pensar(['cano', 'campana'], 2200);
+      return;
+    }
     sonido.efecto(signo);
     this.tweens.killTweensOf(campana);
     campana.setAngle(15);
     this.tweens.add({ targets: campana, angle: 0, duration: 1500, ease: 'Elastic.out' });
-    const luz = resplandor(this, campana.x, VIGA + 90, 110);
-    this.tweens.add({ targets: luz, alpha: 0, duration: 700, onComplete: () => luz.destroy() });
+    this.destellar(campana.x, VIGA + 90, 110);
     await this.esperar(420);
     if (!toca(this.partida, 'campanas')) return;
     const { aciertos, resultado } = tocarEnOrden(ORDEN_CAMPANAS, this.aciertos, signo);
     this.aciertos = aciertos;
+    this.luces.forEach((luz, i) => cambiarPieza(luz, i < aciertos ? 'accion_si' : 'accion_no'));
     if (resultado === 'fallo') await this.fallar();
     if (resultado === 'resuelto') await this.abrirClaraboya();
   }
 
-  /** El eco le tira polvo encima. La campana con la que empieza el orden vale como nuevo comienzo. */
+  /** El eco le tira polvo encima, y a empezar. */
   private async fallar(): Promise<void> {
     sonido.efecto('fallo');
     const { x, y } = this.afinador;

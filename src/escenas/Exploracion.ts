@@ -24,7 +24,15 @@ import {
 import { Guardiana } from '../graficos/Guardiana';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
-import { afinacion, herramientas, irA, objetos, pista, type Partida } from '../logica/partida';
+import {
+  afinacion,
+  hecho,
+  herramientas,
+  irA,
+  objetos,
+  pista,
+  type Partida,
+} from '../logica/partida';
 import { guardarPartida, type Recuerdo } from '../movil/guardado';
 import { verCine } from './Cine';
 import { DUELO, type DatosDuelo } from './Duelo';
@@ -65,6 +73,8 @@ export interface Llegada {
   readonly partida: Partida;
   /** Puerta por la que entra el afinador. */
   readonly por?: Puerta;
+  /** Sitio en el que estaba, si vuelve de una cinemática. */
+  readonly x?: number;
 }
 
 /** Lo común a las pantallas de la aventura: caminar, tocar objetos y pedir pistas. */
@@ -84,6 +94,8 @@ export abstract class Exploracion extends Phaser.Scene {
   /** Punto que enfoca la cámara; null si sigue al afinador. */
   protected foco: number | null = null;
   protected por: Puerta = 'izquierda';
+  /** Sitio en el que estaba antes de una cinemática. */
+  protected vuelveA: number | null = null;
   private pensamiento!: Pensamiento;
   private zonaAfinador!: Phaser.GameObjects.Zone;
   private zonaCaja!: Phaser.GameObjects.Zone;
@@ -102,9 +114,10 @@ export abstract class Exploracion extends Phaser.Scene {
     super(clave);
   }
 
-  init({ partida, por }: Llegada): void {
+  init({ partida, por, x }: Llegada): void {
     this.partida = partida;
     this.por = por ?? 'izquierda';
+    this.vuelveA = x ?? null;
     this.companeros = [];
     this.companerosAlPaso = true;
     this.enMano = null;
@@ -133,14 +146,18 @@ export abstract class Exploracion extends Phaser.Scene {
       });
     this.montar();
 
-    const entrada = { izquierda: 0, derecha: this.ancho, dentro: this.entrada }[this.por];
+    const entrada = { izquierda: 0, derecha: this.ancho, dentro: this.vuelveA ?? this.entrada }[this.por];
     this.afinador = new Afinador(this, entrada, CAMINO).setScale(ESCALA);
     if (herramientas(this.partida).includes('diapason')) this.afinador.llevarDiapason();
-    const { carcoma, zancuda } = this.partida;
+    const { carcoma, zancuda, nido } = this.partida;
     if (carcoma === 'acompana') {
       this.acompanar(new Criatura(this, entrada, CAMINO, 'afinada'));
     }
     if (zancuda === 'acompana') this.acompanar(new Zancuda(this, entrada, CAMINO, 'afinada'));
+    if (nido === 'viaje' && hecho(this.partida, 'final')) {
+      this.afinador.llevarNido();
+      this.acompanar(new Guardiana(this, entrada, CAMINO, 'afinada'));
+    }
     this.zonaCaja = zonaTactil(this, entrada, CAMINO - 40, 96).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.tocarCaja(),
@@ -209,6 +226,19 @@ export abstract class Exploracion extends Phaser.Scene {
       if (lugar !== null && !(await this.caminar(lugar))) return;
       this.afinador.mirarA(x);
       await this.actuar((this.enMano && con?.[this.enMano]) ?? alUsar);
+    });
+  }
+
+  /** Arco de un lado por el que se sale a otra pantalla. */
+  protected arco(lado: 'izquierda' | 'derecha', destino: Pantalla): void {
+    const x = lado === 'izquierda' ? 66 : this.ancho - 74;
+    this.objeto({
+      x,
+      y: 380,
+      ancho: 130,
+      alto: 240,
+      desde: lado === 'izquierda' ? 130 : this.ancho - 90,
+      alUsar: () => this.salir(lado, destino),
     });
   }
 
@@ -283,10 +313,10 @@ export abstract class Exploracion extends Phaser.Scene {
     await this.viajar(destino);
   }
 
-  protected async viajar(destino: Pantalla, por: Puerta = 'dentro'): Promise<void> {
+  protected async viajar(destino: Pantalla, por: Puerta = 'dentro', x?: number): Promise<void> {
     this.cameras.main.fadeOut(450, 20, 16, 13);
     await this.esperar(480);
-    this.abrir(destino, por);
+    this.abrir(destino, por, x);
   }
 
   /** Cuenta una cinemática y vuelve a esta pantalla, ya cambiada. */
@@ -298,14 +328,18 @@ export abstract class Exploracion extends Phaser.Scene {
       partida: this.partida,
       luego: {
         escena: luego ?? this.scene.key,
-        datos: { partida: this.partida, por: 'dentro' } satisfies Llegada,
+        datos: { partida: this.partida, por: 'dentro', x: this.afinador.x } satisfies Llegada,
       },
     });
   }
 
-  private abrir(destino: Pantalla, por: Puerta): void {
+  private abrir(destino: Pantalla, por: Puerta, x?: number): void {
     this.progresar(irA(this.partida, destino));
-    this.scene.start(ESCENA[destino], { partida: this.partida, por } satisfies Llegada);
+    this.scene.start(ESCENA[destino], {
+      partida: this.partida,
+      por,
+      ...(x === undefined ? {} : { x }),
+    } satisfies Llegada);
   }
 
   private ponerMapa(): void {
@@ -384,6 +418,74 @@ export abstract class Exploracion extends Phaser.Scene {
       duration: 900,
       ease: 'Quad.out',
       onComplete: () => circulo.destroy(),
+    });
+  }
+
+  /** Luz que se enciende de golpe y se va apagando. */
+  protected destellar(x: number, y: number, radio: number, ms = 700, color?: number): void {
+    const luz = resplandor(this, x, y, radio, color);
+    this.tweens.add({ targets: luz, alpha: 0, duration: ms, onComplete: () => luz.destroy() });
+  }
+
+  /** Vapor que sube desde un punto. */
+  protected bocanada(x: number, y: number, altura = 90, tamano = 1.8): void {
+    for (let i = 0; i < 3; i++) {
+      const nube = pieza(this, x + (i - 1) * 16, y, 'vapor');
+      this.tweens.add({
+        targets: nube,
+        y: y - altura,
+        scale: tamano / DENSIDAD,
+        alpha: 0,
+        delay: i * 70,
+        duration: 750,
+        onComplete: () => nube.destroy(),
+      });
+    }
+  }
+
+  /** Polvo al chocar algo contra el suelo. */
+  protected polvareda(x: number, y: number, tamano = 1): void {
+    for (const lado of [-1, 0, 1]) {
+      const nube = pieza(this, x, y, 'nube').setScale((0.4 * tamano) / DENSIDAD);
+      this.tweens.add({
+        targets: nube,
+        x: x + lado * 70 * tamano,
+        y: y - 26 * tamano,
+        scale: (1.1 * tamano) / DENSIDAD,
+        alpha: 0,
+        duration: 650,
+        ease: 'Quad.out',
+        onComplete: () => nube.destroy(),
+      });
+    }
+  }
+
+  /** Llama a `paso` en cada fotograma con un valor de 0 a 1. */
+  protected durante(ms: number, paso: (t: number) => void, ease = 'Linear'): Promise<void> {
+    return new Promise((seguir) => {
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: ms,
+        ease,
+        onUpdate: (tween) => paso(tween.getValue() ?? 1),
+        onComplete: () => {
+          paso(1);
+          seguir();
+        },
+      });
+    });
+  }
+
+  /** Salto en arco. */
+  protected async saltar(x: number, y: number, altura = 90): Promise<void> {
+    const antes = { x: this.afinador.x, y: this.afinador.y };
+    this.afinador.mirarA(x);
+    await this.durante(480, (t) => {
+      this.afinador.setPosition(
+        antes.x + (x - antes.x) * t,
+        antes.y + (y - antes.y) * t - altura * Math.sin(Math.PI * t),
+      );
     });
   }
 

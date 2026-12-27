@@ -1,6 +1,6 @@
+import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { sacudir } from '../graficos/efectos';
-import { DECISIONES } from '../datos/aventura';
 import { montarCamara, NIDO, REGISTRO, type DecoradoCamara } from '../graficos/camara';
 import { elegir } from '../graficos/Eleccion';
 import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
@@ -11,25 +11,26 @@ import { Exploracion } from './Exploracion';
 
 /** Hasta aquí se puede caminar mientras la Guardiana protege el nido. */
 const PASO_CORTADO = 490;
+/** Donde cuelga la campana que hace de nido nuevo. */
+const COLGADO = { x: 560, y: 292 };
 
-/** Cámara del registro: el combate 3, la última decisión y el gesto que lleva a los finales. */
+/** Cámara del registro: el combate 3, la decisión sobre el nido y el tirón que despierta algo muy abajo. */
 export class Camara extends Exploracion {
   private decorado!: DecoradoCamara;
   private guardiana!: Guardiana;
-  /** El nido viaja sobre la caja de herramientas. */
-  private nidoEnCaja = false;
 
   constructor() {
-    super('Camara');
+    super('Camara', ['fondo_camara']);
   }
 
   protected override montar(): void {
-    this.nidoEnCaja = false;
     this.entrada = 250;
-    this.limites = [130, PASO_CORTADO];
     this.decorado = montarCamara(this, this.partida);
     const afinada = hecho(this.partida, 'guardiana');
+    const terminada = hecho(this.partida, 'final');
+    this.limites = [130, terminada ? 1150 : PASO_CORTADO];
     this.guardiana = new Guardiana(this, SITIO_RIVAL, SUELO, afinada ? 'afinada' : 'oculto');
+    if (terminada) this.dejarTerminada();
 
     this.objeto({
       x: 66,
@@ -62,11 +63,36 @@ export class Camara extends Exploracion {
 
   override update(tiempo: number, delta: number): void {
     super.update(tiempo, delta);
-    if (!this.companeros.includes(this.guardiana)) this.guardiana.actualizar(delta);
-    if (this.nidoEnCaja) {
-      const { x, y } = this.afinador.sitioCaja;
-      this.decorado.nido.setPosition(x, y - 6);
+    this.guardiana.actualizar(delta);
+  }
+
+  /** Con el registro abierto, cada cosa está donde se decidió. */
+  private dejarTerminada(): void {
+    const { nido, registro, tela } = this.decorado;
+    tela.setVisible(false);
+    registro.setScale(1.5 / DENSIDAD);
+    if (this.partida.nido === 'viaje') {
+      // Ya va con el afinador, como una compañera más.
+      nido.setVisible(false);
+      this.guardiana.setVisible(false);
     }
+    if (this.partida.nido === 'campana') {
+      this.children.moveBelow(this.ponerCampana(COLGADO.y - 252), nido);
+      nido.setPosition(COLGADO.x, COLGADO.y).setScale(0.7);
+      this.guardiana.setX(820);
+    }
+    if (this.partida.nido === 'tubo') {
+      this.guardiana.setPosition(NIDO.x, NIDO.y).setScale(0.42);
+      this.children.bringToTop(nido);
+    }
+  }
+
+  private ponerCampana(y: number): Phaser.GameObjects.Image {
+    return pieza(this, COLGADO.x, y, 'campana_sol').setScale(1.5 / DENSIDAD);
+  }
+
+  protected override siguiente(): { x: number; y: number } | null {
+    return toca(this.partida, 'guardiana') ? { x: SITIO_RIVAL, y: SUELO - 150 } : null;
   }
 
   protected override async alEntrar(): Promise<void> {
@@ -86,6 +112,11 @@ export class Camara extends Exploracion {
   /** La tela no cede mientras la Guardiana la sujete. */
   private async tocarRegistro(): Promise<void> {
     this.afinador.actuar();
+    if (hecho(this.partida, 'guardiana')) {
+      sonido.concierto();
+      this.onda(REGISTRO.x, REGISTRO.y);
+      return;
+    }
     sonido.efecto('tela');
     this.tweens.add({
       targets: this.decorado.tela,
@@ -104,6 +135,7 @@ export class Camara extends Exploracion {
 
   private async tocarGuardiana(): Promise<void> {
     if (toca(this.partida, 'guardiana')) await this.combatir('guardiana');
+    else sonido.efecto('polluelo');
   }
 
   /** Con el huevo de vuelta se tranquiliza: el combate ya no se dará la vuelta. */
@@ -125,8 +157,7 @@ export class Camara extends Exploracion {
     sonido.efecto('polluelo');
     this.guardiana.mostrar('afinada');
     sonido.efecto('acierto');
-    const luz = resplandor(this, SITIO_RIVAL, SUELO - 130, 220).setAlpha(0.7);
-    this.tweens.add({ targets: luz, alpha: 0, duration: 1400, onComplete: () => luz.destroy() });
+    this.destellar(SITIO_RIVAL, SUELO - 130, 220, 1400);
     await this.esperar(1500);
     this.guardiana.mostrar('oculto');
     await this.esperar(300);
@@ -159,26 +190,26 @@ export class Camara extends Exploracion {
     this.guardiana.setX(820);
     if (nido === 'campana') await this.colgarNido();
     if (nido === 'viaje') await this.llevarNido();
-    if (nido === DECISIONES.nido[2]) await this.dejarNido();
-    else await this.soltarRegistro();
+    if (nido === 'tubo') await this.dejarNido();
+    await this.soltarRegistro();
     this.progresar(completar(this.partida, 'final'));
-    this.cameras.main.fadeOut(900, 20, 16, 13);
-    await this.esperar(950);
-    this.scene.start('Final', { partida: this.partida });
+    // El órgano canta, y algo lo oye desde abajo.
+    await this.contar('ojo', 'Inicio');
   }
 
   private async colgarNido(): Promise<void> {
-    const campana = pieza(this, 560, -240, 'campana_sol').setScale(1.5 / DENSIDAD);
+    const campana = this.ponerCampana(-240);
     this.children.moveBelow(campana, this.decorado.nido);
-    this.tweens.add({ targets: campana, y: 40, duration: 900, ease: 'Bounce.out' });
+    this.tweens.add({ targets: campana, y: COLGADO.y - 252, duration: 900, ease: 'Bounce.out' });
     sonido.efecto('porton');
     await this.esperar(950);
-    await this.moverNido(560, 292, 0.7);
+    await this.moverNido(COLGADO.x, COLGADO.y, 0.7);
   }
 
   private async llevarNido(): Promise<void> {
     await this.moverNido(this.afinador.sitioCaja.x, this.afinador.sitioCaja.y - 6, 0.62);
-    this.nidoEnCaja = true;
+    this.decorado.nido.setVisible(false);
+    this.afinador.llevarNido();
     this.guardiana.mostrar('inflarse');
     await this.esperar(400);
     this.guardiana.mostrar('afinada');
@@ -194,7 +225,7 @@ export class Camara extends Exploracion {
     await this.esperar(300);
   }
 
-  /** El nido se queda donde estaba y el registro, atascado: el barrio vivirá en silencio. */
+  /** El nido se queda donde estaba: ese tubo no volverá a sonar. */
   private async dejarNido(): Promise<void> {
     this.children.moveAbove(this.guardiana, this.decorado.nido);
     this.tweens.add({
@@ -208,9 +239,6 @@ export class Camara extends Exploracion {
     await this.esperar(1400);
     this.children.moveAbove(this.decorado.nido, this.guardiana);
     sonido.efecto('polluelo');
-    await this.esperar(700);
-    this.afinador.actuar();
-    sonido.efecto('tela');
     await this.esperar(900);
   }
 
@@ -236,11 +264,14 @@ export class Camara extends Exploracion {
     await this.esperar(350);
     sacudir(this, 1500, 0.006);
     sonido.efecto('victoria');
-    for (let i = 0; i < 4; i++) {
-      const luz = resplandor(this, 500 + i * 130, 200, 260, i % 2 ? COLOR.crema : COLOR.luz);
-      this.tweens.add({ targets: luz, alpha: 0, duration: 1100, onComplete: () => luz.destroy() });
-      this.onda(500 + i * 130, 240);
+    const tubos = [500, 630, 760, 890];
+    if (this.partida.nido !== 'tubo') tubos.push(NIDO.x);
+    for (const [i, x] of tubos.entries()) {
+      this.destellar(x, 200, 260, 1100, i % 2 ? COLOR.crema : COLOR.luz);
+      this.onda(x, 240);
+      this.bocanada(x, 150, 120, 2.6);
       await this.esperar(320);
     }
+    await this.esperar(600);
   }
 }

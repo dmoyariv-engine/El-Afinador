@@ -57,7 +57,7 @@ export abstract class Duelo extends Phaser.Scene {
     encuadrar(this);
     this.montar();
     this.mano = new Mano(this);
-    ponerPausa(this, () => this.partida);
+    ponerPausa(this);
     // Cuanto más afinado está el barrio, menos rota suena la música de fondo.
     sonido.musica(afinacion(this.partida));
     this.cameras.main.fadeIn(300, 20, 16, 13);

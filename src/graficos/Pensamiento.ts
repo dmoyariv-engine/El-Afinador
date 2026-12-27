@@ -46,7 +46,7 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   corcho: [0.62, ['corcho', 0, 50]],
   rejilla: [0.7, ['rejilla', 0, 0]],
   cesta: [0.62, ['cesta', 0, 34]],
-  farola: [0.7, ['farolillo_calle', 0, -30]],
+  farola: [0.7, ['farolillo_no', 0, -26]],
   torre: [0.34, ['torre_ojos', 0, 0]],
   pesa: [0.72, ['pesa_3', 0, 34]],
   cano: [0.55, ['cano_codo', 0, 0]],

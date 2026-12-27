@@ -34,13 +34,40 @@ export function lampara(
   return luz;
 }
 
+/** Los vecinos salen a pasear y vuelven, uno detrás de otro. */
+export function pasearVecinos(
+  scene: Phaser.Scene,
+  desde: number,
+  hasta: number,
+  suelo: number,
+): void {
+  const mirada = Math.sign(hasta - desde);
+  (['paseante_a', 'paseante_b', 'paseante_c'] as const).forEach((nombre, i) => {
+    const vecino = pieza(scene, desde, suelo, nombre);
+    const ancho = vecino.scaleX * mirada;
+    vecino.scaleX = ancho;
+    scene.tweens.add({ ...VAIVEN, targets: vecino, angle: { from: -5, to: 5 }, duration: 170 });
+    scene.tweens.add({
+      targets: vecino,
+      x: hasta + mirada * i * 60,
+      duration: Math.abs(hasta - desde) * 11,
+      delay: 300 + i * 1500,
+      yoyo: true,
+      hold: 900,
+      repeat: -1,
+      onYoyo: () => vecino.setScale(-ancho, vecino.scaleY),
+      onRepeat: () => vecino.setScale(ancho, vecino.scaleY),
+    });
+  });
+}
+
 /** Polvo que flota en la luz. */
-export function polvo(scene: Phaser.Scene): void {
+export function polvo(scene: Phaser.Scene, desde = 280, hasta = 980): void {
   scene.add.particles(0, 0, 'destello', {
-    x: { min: 280, max: 980 },
+    x: { min: desde, max: hasta },
     y: { min: 60, max: 500 },
     lifespan: 5200,
-    frequency: 190,
+    frequency: 190 * (700 / (hasta - desde)),
     speedX: { min: 4, max: 14 },
     speedY: { min: -12, max: 4 },
     scale: { min: 0.025 / DENSIDAD, max: 0.075 / DENSIDAD },

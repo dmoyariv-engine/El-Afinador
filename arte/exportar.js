@@ -150,6 +150,7 @@ const PIEZAS = {
   signo_estrella: [[-38, -38, 38, 38], signo('estrella')],
   claraboya: [[-64, -6, 64, 100], claraboya],
   claraboya_hueco: [[-140, -90, 140, 180], claraboyaHueco],
+  ventanuco: [[-60, -60, 60, 60], ventanuco],
   manivela: [[-22, -56, 52, 22], manivela],
   aceitera: [[-46, -46, 42, 34], aceitera],
   ascua: [[-40, -42, 40, 40], ascua],

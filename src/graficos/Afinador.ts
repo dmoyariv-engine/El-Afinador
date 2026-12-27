@@ -49,6 +49,11 @@ export class Afinador extends Phaser.GameObjects.Container {
     return this;
   }
 
+  /** El nido de la Guardiana viaja sobre la caja. */
+  llevarNido(): void {
+    this.caja.add(pieza(this.scene, 0, -52, 'nido').setScale(0.5 / DENSIDAD));
+  }
+
   /** Lugar de la caja en la escena, para guardar en ella lo que se recoge. */
   get sitioCaja(): { x: number; y: number } {
     return { x: this.x - 80 * this.scaleX, y: this.y - 60 * this.scaleY };

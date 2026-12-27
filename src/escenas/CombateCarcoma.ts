@@ -16,6 +16,7 @@ import {
   aplicarAccion,
   iniciarCombate,
   pistas,
+  posicion,
   puedeEscuchar,
   type Accion,
   type EstadoCombate,
@@ -29,7 +30,7 @@ const CENTRO = { x: SITIO_RIVAL, y: SUELO - 130 };
 /** Combate 1, de memoria: aprender el patrón de Carcoma y responder. Las reglas están en logica/combate. */
 export class CombateCarcoma extends Duelo {
   private estado!: EstadoCombate;
-  private criatura!: Criatura;
+  private carcoma!: Criatura;
   private cadena!: Marcador;
   private escuchas!: Marcador;
   private pistas!: Pistas;
@@ -44,7 +45,7 @@ export class CombateCarcoma extends Duelo {
   protected override montar(): void {
     this.estado = iniciarCombate(PATRON_CARCOMA);
     montarTaller(this, this.partida);
-    this.criatura = new Criatura(this, CENTRO.x, SUELO);
+    this.carcoma = new Criatura(this, CENTRO.x, SUELO);
     this.afinador = new Afinador(this, 330, SUELO).llevarDiapason();
 
     const { patron, escuchas, temple } = this.estado;
@@ -78,7 +79,7 @@ export class CombateCarcoma extends Duelo {
   }
 
   override update(_tiempo: number, delta: number): void {
-    this.criatura.actualizar(delta);
+    this.carcoma.actualizar(delta);
   }
 
   private esperarJugador(): void {
@@ -86,7 +87,7 @@ export class CombateCarcoma extends Duelo {
     this.escuchas.poner(this.estado.escuchas);
     for (const boton of this.respuestas.values()) boton.activar(true);
     this.escuchar.activar(puedeEscuchar(this.estado));
-    this.pistas.situar(this.estado.posicion);
+    this.pistas.situar(posicion(this.estado));
     this.guiar();
   }
 
@@ -114,7 +115,7 @@ export class CombateCarcoma extends Duelo {
   private async representar(evento: Evento): Promise<void> {
     switch (evento.tipo) {
       case 'gestoRevelado':
-        this.criatura.mostrar(evento.gesto);
+        this.carcoma.mostrar(evento.gesto);
         sonido.gesto(evento.gesto);
         this.pistas.descubrir(pistas(this.estado));
         return this.esperar(650);
@@ -135,7 +136,7 @@ export class CombateCarcoma extends Duelo {
         this.temple.poner(this.estado.temple);
         return this.esperar(450);
       case 'turnoTerminado':
-        this.criatura.mostrar('oculto');
+        this.carcoma.mostrar('oculto');
         return this.esperar(300);
       case 'victoria':
         return this.ganar();
@@ -145,7 +146,7 @@ export class CombateCarcoma extends Duelo {
   }
 
   private async ganar(): Promise<void> {
-    this.criatura.mostrar('afinada');
+    this.carcoma.mostrar('afinada');
     sonido.efecto('victoria');
     for (let i = 0; i < 3; i++) {
       this.onda(CENTRO.x, CENTRO.y);

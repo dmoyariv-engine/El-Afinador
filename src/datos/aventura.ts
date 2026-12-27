@@ -51,7 +51,7 @@ export const DECISIONES = {
   zancuda: ['seQueda', 'acompana'],
   /** A dónde va el vapor de la caldera. */
   vapor: ['casas', 'organo'],
-  /** Dónde queda el nido: en una campana, con el afinador, o en su tubo y el órgano callado. */
+  /** Dónde queda el nido: en una campana, con el afinador, o en su tubo, que se queda mudo. */
   nido: ['campana', 'viaje', 'tubo'],
 } as const;
 export type Decision = keyof typeof DECISIONES;

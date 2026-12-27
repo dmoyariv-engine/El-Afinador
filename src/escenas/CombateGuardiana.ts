@@ -108,13 +108,15 @@ export class CombateGuardiana extends Duelo {
       zonaTactil(this, x, y, 104, 120).on(Phaser.Input.Events.POINTER_UP, () => this.tocarTubo(i));
     });
     this.ayuda = this.ponerAyuda(74, 90, () => this.senalarPlan());
-    this.pasar = new Boton(this, 1212, 420, {
+    this.pasar = new Boton(this, 1212, 400, {
       icono: 'esperar',
       lado: 112,
       escala: 0.7,
       alPulsar: () => void this.jugar({ tipo: 'esperar' }),
     });
-    this.ponerUtiles(this.estado.herramientas, 380, 56, (util) => this.usar(util));
+    // Arriba a la derecha, junto a la pausa: en medio taparían a la Guardiana.
+    const { herramientas } = this.estado;
+    this.ponerUtiles(herramientas, 1222 - herramientas.length * 118, 58, (util) => this.usar(util));
   }
 
   override update(_tiempo: number, delta: number): void {
