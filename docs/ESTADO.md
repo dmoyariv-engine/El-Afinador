@@ -1,8 +1,18 @@
 # Estado
 
-**Fase actual:** versión final de la demo, publicada en https://dmoyariv-engine.github.io/El-Afinador/ al fusionar su pull request en `main`.
+**Fase actual:** bloque 1 del juego completo: menú, cinemática inicial y acto I. La demo está publicada en https://dmoyariv-engine.github.io/El-Afinador/.
 
-**Siguiente paso:** que David la pruebe en el móvil. Los fallos y ajustes van en un pull request nuevo.
+**Siguiente paso:** que David valide el diseño de `docs/JUEGO.md`.
+
+## Encargo del juego completo (David, 27/12/2026)
+La demo le gusta («Está bien como demo»), pero los puzles son algo simples y el combate es idéntico en todos los casos. Pide:
+- Un juego mucho más largo y detallado, con la misma estética.
+- Una pequeña cinemática al comienzo y el menú de inicio completo.
+- Investigar Machinarium y otros juegos del género. Está en `docs/INVESTIGACION.md`.
+- Puzles más complejos, una historia más profunda y personajes con recorrido.
+- Que los monstruos aparezcan antes de su combate: en el fondo, en los puzles o como forma de acceso.
+- Un mapa más extenso y enrevesado, que dé la sensación de una ciudad dentro de un instrumento.
+- Cinemáticas que transformen el escenario al conseguir objetos o llegar a ciertos puntos.
 
 ## Qué hay hecho
 - **Aventura:** ocho pantallas, cinco puzles, tres combates, cuatro decisiones y tres finales. `datos/aventura.ts` define hechos, decisiones, mapa y pistas. `logica/partida.ts` dice qué puede ocurrir, qué pasos están abiertos, qué lleva la caja y qué final toca.
