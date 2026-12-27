@@ -39,18 +39,7 @@ import {
   type AccionSoplo,
   type EstadoSoplo,
 } from '../src/logica/soplo';
-
-/** Todos los estados a los que se llega desde uno, con cualquier jugada. */
-function alcanzables<E>(inicio: E, siguientes: (estado: E) => readonly E[]): readonly E[] {
-  const vistos = new Map([[JSON.stringify(inicio), inicio]]);
-  for (const estado of vistos.values()) {
-    for (const otro of siguientes(estado)) {
-      const clave = JSON.stringify(otro);
-      if (!vistos.has(clave)) vistos.set(clave, otro);
-    }
-  }
-  return [...vistos.values()];
-}
+import { alcanzables } from './util/alcanzables';
 
 describe('repetir un orden: los tubos del portón y las campanas', () => {
   const tocar = <T>(orden: readonly T[], tocados: readonly T[]): string[] => {

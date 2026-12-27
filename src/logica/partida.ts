@@ -1,4 +1,5 @@
 import {
+  BARRIOS,
   DECISIONES,
   HECHOS,
   LUGAR_DE,
@@ -26,7 +27,7 @@ export interface Partida extends Decisiones {
 
 const VERSION = 3;
 /** Lo que no hace falta para terminar. */
-const OPCIONALES: readonly Hecho[] = ['huevo', 'consuelo'];
+const OPCIONALES: readonly Hecho[] = ['huevo', 'consuelo', 'retal', 'remiendo'];
 
 export function nuevaPartida(): Partida {
   return {
@@ -37,6 +38,8 @@ export function nuevaPartida(): Partida {
     zancuda: null,
     vapor: null,
     nido: null,
+    polillas: null,
+    bostezo: null,
   };
 }
 
@@ -78,7 +81,31 @@ const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   consuelo: (p) => hecho(p, 'huevo') && !hecho(p, 'guardiana') && puedeEntrar(p, 'camara'),
   guardiana: (p) => puedeEntrar(p, 'camara'),
   nido: (p) => hecho(p, 'guardiana'),
-  final: (p) => p.nido !== null,
+  registro: (p) => p.nido !== null,
+  cuerda: (p) => hecho(p, 'registro'),
+  carros: (p) => hecho(p, 'cuerda'),
+  // Corcho viajaba escondido en uno de los carros.
+  tapon: (p) => hecho(p, 'carros'),
+  cortina: (p) => hecho(p, 'cuerda'),
+  farol: (p) => hecho(p, 'cortina'),
+  llama: (p) => hecho(p, 'farol'),
+  patron: (p) => hecho(p, 'carros'),
+  parche: (p) => hecho(p, 'cortina') && hecho(p, 'patron'),
+  retal: (p) => hecho(p, 'parche'),
+  remiendo: (p) => hecho(p, 'retal'),
+  fuelles: (p) => hecho(p, 'parche'),
+  // Sin el farol encendido, en la mina no se ve nada.
+  rueda: (p) => hecho(p, 'llama'),
+  eje: (p) => hecho(p, 'rueda') && hecho(p, 'carros'),
+  ritmo: (p) => hecho(p, 'fuelles') && hecho(p, 'eje'),
+  galerias: (p) => hecho(p, 'llama'),
+  polillas: (p) => hecho(p, 'galerias'),
+  fuga: (p) => hecho(p, 'tapon'),
+  nivel: (p) => hecho(p, 'fuga'),
+  // Para despertar a Bostezo hace falta el barrio entero.
+  boca: (p) => hecho(p, 'ritmo') && hecho(p, 'nivel') && p.polillas !== null,
+  bostezo: (p) => hecho(p, 'boca'),
+  aliento: (p) => p.bostezo !== null,
 };
 
 /** Las decisiones sobre una criatura llevan su nombre, igual que el hecho de haberla afinado. */
@@ -87,6 +114,8 @@ const DECISION_TRAS: Partial<Record<Hecho, Decision>> = {
   zancuda: 'zancuda',
   presion: 'vapor',
   guardiana: 'nido',
+  polillas: 'polillas',
+  bostezo: 'bostezo',
 };
 
 /** Aún no ha ocurrido y ya puede ocurrir. */
@@ -135,6 +164,17 @@ const ABIERTO: Record<ClavePaso, (partida: Partida) => boolean> = {
   'puente-camara': (p) => p.zancuda === 'seQueda' && hecho(p, 'puerta'),
   // Zancuda sube al afinador por la claraboya que abren las campanas.
   'desvan-camara': (p) => p.zancuda === 'acompana' && hecho(p, 'campanas'),
+  // Al tirar del registro se abre el suelo de la cámara.
+  'camara-pozo': (p) => hecho(p, 'registro'),
+  'pozo-plaza': (p) => hecho(p, 'cuerda'),
+  'plaza-curtiduria': () => true,
+  'plaza-entonadores': (p) => hecho(p, 'carros'),
+  'plaza-mina': () => true,
+  // Con luz se ve la rampa del carbón que baja de la caldera.
+  'sotano-mina': (p) => hecho(p, 'llama'),
+  'entonadores-columnas': () => true,
+  'columnas-garganta': (p) => hecho(p, 'nivel'),
+  'mina-garganta': (p) => p.bostezo !== null,
 };
 const CONTRARIO: Record<Rumbo, Rumbo> = {
   izquierda: 'derecha',
@@ -148,14 +188,21 @@ export interface Vecindad {
   readonly rumbo: Rumbo;
 }
 
-/** Pantallas a las que se puede pasar directamente desde otra. */
-export function vecinas(partida: Partida, desde: Pantalla): readonly Vecindad[] {
-  return PASOS.flatMap(([a, rumbo, b]): Vecindad[] => {
-    if (!ABIERTO[`${a}-${b}` as ClavePaso](partida)) return [];
+type Paso = (typeof PASOS)[number];
+
+const abiertos = (partida: Partida): readonly Paso[] =>
+  PASOS.filter(([a, , b]) => ABIERTO[`${a}-${b}` as ClavePaso](partida));
+
+const desdeAqui = (pasos: readonly Paso[], desde: Pantalla): readonly Vecindad[] =>
+  pasos.flatMap(([a, rumbo, b]): Vecindad[] => {
     if (a === desde) return [{ pantalla: b, rumbo }];
     if (b === desde) return [{ pantalla: a, rumbo: CONTRARIO[rumbo] }];
     return [];
   });
+
+/** Pantallas a las que se puede pasar directamente desde otra. */
+export function vecinas(partida: Partida, desde: Pantalla): readonly Vecindad[] {
+  return desdeAqui(abiertos(partida), desde);
 }
 
 export function hayPaso(partida: Partida, a: Pantalla, b: Pantalla): boolean {
@@ -168,9 +215,10 @@ function rutas(
   desde: Pantalla,
 ): ReadonlyMap<Pantalla, { readonly pasos: number; readonly rumbo: Rumbo | null }> {
   const vistas = new Map([[desde, { pasos: 0, rumbo: null as Rumbo | null }]]);
+  const mapa = abiertos(partida);
   // Un Map recorre también lo que se le añade durante el bucle.
   for (const [actual, { pasos, rumbo }] of vistas) {
-    for (const vecina of vecinas(partida, actual)) {
+    for (const vecina of desdeAqui(mapa, actual)) {
       if (vistas.has(vecina.pantalla)) continue;
       vistas.set(vecina.pantalla, { pasos: pasos + 1, rumbo: rumbo ?? vecina.rumbo });
     }
@@ -225,23 +273,30 @@ export function pendientes(partida: Partida): readonly (Hecho | Decision)[] {
   ];
 }
 
+/** Dónde ocurre una cosa en esta partida. */
+export function lugarDe(partida: Partida, cual: Hecho | Decision): Pantalla {
+  // Si Carcoma viaja con el afinador, el remiendo se le cose allí mismo.
+  if (cual === 'remiendo' && partida.carcoma === 'acompana') return 'curtiduria';
+  return LUGAR_DE[cual];
+}
+
 /** Dibujos de la pista. Cada vez que se pide es más clara; si hay varios caminos, los va alternando. */
 export function pista(partida: Partida, vecesPedida: number): readonly Dibujo[] {
   const { pantalla } = partida;
   const aqui = [
     ...pendientes(partida),
     ...OPCIONALES.filter((cual) => toca(partida, cual)),
-  ].filter((cual) => LUGAR_DE[cual] === pantalla);
+  ].filter((cual) => lugarDe(partida, cual) === pantalla);
   const suyas = aqui.flatMap((cual) => PISTAS[cual]);
   if (suyas.length) return suyas[Math.min(vecesPedida, suyas.length - 1)]!;
 
   const caminos = rutas(partida, pantalla);
   const lejos = pendientes(partida)
-    .filter((cual) => caminos.has(LUGAR_DE[cual]))
-    .sort((a, b) => caminos.get(LUGAR_DE[a])!.pasos - caminos.get(LUGAR_DE[b])!.pasos);
+    .filter((cual) => caminos.has(lugarDe(partida, cual)))
+    .sort((a, b) => caminos.get(lugarDe(partida, a))!.pasos - caminos.get(lugarDe(partida, b))!.pasos);
   const cual = lejos[vecesPedida % Math.max(lejos.length, 1)];
   if (!cual) return [];
-  return [caminos.get(LUGAR_DE[cual])!.rumbo!, PISTAS[cual][0]!.at(-1)!];
+  return [caminos.get(lugarDe(partida, cual))!.rumbo!, PISTAS[cual][0]!.at(-1)!];
 }
 
 export interface Ayudas {
@@ -257,7 +312,9 @@ export function ayudas(partida: Partida): Ayudas {
     herramientas: [
       ...herramientas(partida),
       // Carcoma sopla una vez más, y con el órgano despierto todo resuena mejor.
-      ...(partida.carcoma === 'acompana' ? (['fuelle'] as const) : []),
+      ...(partida.carcoma === 'acompana' || hecho(partida, 'remiendo')
+        ? (['fuelle'] as const)
+        : []),
       ...(partida.vapor === 'organo' ? (['diapason'] as const) : []),
     ],
     // Los vecinos con vapor en casa mandan al afinador con algo caliente en el cuerpo.
@@ -269,9 +326,17 @@ export function ayudas(partida: Partida): Ayudas {
   };
 }
 
-/** De 0 a 1: cuánto se ha afinado el barrio. La música empieza rota y se va arreglando. */
+/** Barrio en el que está el afinador, contando desde 0. */
+export function barrio(partida: Partida): number {
+  return BARRIOS.findIndex(({ pantallas }) => pantallas.includes(partida.pantalla));
+}
+
+/** De 0 a 1: cuánto se ha afinado este barrio. La música empieza rota y se va arreglando. */
 export function afinacion(partida: Partida): number {
-  return partida.hechos.length / HECHOS.length;
+  const cual = barrio(partida);
+  const desde = cual === 0 ? 0 : HECHOS.indexOf(BARRIOS[cual - 1]!.cierre) + 1;
+  const suyos = HECHOS.slice(desde, HECHOS.indexOf(BARRIOS[cual]!.cierre) + 1);
+  return suyos.filter((cual) => hecho(partida, cual)).length / suyos.length;
 }
 
 export function guardar(partida: Partida): string {
@@ -297,7 +362,8 @@ export function leer(texto: string | null): Partida | null {
 function reconstruir(datos: Record<string, unknown>, hechos: readonly unknown[]): Partida | null {
   let partida = nuevaPartida();
   for (const guardado of hechos) {
-    const cual = HECHOS.find((h) => h === guardado);
+    // Cuando solo había un barrio, el registro de la cámara era el final.
+    const cual = guardado === 'final' ? 'registro' : HECHOS.find((h) => h === guardado);
     if (!cual || !toca(partida, cual)) return null;
     partida = completar(partida, cual);
     const decision = DECISION_TRAS[cual];

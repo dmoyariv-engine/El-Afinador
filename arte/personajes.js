@@ -50,12 +50,13 @@ function regidor(){sombra(0,2,50,8,.5);for(const x of[-14,14]){linea([[x,-34],[x
  for(const s of[-1])pieza(rec(-26,-146,12,11,.6),{base:'#b98a56',tex:['mancha'],borde:2,tinta:1.6})}
 
 // Los Entonadores: tres hermanos que dan aire al órgano, y ninguno al mismo compás.
-function entonadores(){const uno=(x,h,w,col,g)=>{c.save();c.translate(x,0);sombra(0,1,w+4,5,.5);for(const s of[-1,1]){linea([[s*w*.35,-20],[s*w*.4,-3]],5,1,'#2b2018');pieza(eli(s*w*.4+3,-3,9,5,.4),{base:'#3b271a',tex:[],borde:1,tinta:1.6})}
+const entonador=(x,h,w,col,g)=>{c.save();c.translate(x,0);sombra(0,1,w+4,5,.5);for(const s of[-1,1]){linea([[s*w*.35,-20],[s*w*.4,-3]],5,1,'#2b2018');pieza(eli(s*w*.4+3,-3,9,5,.4),{base:'#3b271a',tex:[],borde:1,tinta:1.6})}
   pieza(tiembla(sm([[-w*.6,-h+30],[w*.6,-h+30],[w,-h*.42],[w*.75,-14],[-w*.75,-14],[-w,-h*.42]],true,4),1),{base:col,tex:[['cuero',.8],'mancha','grano'],vol:.8,trama:.45,borde:5,tinta:2.2});linea([[-w*.4,-h+34],[-w*.2,-20]],2.4,.9,'#5a3b24');linea([[w*.4,-h+34],[w*.2,-20]],2.4,.9,'#5a3b24');
   linea([[-w*.7,-h+42],[-w-10,-h*.55],[-w-2,-h*.32]],7,1,'#d8a878');linea([[w*.7,-h+42],[w+12,-h*.7],[w+16,-h-4]],7,1,'#d8a878');
   pieza(eli(0,-h+14,w*.62,18,.8),{base:'#d8a878',tex:['grano'],vol:.5,trama:.2,borde:3,tinta:2});for(const s of[-1,1]){punto(s*6+2,-h+12,2);pieza(eli(s*w*.62,-h+14,4,6,.3),{base:'#cf9a6a',tex:[],borde:1,tinta:1.5})}pieza(eli(3,-h+18,6,5,.3),{base:'#cf7f56',tex:[],vol:.5,borde:1,tinta:1.5});linea([[-7,-h+27],[3,-h+25+g*3],[12,-h+27]],2.2);
   pieza(tiembla(sm([[-w*.62,-h+6],[-w*.4,-h-12],[w*.4,-h-13],[w*.64,-h+6],[0,-h+1]],true,3),.6),{base:'#6a4a34',tex:['cuero'],borde:2,tinta:1.9});c.restore()};
- linea([[-104,-108],[108,-96]],7,1,'#6a4826',false);uno(-72,84,20,'#8a6a34',1);uno(0,118,24,'#6b5b4a',-1);uno(70,70,26,'#7a4a34',0)}
+const HERMANO={mediano:[84,20,'#8a6a34',1],mayor:[118,24,'#6b5b4a',-1],pequeno:[70,26,'#7a4a34',0]};
+function entonadores(){linea([[-104,-108],[108,-96]],7,1,'#6a4826',false);entonador(-72,84,20,'#8a6a34',1);entonador(0,118,24,'#6b5b4a',-1);entonador(70,70,26,'#7a4a34',0)}
 
 // La Carota: la cabeza barbuda que cuelga bajo el órgano y abre la boca al pisar un pedal. Origen en la barbilla. ab: boca.
 function carota(ab=1){const m=ab*30;pieza(tiembla(sm([[-70,-150],[-78,-84],[-66,-34],[0,-22],[66,-34],[78,-84],[70,-150],[0,-176]],true,5),1.4),{base:'#a87448',tex:[['veta',1],['mancha',.8],'grano'],vol:.8,trama:.4,borde:8,tinta:2.8});
