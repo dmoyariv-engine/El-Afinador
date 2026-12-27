@@ -134,6 +134,12 @@ const EFECTOS = {
     { onda: 'sawtooth', desde: 174, hasta: 82, retraso: 1.4, duracion: 1.8, volumen: 0.07 },
     { onda: 'sawtooth', desde: 181, hasta: 84, retraso: 1.4, duracion: 1.8, volumen: 0.07 },
   ],
+  // El mismo aullido, cuando cabía en brazos.
+  aullidito: [
+    { onda: 'triangle', desde: 392, hasta: 698, duracion: 0.5, volumen: 0.09 },
+    { onda: 'triangle', desde: 399, hasta: 712, duracion: 0.5, volumen: 0.09 },
+    { onda: 'triangle', desde: 698, hasta: 349, retraso: 0.5, duracion: 0.6, volumen: 0.09 },
+  ],
   latido: [0, 0.26].map((retraso) => ({ desde: 58, hasta: 42, retraso, duracion: 0.2, volumen: 0.3 })),
   apagon: [{ onda: 'triangle', desde: 520, hasta: 90, duracion: 0.35, volumen: 0.12 }],
   corcho: [{ onda: 'triangle', desde: 240, hasta: 760, duracion: 0.09, volumen: 0.22 }],

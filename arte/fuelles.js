@@ -102,17 +102,18 @@ function solapa(){pieza(tiembla(sm([[-72,0],[0,-14],[72,0],[76,130],[70,236],[24
 // Palanca grande, con puño de cuero. Origen en el eje.
 function palancon(){linea([[0,6],[0,-150]],15,1,'#1a0f07',false);linea([[0,6],[0,-150]],9.5,1,'#a08850',false);pieza(rec(-15,-196,30,54,1.4),{base:'#8c2a1a',...CUERO,cil:.7,borde:4,tinta:2.4});pieza(eli(0,-200,20,18,.8),{base:'#a5823f',tex:[['oxido',.8]],vol:.9,borde:4,tinta:2.4})}
 // Bostezo, incorporado al fondo de la plaza y con casas sobre los hombros. Origen en la base.
-function bostezoAlzado(){sombra(0,4,420,26,.6);
+// Con las casas a la espalda si se queda de pulmón, o solo con sus tubos si se marcha.
+const bostezoAlzado=(casas=true)=>()=>{sombra(0,4,420,26,.6);
  for(const s of[-1,1]){pieza(tiembla(sm([[s*250,0],[s*330,-20],[s*420,-120],[s*410,-190],[s*340,-210],[s*270,-140]],true,6),1.6),{base:'#7a4630',...CUERO,vol:.8,trama:.4,borde:9,tinta:2.8})}
  pieza(tiembla(sm([[-380,0],[-400,-130],[-350,-280],[-230,-390],[-70,-436],[90,-434],[240,-386],[350,-276],[400,-130],[380,0]],true,8),2.2),{base:'#8a5236',...CUERO,vol:.8,trama:.4,borde:14,tinta:3.2,dentro(){for(let i=0;i<6;i++)linea([[-420+i*22,-14-i*8],[-160,-30-i*24],[160,-30-i*24],[420-i*22,-14-i*8]],3,.5)}});
  costura([[-330,-150],[-270,-240],[-190,-310]],'#d8bf8a',9);costura([[180,-40],[250,-52],[330,-44]],'#d8bf8a',9);pieza(rec(-250,-92,120,58,2),{base:'#a0683f',...CUERO,vol:.3,borde:5,tinta:2.3});
  // casas y tubos a cuestas
- for(const[x,y,w,h,n]of[[-236,-498,92,120,4],[232,-486,100,112,4]])casaFuelle(x,y,w,h,n,'#7a4630');for(const[x,y]of[[-248,-450],[222,-440]])ventana(x,y,22,30,true);
+ if(casas){for(const[x,y,w,h,n]of[[-236,-498,92,120,4],[232,-486,100,112,4]])casaFuelle(x,y,w,h,n,'#7a4630');for(const[x,y]of[[-248,-450],[222,-440]])ventana(x,y,22,30,true)}
  for(const[x,y,w]of[[-110,-520,30],[-54,-556,36],[8,-572,40],[70,-552,36],[126,-516,30]])tubo(x,w,y,-408,{base:'#8f7236',tex:[['oxido',.7],['verdin',.6],'grano'],cil:.95,trama:.25,m:.7,boca:y+76,t:2});
  // cara: ojos abiertos, nariz y una sonrisa larga
  for(const s of[-1,1]){pieza(eli(s*128,-250,52,46,1.2),{base:'#d8b080',...CUERO,vol:.5,borde:5,tinta:2.7});pieza(eli(s*128,-246,36,31,.8),{base:'#f4e6bc',tex:[],vol:.3,borde:4,tinta:2.3});punto(s*124,-242,13);punto(s*120-4,-248,4,'#fff6dc');linea([[s*78,-300],[s*128,-316],[s*184,-292]],8,1,'#3a2014')}
  pieza(tiembla(sm([[-74,-160],[-62,-208],[0,-232],[62,-208],[74,-160],[0,-142]],true,5),1.2),{base:'#96603c',...CUERO,vol:.95,trama:.35,borde:7,tinta:2.7});for(const x of[-24,24])pieza(eli(x,-170,13,9,.6),{base:'#1a0d06',tex:[],borde:0,tinta:2.1});
- linea([[-170,-128],[-90,-96],[0,-86],[90,-96],[170,-128]],7,1,'#3a1a10');for(const x of[-60,40])pieza(tiembla(lin([[x,-93],[x+22,-90],[x+12,-70]]),.7),{base:'#e8d8ac',tex:[],borde:1,tinta:1.9})}
+ linea([[-170,-128],[-90,-96],[0,-86],[90,-96],[170,-128]],7,1,'#3a1a10');for(const x of[-60,40])pieza(tiembla(lin([[x,-93],[x+22,-90],[x+12,-70]]),.7),{base:'#e8d8ac',tex:[],borde:1,tinta:1.9})};
 // El hueco que deja en la plaza, con un puente de cuerda. Origen en el centro del suelo.
 function huecoPlaza(){pieza(tiembla(sm([[-470,-34],[-300,-58],[0,-66],[300,-58],[470,-34],[510,40],[480,96],[250,120],[0,126],[-250,120],[-480,96],[-510,40]],true,8),2),{base:'#0e0806',tex:[],borde:0,tinta:3.4,dentro(){const g=c.createLinearGradient(0,-60,0,120);g.addColorStop(0,'rgba(120,80,44,.6)');g.addColorStop(.35,'rgba(40,24,14,.4)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(-520,-70,1040,200);for(let i=0;i<9;i++)linea([[-420+i*104,-50],[-400+i*100,20+i%3*20]],4,.6,'#5e452a')}});
  for(let i=0;i<33;i++){const x=-512+i*32,y=66+Math.sin(i/32*3.14)*20;pieza(rec(x-13,y,27,42,1.6),{base:['#8a6134','#7d5730','#93683a'][i%3],...MADERA,vol:.2,borde:4,tinta:2.1})}for(const d of[0,40])linea([[-520,66+d],[-260,82+d],[0,88+d],[260,82+d],[520,66+d]],4,1,'#c9ac6a')}

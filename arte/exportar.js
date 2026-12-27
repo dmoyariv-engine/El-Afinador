@@ -207,6 +207,12 @@ const PIEZAS = {
   afinador_mira: [[-90, -240, 60, 8], sentado(true)],
   maestra: [[-64, -250, 74, 12], () => maestra(1)],
   maestra_corta: [[-64, -250, 74, 12], () => maestra(0.45)],
+  maestra_jiron: [[-64, -250, 74, 12], () => maestra(0.1)],
+  lechera: [[-40, -108, 40, 12], lechera],
+  cachorro_si: [[-90, -156, 110, 14], cachorro(true)],
+  cachorro_no: [[-90, -156, 110, 14], cachorro(false)],
+  cuenco_si: [[-48, -38, 48, 12], cuenco(true)],
+  cuenco_no: [[-48, -38, 48, 12], cuenco(false)],
   nino: [[-60, -92, 44, 10], () => nino(false)],
   nino_bufanda: [[-60, -92, 44, 10], () => nino(true)],
 
@@ -229,7 +235,9 @@ const PIEZAS = {
   nariz: [[-130, -106, 130, 20], nariz],
   solapa: [[-90, -24, 90, 252], solapa],
   palancon: [[-28, -226, 28, 14], palancon],
-  bostezo_alzado: [[-440, -640, 440, 34], bostezoAlzado],
+  bostezo_alzado: [[-440, -640, 440, 34], bostezoAlzado()],
+  bostezo_suelto: [[-440, -640, 440, 34], bostezoAlzado(false)],
+  bostezo_anda: [[-180, -160, 204, 22], bostezo],
   hueco_plaza: [[-528, -80, 528, 142], huecoPlaza],
   regidor: [[-80, -212, 86, 14], regidor],
 
@@ -440,7 +448,7 @@ const PIEZAS = {
 
 /** Se guardan sueltas y cada escena carga las suyas. Las demás piezas van juntas en hojas. */
 const esLamina = (nombre) =>
-  nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo|fuelles_luces|panza|bostezo_alzado|hueco_plaza|andamio)$/.test(nombre);
+  nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo|fuelles_luces|panza|bostezo_alzado|bostezo_suelto|hueco_plaza|andamio)$/.test(nombre);
 
 function medidas() {
   return Object.entries(PIEZAS).map(([nombre, [[x0, y0, x1, y1]]]) => ({
