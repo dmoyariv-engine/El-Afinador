@@ -194,4 +194,3 @@ const gorras=()=>{linea([[-64,0],[64,0]],5,1,'#3a2a1c');for(const[x,e,q]of[[-42,
 /** Taza de lata. */
 const taza=(col='#4f7a9a')=>{linea([[8,-14],[16,-11],[8,-4]],2.4);pieza(rec(-8,-17,16,17,.7),{base:col,...HIE,cil:.7,borde:2,tinta:1.6})};
 /** Color de una casa entera: tiñe lo que ya está pintado dentro de un contorno. */
-const tenir=(p,col,al=.5)=>{c.save();c.beginPath();const k=P(p);c.clip(k);c.globalCompositeOperation='color';c.globalAlpha=al;c.fillStyle=col;c.fill(k);c.globalCompositeOperation='soft-light';c.fill(k);c.restore()};

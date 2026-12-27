@@ -74,7 +74,7 @@ const PIEZAS = {
   farolillo_c: [[-60, -24, 60, 96], lampion('#d0a03c', '#ffe08a')],
   molinillo: [[-32, -32, 32, 32], molinillo],
   veleta_pie: [[-28, -80, 28, 6], veletaPie],
-  veleta: [[-68, -42, 68, 18], veletaGiro],
+  veleta_giro: [[-68, -42, 68, 18], veletaGiro],
   ascensor: [[-30, -330, 30, 8], ascensor],
   globo: [[-62, -160, 62, 28], globo],
   bruma: [[-310, -80, 310, 80], bruma],

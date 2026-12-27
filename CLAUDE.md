@@ -80,6 +80,8 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 
 Cada combate es una función: con un estado y una acción devuelve el estado nuevo y la lista de eventos, que la escena representa en orden. Los puzles (`soplo`, `aire`, `canerias`, `balanza`, `pozo`, `carros`, `cuero`, `ritmo`, `columnas`, `mina`, `contagio`) siguen el mismo modelo. `logica/busqueda.ts` encuentra la solución más corta: sirve para las pistas y para probar que siempre se puede ganar.
 
+`graficos/Ambiente.ts` da vida a cada pantalla con los datos de `ambientes.ts`: lo que se mueve solo, el primer término y las curiosidades ante las que reacciona el afinador. Es adorno: no da pistas, no guarda nada y sus zonas táctiles van por debajo de las de los puzles. Los gestos están en `ademanes.ts` y `Exploracion` decide cuándo.
+
 La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las zonas visitadas y las decisiones. Los requisitos de cada hecho y de cada paso del mapa están en `logica/partida.ts`, y los tests recorren todos los estados para que ninguno deje sin salida. Un requisito no puede dejar de cumplirse por una decisión posterior. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION`.
 
 ## Arte
@@ -87,11 +89,14 @@ La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las 
 - Las imágenes salen de `arte/*.js`: cada pieza se declara en `arte/exportar.js` con su caja y su origen, que es su punto de giro. No editar a mano `src/graficos/imagenes/`, `piezas.json` ni `hojas.json`.
 - Los fondos y las capas grandes (`esLamina` en `arte/exportar.js`) van sueltos y cada escena declara los suyos. Las demás piezas van juntas en `hoja_N.webp`. Colocarlas siempre con `pieza`, `cambiarPieza` y `particulas`.
 - Tras cambiar un dibujo: `node arte/generar.cjs` (necesita Playwright) y subir también las imágenes.
+- Los fondos terminan con `acabar(zona)`: da a la pantalla su color (`ZONA`, en `arte/detalles.js`), le pinta encima los detalles de `arte/escenas.js` y la cierra con penumbra. `arte/detalles.js` es el catálogo de plantas y objetos; `arte/ambiente.js`, lo que se mueve y el primer término.
+- Todos los archivos de `arte/` comparten un único ámbito: un nombre repetido pisa al anterior sin avisar, y también una pieza repetida en `PIEZAS`.
 - Las escenas trabajan en 1280x720; el lienzo y las imágenes tienen 1,5 píxeles por unidad (`DENSIDAD`). Toda escena llama a `encuadrar`.
 
 ## Móvil
 - Primero táctil y horizontal. En vertical, icono de girar y juego en pausa.
 - Zonas táctiles de al menos 48x48 px CSS tras escalar: usar `Boton`, `zonaTactil` u `objeto`. Nada depende de pasar el cursor.
+- La mano no señala nada al entrar: se usa `sugerir`, que espera a que haya un rato de exploración libre. Los combates sí guían su primera ronda.
 - Tocar al afinador pide una pista. Si un objeto puede quedar debajo de él o de su caja, darle `setDepth(0.5)` o dejar al afinador apartado.
 - El lienzo vive dentro de las zonas seguras. El audio se activa con el primer toque.
 - Objetivo: 60 fps en un móvil de gama media.

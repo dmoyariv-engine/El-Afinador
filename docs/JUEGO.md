@@ -157,6 +157,33 @@ Sin texto, de 10 a 70 segundos, y se pueden saltar. Son de dos tipos:
 - **Pausa** desde cualquier pantalla.
 - **Ajustes:** volumen de música y de efectos, vibración y menos movimiento.
 
+## Una ciudad que ya estaba ahí
+Criterios de David tras jugar los dos primeros barrios. Cada pantalla nueva lleva:
+- **Huellas de quien vivió allí:** carteles, ropa tendida, juguetes, dibujos de tiza, retratos, remiendos. Cuentan algo aunque no sirvan para nada.
+- **Vida propia:** plantas que lo invaden todo, bichos y mecanismos que siguen en marcha.
+- **Profundidad:** fondo, escenario y un primer término desenfocado.
+- **Un color secundario suyo** sobre el marrón de siempre.
+
+| Zona | Color |
+| --- | --- |
+| La boca | Verde musgo |
+| Calle de los Corchos | Verde azulado, con puertas de colores |
+| Taller | Rojo teja |
+| Galería | Turquesa |
+| Sótano | Azul acero |
+| Tejados | Ciruela, con la ciudad en rosa |
+| Desván | Malva |
+| Pasarela | Agua pálida y banderas rojas |
+| Puente | Oro viejo |
+| Cámara del registro | Esmeralda |
+| Pozo | Verde agua |
+| Plaza de los Fuelles | Coral |
+| Curtiduría | Azafrán y ciruela |
+| Entonadores | Añil |
+| Mina | Violeta, con setas cian |
+| Columnas de agua | Verde mar |
+| Garganta | Granate, con parches de colores |
+
 ## Lo que no cambia
 - La estética aprobada, dibujada por código.
 - Sin texto narrativo ni diálogos.

@@ -69,6 +69,7 @@ const DETALLES={
  },
  // Tejados: atardecer violeta. Aquí subía la gente a mirar la ciudad.
  tejados(){
+  for(const[x,y]of[[604,418],[1716,404],[186,396]])ventana(x,y-12,26,38,true);musgo(540,287,120,'#7a7a52');musgo(1082,142,70,'#7a7a52');musgo(1690,267,140,'#7a7a52');musgo(78,247,90,'#7a7a52');
   banderines([200,250],[500,300],40,['#b0506a','#d8a040','#7a5a9a','#4d7a8a']);banderines([800,300],[1070,230],46,['#b0506a','#d8a040','#7a5a9a','#4d7a8a']);
   tendedero([1530,300],[1650,300],16,[['camisa','#c0607a'],['calcetin','#d8a040']],.8);tendedero([266,360],[500,384],26,[['sabana','#b8a8c0'],['vestido','#c0607a'],['pantalon','#5a6a9a']],.86);
   en(700,250,1,cometa,.3);en(620,296,.8,()=>maceta(conFlores('#d8608a',4),'#5a4a7a'));en(100,236,.8,()=>maceta(conHelecho('#7a7a5a',6,38),'#7a4a5a'));
@@ -128,6 +129,7 @@ const DETALLES={
  },
  // Plaza de los Fuelles: casas de colores, toldos turquesa y un tendedero en cada ventana.
  plaza(){
+  for(const[x,y,w,h,q,g]of[[860,664,92,46,'#4f8a8c',.04],[1240,676,110,44,'#7a4a7a',-.03],[1660,650,84,48,'#c99a3c',.05],[1010,560,66,34,'#8a9a5a',-.04]])en(x,y,1,()=>parcheColor(w,h,q),g);
   en(866,372,.94,()=>toldillo(76,'#2f8a8c','#e6d2a4'));en(1494,396,.94,()=>toldillo(74,'#2f8a8c','#e6d2a4'));for(const[x,y,w]of[[826,350,54],[1436,310,92],[1650,374,50]])en(x,y,.94,()=>jardinera(w,['#e08a8a','#f0c878','#d8607a']));
   en(762,300,.9,()=>muestra('pez',-1));en(1540,350,.9,()=>muestra('llave'));
   banderines([436,120],[760,150],52,['#2f8a8c','#e6d2a4','#c97a4a','#d8607a']);tendedero([936,296],[1060,290],18,[['camisa','#2f8a8c'],['calcetin','#d8a848']],.76);tendedero([1250,300],[1344,306],16,[]);tendedero([1738,330],[1884,316],20,[['pantalon','#4f7ab0'],['camisa','#e0b060']],.8);

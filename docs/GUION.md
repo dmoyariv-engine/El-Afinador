@@ -6,7 +6,8 @@ Lo que hay construido en el primer barrio, pantalla a pantalla, con sus solucion
 - **Tocar el suelo:** el afinador camina hasta allí. En las pantallas anchas, la cámara lo sigue.
 - **Tocar un objeto:** se acerca y lo usa.
 - **Tocar la caja de herramientas:** salen las herramientas y los objetos. Se toca uno y después dónde usarlo.
-- **Tocar al afinador:** piensa una viñeta con una pista, cada vez más clara. Si se insiste, una mano señala qué tocar.
+- **Tocar al afinador:** piensa una viñeta con una pista, cada vez más clara. Si se insiste, una mano señala qué tocar. Al llegar a un sitio nuevo no señala nada: primero deja explorar.
+- **Tocar un pájaro, un reloj o la ropa tendida:** se mueve y suena. No sirve para nada más, y no hace falta.
 - **Mapa y pausa:** arriba a la derecha. El mapa lleva a cualquier zona ya visitada.
 - Fallar un puzle no castiga: algo gracioso ocurre y se vuelve a intentar.
 

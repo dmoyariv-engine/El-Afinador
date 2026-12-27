@@ -89,7 +89,7 @@ const DELANTE = 0.7;
 const ADELANTO = { ancha: 0.3, quieta: 0.04 };
 /** Lo de primer término se vuelve casi transparente cuando el afinador pasa por detrás. */
 const TRASLUZ = 0.14;
-const HUECO = { izquierda: 130, derecha: 70, suelo: 616 };
+const HUECO = { izquierda: 130, derecha: 70, gorro: 420, suelo: 616 };
 const TACTO = 74;
 
 /** La vida de una pantalla: lo que se mueve solo, lo que hay en primer término y lo que da curiosidad. */
@@ -149,9 +149,12 @@ export class Ambiente {
       zona.setPosition(centerX, centerY);
     }
     for (const { imagen } of this.delante) {
-      const { left, right, top } = imagen.getBounds();
+      const { left, right, top, bottom } = imagen.getBounds();
       const tapa =
-        top < HUECO.suelo && xAfinador + HUECO.derecha > left && xAfinador - HUECO.izquierda < right;
+        top < HUECO.suelo &&
+        bottom > HUECO.gorro &&
+        xAfinador + HUECO.derecha > left &&
+        xAfinador - HUECO.izquierda < right;
       imagen.alpha += ((tapa ? TRASLUZ : 1) - imagen.alpha) * 0.12;
     }
     if (ajustes().menosMovimiento) return;
