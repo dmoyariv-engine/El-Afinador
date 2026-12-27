@@ -23,7 +23,7 @@ async function calle(cine: Cine): Promise<void> {
   let noche!: Phaser.GameObjects.Rectangle;
   let corcho!: Phaser.GameObjects.Image;
   await cine.plano(() => {
-    cine.poner(320, 0, 'fondo_calle_lejos');
+    cine.poner(0, -90, 'fondo_calle_lejos', 1.34);
     cine.poner(0, 0, 'fondo_calle');
     noche = cine.meter(cine.add.rectangle(ANCHO_CALLE / 2, 360, ANCHO_CALLE, 720, 0x0d0a16, 0.55));
     TRAMOS.slice(1).forEach((hasta, i) => {
@@ -79,8 +79,8 @@ async function calle(cine: Cine): Promise<void> {
 async function tejado(cine: Cine): Promise<void> {
   let maestra!: Phaser.GameObjects.Image;
   await cine.plano(() => {
-    cine.poner(300, -60, 'fondo_ciudad', 1.2);
-    cine.poner(300, -60, 'ciudad_luces_a', 1.2);
+    cine.poner(150, -60, 'fondo_ciudad', 1.2);
+    cine.poner(150, -60, 'ciudad_luces_a', 1.2);
     maestra = cine.poner(640, 288, 'maestra_corta', 0.66);
     maestra.scaleX *= -1;
     cine.poner(0, 0, 'fondo_tejados');

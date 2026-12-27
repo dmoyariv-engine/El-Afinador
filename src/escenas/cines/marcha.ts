@@ -19,7 +19,7 @@ async function calle(cine: Cine): Promise<void> {
   const patas: Phaser.GameObjects.Container[] = [];
   const vecinos: Phaser.GameObjects.Image[] = [];
   await cine.plano(() => {
-    cine.poner(320, 0, 'fondo_calle_lejos');
+    cine.poner(0, -90, 'fondo_calle_lejos', 1.34);
     cine.poner(0, 0, 'fondo_calle');
     cine.poner(0, 0, 'calle_luces');
     for (const x of FAROLAS) {
@@ -86,8 +86,8 @@ async function tejados(cine: Cine): Promise<void> {
   let chimenea!: Phaser.GameObjects.Image;
   const patas: Phaser.GameObjects.Image[] = [];
   await cine.plano(() => {
-    cine.poner(500, -90, 'fondo_ciudad', 1.4);
-    cine.poner(500, -90, 'ciudad_luces_a', 1.4);
+    cine.poner(320, -120, 'fondo_ciudad', 1.52);
+    cine.poner(320, -120, 'ciudad_luces_a', 1.52);
     gigante = cine.meter(cine.add.container(960, 560));
     for (const x of [-96, -34, 34, 96]) {
       const pata = cine.poner(x, 130, 'farola_poste', 0.92).setAngle(x / 24);

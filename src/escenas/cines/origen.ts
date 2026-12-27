@@ -37,7 +37,7 @@ async function ciudad(cine: Cine): Promise<void> {
   await cine.plano(() => {
     cine.poner(0, 0, 'fondo_ciudad');
     for (const parte of ['a', 'b', 'c'] as const) cine.poner(0, 0, `ciudad_luces_${parte}`);
-    cine.encuadre({ x: 700, y: 420, zoom: 1.35 }, { x: 1220, y: 320, zoom: 1.12 }, 8200);
+    cine.encuadre({ x: 480, y: 440, zoom: 1.6 }, { x: 780, y: 320, zoom: 1.35 }, 8200);
   });
   await cine.esperar(7600);
 }
@@ -169,8 +169,8 @@ async function apagon(cine: Cine): Promise<void> {
     for (const parte of ['a', 'b', 'c'] as const) {
       luces.push(cine.poner(0, 0, `ciudad_luces_${parte}`));
     }
-    punto = cine.poner(960, 250, 'maestra_corta', 0.34);
-    cine.encuadre({ x: 960, y: 320, zoom: 1.15 }, { x: 960, y: 400, zoom: 1.32 }, 7000);
+    punto = cine.poner(850, 250, 'maestra_corta', 0.34);
+    cine.encuadre({ x: 770, y: 300, zoom: 1.3 }, { x: 800, y: 420, zoom: 1.5 }, 7000);
   });
   cine.tweens.add({ targets: punto, y: 760, duration: 6400, ease: 'Sine.in' });
   for (const luz of luces) {
