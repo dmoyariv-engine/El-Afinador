@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
 import { hecho, type Partida } from '../logica/partida';
 import { lampara, polvo } from './escenario';
-import { DENSIDAD, pieza, resplandor } from './piezas';
+import { DENSIDAD, particulas, pieza, resplandor } from './piezas';
 
 export interface DecoradoCamara {
   readonly registro: Phaser.GameObjects.Image;
@@ -47,7 +47,7 @@ export function montarCamara(scene: Phaser.Scene, partida: Partida): DecoradoCam
   if (partida.vapor === 'organo') {
     // Los tubos ya respiran.
     resplandor(scene, NIDO.x, 330, 150).setAlpha(0.35);
-    scene.add.particles(0, 0, 'vapor', {
+    particulas(scene, 0, 0, 'vapor', {
       x: { min: 420, max: 900 },
       y: 300,
       lifespan: 2600,

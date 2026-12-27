@@ -14,7 +14,6 @@ import {
 } from '../datos/aventura';
 import type { Herramienta } from '../datos/herramientas';
 import { OBJETOS, SE_GASTA_EN, type Objeto } from '../datos/objetos';
-import type { Preparacion } from './combate';
 
 type Decisiones = { readonly [D in Decision]: Opcion<D> | null };
 
@@ -25,7 +24,7 @@ export interface Partida extends Decisiones {
   readonly visitadas: readonly Pantalla[];
 }
 
-const VERSION = 2;
+const VERSION = 3;
 /** Lo que no hace falta para terminar. */
 const OPCIONALES: readonly Hecho[] = ['huevo', 'consuelo'];
 
@@ -48,25 +47,32 @@ export function hecho(partida: Partida, cual: Hecho): boolean {
 /** Qué hace falta para que cada cosa pueda ocurrir. */
 const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   tela: () => true,
-  tubos: (p) => hecho(p, 'tela'),
-  cajon: (p) => hecho(p, 'tubos'),
+  fieltro: (p) => hecho(p, 'tela'),
+  tubos: (p) => hecho(p, 'fieltro'),
+  corchos: (p) => hecho(p, 'tubos'),
+  cesta: (p) => hecho(p, 'corchos'),
+  cajon: (p) => hecho(p, 'cesta'),
   carcoma: (p) => hecho(p, 'cajon'),
   aceitera: (p) => p.carcoma !== null,
   // Solo hay fuego que llevarse si Carcoma se ha quedado soplando la fragua.
   ascua: (p) => p.carcoma === 'seQueda',
+  // Con el diapasón se despierta a la farola que no lo era.
+  farola: (p) => p.carcoma !== null,
   galeria: (p) => p.carcoma !== null,
   valvulas: (p) => hecho(p, 'galeria'),
   jaula: (p) => hecho(p, 'valvulas'),
   // Carcoma enciende la caldera soplando; sin ella hay que traer un ascua.
   caldera: (p) => p.carcoma === 'acompana' || hecho(p, 'ascua'),
-  palanca: (p) => hecho(p, 'aceitera'),
-  presion: (p) => hecho(p, 'caldera') && hecho(p, 'palanca'),
+  junta: (p) => hecho(p, 'aceitera'),
+  presion: (p) => hecho(p, 'caldera') && hecho(p, 'junta'),
   vapor: (p) => hecho(p, 'presion'),
+  // Sin vapor las campanas están mudas, aunque se llegue antes al desván por los tejados.
   campanas: (p) => p.vapor !== null,
   manivela: (p) => hecho(p, 'campanas'),
-  huevo: (p) => p.vapor !== null && hecho(p, 'jaula'),
+  huevo: (p) => puedeEntrar(p, 'desvan') && hecho(p, 'jaula'),
   balanza: (p) => hecho(p, 'jaula'),
-  zancuda: (p) => hecho(p, 'balanza'),
+  // Hasta que despierta en los tejados, en el puente no hay nadie.
+  zancuda: (p) => hecho(p, 'balanza') && hecho(p, 'farola'),
   // Si Zancuda se marcha no hay puente, y la reja queda al otro lado.
   puerta: (p) => p.zancuda === 'seQueda' && hecho(p, 'manivela'),
   consuelo: (p) => hecho(p, 'huevo') && !hecho(p, 'guardiana') && puedeEntrar(p, 'camara'),
@@ -113,7 +119,12 @@ type Clave<P> = P extends readonly [infer A extends string, unknown, infer B ext
 type ClavePaso = Clave<(typeof PASOS)[number]>;
 
 const ABIERTO: Record<ClavePaso, (partida: Partida) => boolean> = {
-  'llegada-taller': (p) => hecho(p, 'tubos'),
+  'llegada-calle': (p) => hecho(p, 'tubos'),
+  'calle-taller': (p) => hecho(p, 'cesta'),
+  // Con la calle despierta, el farolero descuelga su escala.
+  'calle-tejados': (p) => p.carcoma !== null,
+  // Al levantarse, Zancuda tumba una chimenea que llega hasta el desván.
+  'tejados-desvan': (p) => hecho(p, 'farola'),
   'taller-galeria': (p) => p.carcoma !== null,
   'galeria-sotano': (p) => p.carcoma !== null,
   // El vapor de las casas lo agradecen los vecinos con una escala; el del órgano mueve el montacargas.
@@ -233,13 +244,26 @@ export function pista(partida: Partida, vecesPedida: number): readonly Dibujo[] 
   return [caminos.get(LUGAR_DE[cual])!.rumbo!, PISTAS[cual][0]!.at(-1)!];
 }
 
-/** Lo que las decisiones anteriores cambian en los combates. */
-export function ayudas(partida: Partida): Preparacion {
+export interface Ayudas {
+  readonly herramientas: readonly Herramienta[];
+  readonly templeExtra: number;
+  readonly golpeParado: boolean;
+  readonly calma: boolean;
+}
+
+/** Lo que las decisiones anteriores cambian en los combates 2 y 3. */
+export function ayudas(partida: Partida): Ayudas {
   return {
-    primerGestoVisto: partida.carcoma === 'acompana',
+    herramientas: [
+      ...herramientas(partida),
+      // Carcoma sopla una vez más, y con el órgano despierto todo resuena mejor.
+      ...(partida.carcoma === 'acompana' ? (['fuelle'] as const) : []),
+      ...(partida.vapor === 'organo' ? (['diapason'] as const) : []),
+    ],
+    // Los vecinos con vapor en casa mandan al afinador con algo caliente en el cuerpo.
+    templeExtra: partida.vapor === 'casas' ? 1 : 0,
+    // Zancuda se cruza una vez delante del golpe.
     golpeParado: partida.zancuda === 'acompana',
-    cadenaInicial: partida.vapor === 'organo' ? 1 : 0,
-    escuchasExtra: partida.vapor === 'casas' ? 2 : 0,
     // Con su huevo de vuelta, la Guardiana no pierde los nervios a mitad del combate.
     calma: hecho(partida, 'consuelo'),
   };
@@ -248,16 +272,6 @@ export function ayudas(partida: Partida): Preparacion {
 /** De 0 a 1: cuánto se ha afinado el barrio. La música empieza rota y se va arreglando. */
 export function afinacion(partida: Partida): number {
   return partida.hechos.length / HECHOS.length;
-}
-
-export const FINALES = ['concierto', 'banda', 'silencio'] as const;
-export type Final = (typeof FINALES)[number];
-
-/** Cuántas criaturas se van con el afinador decide quién toca; el nido, si suena el órgano. */
-export function desenlace({ carcoma, zancuda, nido }: Partida): Final {
-  if (nido === 'tubo') return 'silencio';
-  const viajeros = [carcoma === 'acompana', zancuda === 'acompana', nido === 'viaje'];
-  return viajeros.filter(Boolean).length >= 2 ? 'banda' : 'concierto';
 }
 
 export function guardar(partida: Partida): string {
@@ -273,10 +287,9 @@ export function leer(texto: string | null): Partida | null {
   } catch {
     return null;
   }
-  const hechos = datos?.['version'] === 1 ? hechosAntiguos(datos['etapa']) : datos?.['hechos'];
-  if (!datos || !Array.isArray(hechos) || (datos['version'] !== 1 && datos['version'] !== VERSION)) {
-    return null;
-  }
+  const hechos = datos?.['hechos'];
+  // Las partidas de la demo no sirven: el barrio ha cambiado por completo.
+  if (!datos || datos['version'] !== VERSION || !Array.isArray(hechos)) return null;
   return reconstruir(datos, hechos);
 }
 
@@ -292,34 +305,10 @@ function reconstruir(datos: Record<string, unknown>, hechos: readonly unknown[])
     const opcion = DECISIONES[decision].find((o) => o === datos[decision]);
     if (opcion) partida = decidir(partida, decision, opcion);
   }
-  const visitadas = Array.isArray(datos['visitadas'])
-    ? datos['visitadas']
-    : PANTALLAS.filter((p) => p !== 'sotano');
+  const visitadas: readonly unknown[] = Array.isArray(datos['visitadas']) ? datos['visitadas'] : [];
   for (const pantalla of PANTALLAS) {
     if (visitadas.includes(pantalla)) partida = irA(partida, pantalla);
   }
   const pantalla = PANTALLAS.find((p) => p === datos['pantalla']);
   return pantalla && puedeEntrar(partida, pantalla) ? irA(partida, pantalla) : null;
-}
-
-/** Las partidas de las fases 2 y 3 eran lineales: guardaban solo la etapa pendiente. */
-const ETAPAS_ANTIGUAS: readonly (Hecho | 'decision')[] = [
-  'tela',
-  'tubos',
-  'cajon',
-  'carcoma',
-  'decision',
-  'galeria',
-  'valvulas',
-  'jaula',
-  'balanza',
-  'zancuda',
-  'decision',
-];
-
-function hechosAntiguos(etapa: unknown): readonly Hecho[] | null {
-  const nombre = etapa === 'decisionZancuda' ? 10 : etapa === 'camara' ? 11 : null;
-  const hasta = nombre ?? ETAPAS_ANTIGUAS.findIndex((e) => e === etapa);
-  if (hasta < 0) return null;
-  return ETAPAS_ANTIGUAS.slice(0, hasta).filter((e) => e !== 'decision');
 }

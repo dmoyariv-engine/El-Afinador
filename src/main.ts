@@ -1,27 +1,42 @@
 import * as Phaser from 'phaser';
 import { sonido } from './audio/sonido';
+import { Calle } from './escenas/Calle';
 import { Camara } from './escenas/Camara';
 import { Carga } from './escenas/Carga';
-import { Combate } from './escenas/Combate';
+import { Cine } from './escenas/Cine';
+import { CombateCarcoma } from './escenas/CombateCarcoma';
+import { CombateGuardiana } from './escenas/CombateGuardiana';
+import { CombateZancuda } from './escenas/CombateZancuda';
 import { Desvan } from './escenas/Desvan';
-import { Final } from './escenas/Final';
 import { Galeria } from './escenas/Galeria';
+import { Inicio } from './escenas/Inicio';
 import { Llegada } from './escenas/Llegada';
 import { Pasarela } from './escenas/Pasarela';
+import { aplicarVolumen, Pausa } from './escenas/Pausa';
 import { Puente } from './escenas/Puente';
 import { Sotano } from './escenas/Sotano';
 import { Taller } from './escenas/Taller';
-import { Inicio } from './escenas/Inicio';
+import { Tejados } from './escenas/Tejados';
 import { ALTO, ANCHO, DENSIDAD } from './graficos/piezas';
-import { hayQueCallar } from './movil/guardado';
-import { bloquearGestosDelNavegador, pausarEnVertical, seguirTamano } from './movil/pantalla';
+import {
+  acompasar,
+  bloquearGestosDelNavegador,
+  llenarPantalla,
+  pausarEnVertical,
+  puedeLlenarPantalla,
+  seguirTamano,
+} from './movil/pantalla';
 import './estilos.css';
 
 const contenedor = document.querySelector<HTMLElement>('#juego');
 if (!contenedor) throw new Error('Falta #juego en index.html');
 
 bloquearGestosDelNavegador();
-sonido.silenciar(hayQueCallar());
+// En vertical, tocar el icono de girar pone el juego en horizontal si el móvil lo permite.
+document.querySelector('#girar')?.addEventListener('click', () => {
+  if (puedeLlenarPantalla()) llenarPantalla();
+});
+aplicarVolumen();
 sonido.activarConToque();
 
 const juego = new Phaser.Game({
@@ -36,18 +51,26 @@ const juego = new Phaser.Game({
   scene: [
     Carga,
     Inicio,
+    Cine,
     Llegada,
+    Calle,
     Taller,
     Galeria,
     Sotano,
+    Tejados,
     Desvan,
     Pasarela,
     Puente,
     Camara,
-    Combate,
-    Final,
+    CombateCarcoma,
+    CombateZancuda,
+    CombateGuardiana,
+    Pausa,
   ],
 });
 
+acompasar(juego);
 seguirTamano(juego, contenedor);
 juego.events.once(Phaser.Core.Events.READY, () => pausarEnVertical(juego));
+// Solo en desarrollo: las pruebas en navegador necesitan llegar a la escena.
+if (import.meta.env.DEV) Object.assign(window, { juego });

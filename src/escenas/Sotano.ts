@@ -1,61 +1,87 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import { elegir } from '../graficos/Eleccion';
+import { sacudir } from '../graficos/efectos';
+import { confirmar } from '../graficos/Eleccion';
 import { lampara, polvo } from '../graficos/escenario';
-import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { DENSIDAD, particulas, pieza, resplandor } from '../graficos/piezas';
 import {
-  AGUJAS_INICIALES,
-  enVerde,
-  moverPalanca,
-  PALANCA_OXIDADA,
-  type Aguja,
-  type Agujas,
-} from '../logica/caldera';
-import { completar, decidir, hayPaso, hecho, toca, tocaDecidir } from '../logica/partida';
+  girarTramo,
+  planCanerias,
+  RED_INICIAL,
+  recorrido,
+  type Red,
+  type Salida,
+} from '../logica/canerias';
+import { completar, decidir, hayPaso, hecho, toca } from '../logica/partida';
 import { Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
 
 const HOGAR = { x: 420, y: 488 };
-const PALANCA = { x: 660, paso: 130, y: 414 };
 const MONTACARGAS = { x: 1174, y: 494 };
-/** Ángulo de cada posición de la aguja; sin fuego cae del todo. */
-const ANGULO: Record<Aguja, number> = { 0: -58, 1: 0, 2: 58 };
-const APAGADA = -112;
+/** En primer término: así el afinador no la tapa al pasar. */
+const LLAVE = { x: 1000, y: 694 };
+/** Centro del primer hueco del tablero y lado de cada uno. */
+const TABLERO = { x: 625, y: 150, lado: 100 };
+/** Desde más cerca que esto llega a girar un tramo sin moverse. */
+const ALCANCE = 170;
+const EN_SOMBRA = 0x9c8f7e;
+/** Hacia dónde se escapa el vapor: arriba, derecha, abajo, izquierda. */
+const LADOS = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+] as const;
+const VINETAS: Record<Salida, { readonly x: number; readonly y: number }> = {
+  casas: { x: 994, y: 44 },
+  organo: { x: 1174, y: 262 },
+};
 
-/** Sótano. Puzle: encender la caldera, engrasar una palanca y dejar tres agujas en verde. */
+/**
+ * Sótano. Puzle: encender la caldera y girar las cañerías hasta llevar el vapor a las casas o al órgano.
+ * A donde se conecte al abrir la llave se queda para siempre.
+ */
 export class Sotano extends Exploracion {
-  private agujas: Agujas = AGUJAS_INICIALES;
-  private imagenes!: readonly Imagen[];
-  private palancas!: readonly Imagen[];
+  private red: Red = RED_INICIAL;
+  private tramos: readonly Imagen[] = [];
+  private brillos: readonly Imagen[] = [];
+  private vinetas!: Record<Salida, Imagen>;
+  private costra!: Imagen;
+  private llave!: Imagen;
   private fuego!: Phaser.GameObjects.Container;
+  private escape!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor() {
-    super('Sotano');
+    super('Sotano', ['fondo_sotano']);
   }
 
   protected override montar(): void {
     // Se baja por la escala de la galería o se vuelve del desván en el montacargas.
     this.entrada = 200;
-    this.agujas = hecho(this.partida, 'presion') ? [1, 1, 1] : AGUJAS_INICIALES;
+    const { vapor } = this.partida;
+    const plan = (vapor && planCanerias(RED_INICIAL, vapor)) || [];
+    this.red = plan.reduce(girarTramo, RED_INICIAL);
     pieza(this, 0, 0, 'fondo_sotano');
-    for (const x of [590, 1040]) lampara(this, x, -30, this.partida.carcoma === 'seQueda');
+    for (const x of [500, 820]) lampara(this, x, -60, this.partida.carcoma === 'seQueda');
     this.montarFuego();
-
-    const encendida = hecho(this.partida, 'caldera');
-    this.imagenes = this.agujas.map((aguja, i) => {
-      const x = PALANCA.x + i * PALANCA.paso;
-      pieza(this, x, 232, 'manometro');
-      return pieza(this, x, 232, 'aguja').setAngle(encendida ? ANGULO[aguja] : APAGADA);
-    });
-    this.palancas = this.agujas.map((_, i) => {
-      const oxidada = i === PALANCA_OXIDADA && !hecho(this.partida, 'palanca');
-      const x = PALANCA.x + i * PALANCA.paso;
-      return pieza(this, x, PALANCA.y, oxidada ? 'palanca_oxidada' : 'palanca').setAngle(-24);
-    });
+    this.montarTablero();
+    this.llave = pieza(this, LLAVE.x, LLAVE.y, 'palanca')
+      .setScale(1.25 / DENSIDAD)
+      .setAngle(vapor ? 24 : -24)
+      .setDepth(1);
     pieza(this, MONTACARGAS.x, MONTACARGAS.y, 'montacargas');
-    if (this.partida.vapor === 'organo') this.despertarMontacargas();
+    if (vapor === 'organo') this.despertarMontacargas();
+    this.vinetas = { casas: this.montarVineta('casas'), organo: this.montarVineta('organo') };
+    this.escape = particulas(this, 0, 0, 'vapor', {
+      lifespan: 700,
+      frequency: 60,
+      scale: { start: 0.4 / DENSIDAD, end: 1.5 / DENSIDAD },
+      alpha: { start: 0.8, end: 0 },
+      emitting: false,
+    });
     polvo(this);
+    this.pintar();
 
     this.objeto({
       x: 98,
@@ -74,29 +100,76 @@ export class Sotano extends Exploracion {
       alUsar: () => this.tocarCaldera(),
       con: { ascua: () => this.llevarAscua() },
     });
-    this.palancas.forEach((palanca, i) => {
+    this.objeto({
+      x: MONTACARGAS.x,
+      y: 350,
+      ancho: 170,
+      alto: 310,
+      desde: 1150,
+      alUsar: () => this.usarMontacargas(),
+    });
+    this.red.tramos.forEach((_, i) => {
+      const { x, y } = this.hueco(i);
       this.objeto({
-        x: palanca.x,
-        y: 350,
-        ancho: 124,
-        alto: 300,
-        desde: palanca.x - 60,
-        alUsar: () => this.tirar(i),
-        con: i === PALANCA_OXIDADA ? { aceitera: () => this.engrasar() } : {},
+        x,
+        y,
+        ancho: TABLERO.lado,
+        alto: TABLERO.lado,
+        desde: () => (Math.abs(this.afinador.x - x) < ALCANCE ? null : x),
+        alUsar: () => this.girar(i),
+        con: i === this.red.oxidado ? { aceitera: () => this.engrasar() } : {},
       });
     });
     this.objeto({
-      x: MONTACARGAS.x,
-      y: 340,
-      ancho: 170,
-      alto: 330,
-      desde: 1130,
-      alUsar: () => this.usarMontacargas(),
+      x: LLAVE.x,
+      y: LLAVE.y - 40,
+      ancho: 110,
+      alto: 140,
+      desde: LLAVE.x - 80,
+      alUsar: () => this.abrirLlave(),
     });
   }
 
-  protected override async alEntrar(): Promise<void> {
-    if (tocaDecidir(this.partida, 'vapor')) await this.repartirVapor();
+  protected override alEntrar(): void {}
+
+  protected override siguiente(): { x: number; y: number } | null {
+    if (toca(this.partida, 'caldera')) return { x: HOGAR.x, y: 420 };
+    if (toca(this.partida, 'junta')) return this.hueco(this.red.oxidado);
+    if (!toca(this.partida, 'presion')) return null;
+    if (recorrido(this.red).salida) return { x: LLAVE.x, y: LLAVE.y - 60 };
+    // Sin decidir por nadie: la salida que quede más cerca.
+    const planes = (['casas', 'organo'] as const)
+      .map((salida) => planCanerias(this.red, salida))
+      .filter((plan) => plan !== null)
+      .sort((a, b) => a.length - b.length);
+    const tramo = planes[0]?.[0];
+    return tramo === undefined ? null : this.hueco(tramo);
+  }
+
+  private hueco(i: number): { x: number; y: number } {
+    const { columnas } = RED_INICIAL;
+    return {
+      x: TABLERO.x + (i % columnas) * TABLERO.lado,
+      y: TABLERO.y + Math.floor(i / columnas) * TABLERO.lado,
+    };
+  }
+
+  private montarTablero(): void {
+    this.tramos = this.red.tramos.map(({ tramo, giro }, i) => {
+      const { x, y } = this.hueco(i);
+      return pieza(this, x, y, tramo === 'recta' ? 'cano_recta' : 'cano_codo').setAngle(giro * 90);
+    });
+    this.brillos = this.red.tramos.map((_, i) => {
+      const { x, y } = this.hueco(i);
+      return resplandor(this, x, y, 74, 0xff9a3c).setAlpha(0);
+    });
+    const { x, y } = this.hueco(this.red.oxidado);
+    this.costra = pieza(this, x, y, 'cano_costra').setVisible(!hecho(this.partida, 'junta'));
+  }
+
+  private montarVineta(salida: Salida): Imagen {
+    const { x, y } = VINETAS[salida];
+    return pieza(this, x, y, `vineta_vapor_${salida}`).setVisible(this.partida.vapor === null);
   }
 
   private montarFuego(): void {
@@ -112,6 +185,44 @@ export class Sotano extends Exploracion {
       repeat: -1,
       ease: 'Sine.inOut',
     });
+  }
+
+  /** Enciende los tramos por los que pasa el vapor y lo deja salir por donde se escape. */
+  private pintar(): void {
+    const encendida = hecho(this.partida, 'caldera');
+    const { tramos, salida, fuga } = recorrido(this.red);
+    this.tramos.forEach((tramo, i) => {
+      const pasa = encendida && tramos.includes(i);
+      tramo.setTint(pasa ? 0xffffff : EN_SOMBRA);
+      this.brillos[i]!.setAlpha(pasa ? 0.42 : 0);
+    });
+    for (const [nombre, vineta] of Object.entries(this.vinetas) as [Salida, Imagen][]) {
+      const llega = encendida && nombre === salida;
+      vineta.setAlpha(llega ? 1 : 0.4);
+      this.tweens.killTweensOf(vineta);
+      vineta.setScale(0.25 / DENSIDAD);
+      if (!llega) continue;
+      this.tweens.add({
+        targets: vineta,
+        scale: 0.31 / DENSIDAD,
+        duration: 480,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.inOut',
+      });
+    }
+    if (!fuga || !encendida) {
+      this.escape.stop();
+      return;
+    }
+    const [dx, dy] = LADOS[fuga.lado]!;
+    this.escape
+      .setPosition(
+        TABLERO.x + (fuga.columna + dx / 2) * TABLERO.lado,
+        TABLERO.y + (fuga.fila + dy / 2) * TABLERO.lado,
+      )
+      .setParticleSpeed(dx * 130, dy * 130)
+      .start();
   }
 
   private async tocarCaldera(): Promise<void> {
@@ -154,116 +265,126 @@ export class Sotano extends Exploracion {
     this.progresar(completar(this.partida, 'caldera'));
     sonido.efecto('fragua');
     this.tweens.add({ targets: this.fuego, alpha: 1, duration: 700 });
-    await this.esperar(500);
+    await this.esperar(700);
     sonido.efecto('vapor');
-    this.colocarAgujas();
+    sacudir(this, 300, 0.003);
+    this.pintar();
     await this.esperar(700);
   }
 
-  private colocarAgujas(): void {
-    this.agujas.forEach((aguja, i) => {
-      this.tweens.add({
-        targets: this.imagenes[i]!,
-        angle: ANGULO[aguja],
-        duration: 520,
-        ease: 'Back.out',
-      });
-    });
-  }
-
-  private async tirar(i: number): Promise<void> {
-    const palanca = this.palancas[i]!;
+  private async girar(i: number): Promise<void> {
     this.afinador.actuar();
-    if (i === PALANCA_OXIDADA && !hecho(this.partida, 'palanca')) {
+    if (this.partida.vapor) {
+      sonido.efecto('golpeSeco');
+      return;
+    }
+    const tramo = this.tramos[i]!;
+    if (i === this.red.oxidado && !hecho(this.partida, 'junta')) {
       sonido.efecto('fallo');
+      const { angle } = tramo;
       this.tweens.add({
-        targets: palanca,
-        angle: { from: -26, to: -22 },
+        targets: tramo,
+        angle: { from: angle - 3, to: angle + 3 },
         duration: 50,
         yoyo: true,
         repeat: 3,
+        onComplete: () => tramo.setAngle(angle),
       });
-      this.pensar(['aceitera'], 2400);
-      await this.esperar(420);
+      this.pensar(['aceitera'], 2200);
+      await this.esperar(440);
       return;
     }
-    this.tweens.add({ targets: palanca, angle: 24, duration: 200, yoyo: true, hold: 160 });
-    sonido.efecto('valvula');
-    await this.esperar(220);
-    if (!hecho(this.partida, 'caldera')) {
-      this.pensar(['fuego'], 2000);
-      return;
-    }
-    if (hecho(this.partida, 'presion')) return;
-    const antes = this.agujas;
-    this.agujas = moverPalanca(antes, i);
-    this.colocarAgujas();
-    // La que se pasa de presión suelta un silbido y vuelve abajo.
-    this.agujas.forEach((aguja, n) => {
-      if (aguja < antes[n]!) this.silbar(PALANCA.x + n * PALANCA.paso);
-      else if (aguja !== antes[n]) sonido.efecto(aguja === 1 ? 'corto' : 'largo');
-    });
-    await this.esperar(540);
-    // Sin la tercera palanca no se puede: llegar aquí ya supone haberla engrasado.
-    if (enVerde(this.agujas) && toca(this.partida, 'presion')) await this.dejarEnVerde();
-  }
-
-  private silbar(x: number): void {
-    sonido.efecto('vapor');
-    for (let i = 0; i < 3; i++) {
-      const nube = pieza(this, x + (i - 1) * 18, 186, 'vapor');
-      this.tweens.add({
-        targets: nube,
-        y: 90,
-        scale: 1.9 / DENSIDAD,
-        alpha: 0,
-        delay: i * 80,
-        duration: 800,
-        onComplete: () => nube.destroy(),
-      });
-    }
+    const antes = recorrido(this.red);
+    this.red = girarTramo(this.red, i);
+    sonido.efecto('golpeSeco');
+    this.tweens.add({ targets: tramo, angle: '+=90', duration: 170, ease: 'Quad.out' });
+    await this.esperar(190);
+    tramo.setAngle(this.red.tramos[i]!.giro * 90);
+    this.pintar();
+    if (!hecho(this.partida, 'caldera')) return;
+    const ahora = recorrido(this.red);
+    if (ahora.salida && ahora.salida !== antes.salida) sonido.efecto('acierto');
+    else if (ahora.tramos.length > antes.tramos.length) sonido.efecto('vapor');
   }
 
   private async engrasar(): Promise<void> {
-    if (!toca(this.partida, 'palanca')) return this.tirar(PALANCA_OXIDADA);
-    const palanca = this.palancas[PALANCA_OXIDADA]!;
+    if (!toca(this.partida, 'junta')) return this.girar(this.red.oxidado);
+    const { x, y } = this.hueco(this.red.oxidado);
     this.empunar(null);
-    const aceitera = pieza(this, palanca.x - 70, 330, 'aceitera').setScale(1.4 / DENSIDAD);
+    const aceitera = pieza(this, x - 60, y - 40, 'aceitera').setScale(1.4 / DENSIDAD);
     this.tweens.add({ targets: aceitera, angle: 38, duration: 350, yoyo: true, hold: 500 });
     await this.esperar(420);
     sonido.efecto('aceite');
     await this.esperar(400);
-    this.progresar(completar(this.partida, 'palanca'));
-    cambiarPieza(palanca, 'palanca');
-    const luz = resplandor(this, palanca.x, 360, 110);
-    this.tweens.add({ targets: luz, alpha: 0, duration: 700, onComplete: () => luz.destroy() });
+    this.progresar(completar(this.partida, 'junta'));
+    this.tweens.add({
+      targets: this.costra,
+      y: 560,
+      angle: 160,
+      alpha: 0,
+      duration: 600,
+      ease: 'Quad.in',
+      onComplete: () => this.costra.setVisible(false),
+    });
+    this.destellar(x, y, 110);
     sonido.efecto('acierto');
     await this.esperar(450);
     aceitera.destroy();
   }
 
-  private async dejarEnVerde(): Promise<void> {
-    this.progresar(completar(this.partida, 'presion'));
-    sonido.efecto('victoria');
-    for (let i = 0; i < 3; i++) {
-      const luz = resplandor(this, PALANCA.x + i * PALANCA.paso, 232, 100, 0x9fe08a);
-      this.tweens.add({ targets: luz, alpha: 0, duration: 1300, onComplete: () => luz.destroy() });
+  /** La llave suelta el vapor por donde estén puestas las cañerías. */
+  private async abrirLlave(): Promise<void> {
+    this.afinador.actuar();
+    const { salida, fuga } = recorrido(this.red);
+    const { vapor } = this.partida;
+    if (vapor) {
+      sonido.efecto('golpeSeco');
+      return;
     }
-    this.cameras.main.shake(700, 0.003);
-    await this.esperar(1300);
-    await this.repartirVapor();
+    const mover = (angle: number): void => {
+      this.tweens.add({ targets: this.llave, angle, duration: 220, ease: 'Back.out' });
+      sonido.efecto('valvula');
+    };
+    if (!hecho(this.partida, 'caldera')) {
+      mover(24);
+      await this.esperar(400);
+      mover(-24);
+      this.pensar(['fuego'], 2000);
+      return;
+    }
+    if (!salida || !toca(this.partida, 'presion')) {
+      mover(24);
+      await this.esperar(260);
+      sonido.efecto('vapor');
+      if (fuga) this.bocanada(this.escape.x, this.escape.y, 120, 3);
+      this.afinador.perderGorro();
+      await this.esperar(700);
+      mover(-24);
+      await this.esperar(400);
+      return;
+    }
+    if (!(await confirmar(this, `vineta_vapor_${salida}`))) return;
+    mover(24);
+    await this.soltarVapor(salida);
   }
 
   /** El vapor calienta las casas o mueve el órgano: no llega para las dos cosas. */
-  private async repartirVapor(): Promise<void> {
-    await this.esperar(300);
-    const elegido = await elegir(this, 'vapor');
-    this.progresar(decidir(this.partida, 'vapor', elegido));
-    await this.esperar(800);
-    sonido.efecto('fragua');
-    this.cameras.main.shake(900, 0.004);
-    await this.esperar(500);
-    if (elegido === 'organo') {
+  private async soltarVapor(salida: Salida): Promise<void> {
+    this.progresar(decidir(completar(this.partida, 'presion'), 'vapor', salida));
+    for (const i of recorrido(this.red).tramos) {
+      const { x, y } = this.hueco(i);
+      this.destellar(x, y, 120, 900);
+      sonido.efecto('boton');
+      await this.esperar(90);
+    }
+    sonido.efecto('victoria');
+    sacudir(this, 900, 0.004);
+    for (const vineta of Object.values(this.vinetas)) {
+      this.tweens.killTweensOf(vineta);
+      vineta.setVisible(false);
+    }
+    await this.esperar(700);
+    if (salida === 'organo') {
       sonido.efecto('porton');
       this.despertarMontacargas();
     } else {
@@ -294,7 +415,7 @@ export class Sotano extends Exploracion {
     // Le falta fuerza: el vapor no llega hasta aquí.
     sonido.efecto('golpeSeco');
     this.afinador.actuar();
-    this.pensar(['manometro'], 2000);
+    this.pensar(['cano'], 2000);
     await this.esperar(300);
   }
 }

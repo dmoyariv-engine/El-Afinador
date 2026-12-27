@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { ORDEN_TUBOS, type Tubo } from '../datos/aventura';
+import { sacudir } from '../graficos/efectos';
 import { lampara, polvo } from '../graficos/escenario';
 import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import { completar, hecho, toca } from '../logica/partida';
@@ -18,8 +19,15 @@ const TUBOS: Record<Tubo, { readonly x: number; readonly alto: number }> = {
   largo: { x: 798, alto: 250 },
   mediano: { x: 892, alto: 178 },
 };
+/** El fieltro asoma por la boca del tubo largo. */
+const FIELTRO = { x: TUBOS.largo.x - 4, y: BASE - 74 };
+const TIRONES = 3;
+const ROJO = 0xd8452e;
 
-/** Pantalla 1. Puzle: repetir en los tubos el orden que señala el pájaro. */
+/**
+ * La boca del órgano. Puzle: repetir en los tubos el orden que señala el pájaro. El largo está mudo: hay
+ * que sacarle a tirones el fieltro rojo que alguien le ha metido dentro.
+ */
 export class Llegada extends Exploracion {
   private tubos!: Record<Tubo, Imagen>;
   private tela!: Imagen;
@@ -28,20 +36,26 @@ export class Llegada extends Exploracion {
   private hoja!: Imagen;
   private vecina!: Imagen;
   private postigos!: readonly [Imagen, Imagen];
+  private fieltro!: Imagen;
+  private tirones = 0;
   private aciertos = 0;
 
   constructor() {
-    super('Llegada');
+    super('Llegada', ['fondo_llegada']);
   }
 
   protected override montar(): void {
     this.aciertos = 0;
+    this.tirones = 0;
     pieza(this, 0, 0, 'fondo_llegada');
     this.montarVentana();
     this.montarPorton();
 
     const tubo = (nombre: Tubo): Imagen => pieza(this, TUBOS[nombre].x, BASE, `tubo_${nombre}`);
     this.tubos = { corto: tubo('corto'), mediano: tubo('mediano'), largo: tubo('largo') };
+    this.fieltro = pieza(this, FIELTRO.x, FIELTRO.y, 'jiron')
+      .setAngle(80)
+      .setVisible(!hecho(this.partida, 'fieltro'));
     this.cabeza = pieza(this, 26, -76, 'pajaro_cabeza');
     this.pajaro = this.add.container(PAJARO.x, PAJARO.y, [
       pieza(this, 0, 0, 'pajaro'),
@@ -81,14 +95,14 @@ export class Llegada extends Exploracion {
       desde: 420,
       alUsar: () => (hecho(this.partida, 'tela') ? this.cantar() : this.destapar()),
     });
-    for (const nombre of ORDEN_TUBOS) {
+    for (const nombre of ['corto', 'mediano', 'largo'] as const) {
       const { x, alto } = TUBOS[nombre];
       this.objeto({
         x,
         y: BASE - alto / 2,
         ancho: 88,
         alto: alto + 20,
-        desde: 640,
+        desde: x - 90,
         alUsar: () => this.tocar(nombre),
       });
     }
@@ -154,20 +168,12 @@ export class Llegada extends Exploracion {
     await this.esperar(900);
     await this.moverPostigos(-0.5, 1, 110);
     sonido.efecto('golpeSeco');
-    this.cameras.main.shake(90, 0.002);
+    sacudir(this, 90, 0.002);
     this.vecina.setVisible(false);
   }
 
-  private moverPostigos(from: number, to: number, duration: number): Promise<void> {
-    return new Promise((seguir) => {
-      this.tweens.addCounter({
-        from,
-        to,
-        duration,
-        onUpdate: (tween) => this.girarPostigos(tween.getValue() ?? to),
-        onComplete: () => seguir(),
-      });
-    });
+  private moverPostigos(desde: number, hasta: number, ms: number): Promise<void> {
+    return this.durante(ms, (t) => this.girarPostigos(desde + (hasta - desde) * t));
   }
 
   private async destapar(): Promise<void> {
@@ -203,6 +209,12 @@ export class Llegada extends Exploracion {
 
   private sonar(nombre: Tubo): void {
     const { x, alto } = TUBOS[nombre];
+    if (this.mudo(nombre)) {
+      // Con el fieltro dentro solo se oye un golpe sordo.
+      sonido.efecto('golpeSeco');
+      this.tweens.add({ targets: this.fieltro, angle: 92, duration: 70, yoyo: true, repeat: 2 });
+      return;
+    }
     sonido.efecto(nombre);
     this.tweens.add({
       targets: this.tubos[nombre],
@@ -212,26 +224,19 @@ export class Llegada extends Exploracion {
       repeat: 3,
       onComplete: () => this.tubos[nombre].setAngle(0),
     });
-    const luz = resplandor(this, x, BASE - alto * 0.5, alto * 0.8);
-    const soplo = pieza(this, x, BASE - alto - 10, 'vapor');
-    this.tweens.add({
-      targets: luz,
-      alpha: 0,
-      duration: 620,
-      ease: 'Quad.in',
-      onComplete: () => luz.destroy(),
-    });
-    this.tweens.add({
-      targets: soplo,
-      y: BASE - alto - 80,
-      scale: 1.5 / DENSIDAD,
-      alpha: 0,
-      duration: 700,
-      onComplete: () => soplo.destroy(),
-    });
+    this.destellar(x, BASE - alto * 0.5, alto * 0.8, 620);
+    this.bocanada(x, BASE - alto - 10, 70, 1.4);
+  }
+
+  private mudo(nombre: Tubo): boolean {
+    return nombre === 'largo' && !hecho(this.partida, 'fieltro');
   }
 
   private async tocar(nombre: Tubo): Promise<void> {
+    if (nombre === 'largo' && toca(this.partida, 'fieltro')) {
+      await this.tirarDelFieltro();
+      return;
+    }
     this.afinador.actuar();
     this.sonar(nombre);
     await this.esperar(320);
@@ -240,6 +245,64 @@ export class Llegada extends Exploracion {
     this.aciertos = aciertos;
     if (resultado === 'fallo') await this.negar();
     if (resultado === 'resuelto') await this.abrirPorton();
+  }
+
+  /** Cada tirón saca un poco más; con el último cae de espaldas, y ve que es la tela de su bufanda. */
+  private async tirarDelFieltro(): Promise<void> {
+    this.tirones++;
+    this.afinador.actuar();
+    sonido.efecto('tela');
+    if (this.tirones < TIRONES) {
+      this.tweens.add({
+        targets: this.fieltro,
+        x: FIELTRO.x - 16 * this.tirones,
+        y: FIELTRO.y + 9 * this.tirones,
+        scaleX: (1 + 0.45 * this.tirones) / DENSIDAD,
+        duration: 260,
+        ease: 'Back.out',
+      });
+      await this.esperar(420);
+      return;
+    }
+    const { x, y } = this.afinador;
+    this.tweens.add({
+      targets: this.fieltro,
+      x: x + 62,
+      y: y - 86,
+      angle: 10,
+      scaleX: 1 / DENSIDAD,
+      duration: 300,
+      ease: 'Quad.out',
+    });
+    this.afinador.recibirGolpe();
+    this.children.bringToTop(this.fieltro);
+    await this.esperar(420);
+    sonido.efecto('largo');
+    this.bocanada(TUBOS.largo.x, BASE - TUBOS.largo.alto - 10, 130, 2.2);
+    await this.esperar(900);
+    for (const lugar of [this.fieltro, { x: x - 12, y: y - 96 }]) {
+      this.destellar(lugar.x, lugar.y, 70, 900, ROJO);
+      sonido.efecto('escuchar');
+      await this.esperar(600);
+    }
+    this.progresar(completar(this.partida, 'fieltro'));
+    this.tweens.add({
+      targets: this.fieltro,
+      ...this.afinador.sitioCaja,
+      scale: 0.6 / DENSIDAD,
+      duration: 420,
+      ease: 'Quad.in',
+      onComplete: () => this.fieltro.setVisible(false),
+    });
+    await this.esperar(700);
+    await this.cantar();
+  }
+
+  protected override siguiente(): { x: number; y: number } | null {
+    if (toca(this.partida, 'tela')) return { x: PAJARO.x, y: PAJARO.y - 70 };
+    const nombre = toca(this.partida, 'fieltro') ? 'largo' : ORDEN_TUBOS[this.aciertos]!;
+    if (!toca(this.partida, 'fieltro') && !toca(this.partida, 'tubos')) return null;
+    return { x: TUBOS[nombre].x, y: BASE - TUBOS[nombre].alto / 2 };
   }
 
   private async negar(): Promise<void> {
@@ -262,26 +325,20 @@ export class Llegada extends Exploracion {
     sonido.efecto('victoria');
     await this.esperar(500);
     sonido.efecto('porton');
-    this.cameras.main.shake(900, 0.003);
-    this.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 1000,
-      ease: 'Quad.in',
-      onUpdate: (tween) => {
-        // Sube sin salirse del marco: se ve cada vez menos por arriba.
-        const subida = tween.getValue() ?? 1;
-        const { width, height } = this.hoja;
-        this.hoja.setY(PORTON.y - 250 * subida).setCrop(0, height * subida, width, height);
-      },
-      onComplete: () => this.hoja.setVisible(false),
-    });
-    await this.esperar(1100);
+    sacudir(this, 900, 0.003);
+    // Sube sin salirse del marco: se ve cada vez menos por arriba.
+    const { width, height } = this.hoja;
+    await this.durante(
+      1000,
+      (t) => this.hoja.setY(PORTON.y - 250 * t).setCrop(0, height * t, width, height),
+      'Quad.in',
+    );
+    this.hoja.setVisible(false);
   }
 
   private async cruzar(): Promise<void> {
     if (hecho(this.partida, 'tubos')) {
-      await this.salir('derecha', 'taller');
+      await this.salir('derecha', 'calle');
       return;
     }
     sonido.efecto('golpeSeco');

@@ -1,17 +1,18 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import { ONDAS_GALERIA, ORDEN_VALVULAS } from '../datos/aventura';
+import { TUBOS_CON_AIRE, TUBOS_GALERIA } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
-import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { DENSIDAD, particulas, pieza } from '../graficos/piezas';
+import { afinado, AIRE_INICIAL, girar, planAire, type Aire } from '../logica/aire';
 import { completar, hayPaso, hecho, toca } from '../logica/partida';
-import { tocarEnOrden } from '../logica/secuencia';
 import { Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
 
 interface TuboAlto {
   readonly x: number;
-  readonly ondas: number;
+  /** Lugar entre los que se pasan el aire, o -1 si en él vive alguien. */
+  readonly orden: number;
   readonly imagen: Imagen;
   readonly valvula: Imagen;
   readonly arcos: readonly Imagen[];
@@ -20,30 +21,36 @@ interface TuboAlto {
 const BASE = 480;
 const BOCA = BASE - 292;
 const VALVULA = BASE - 120;
-const JAULA = { x: 1062, arriba: -40, abajo: 236 };
+const ONDAS_Y = BASE - 215;
+/** Un tubo no pasa nunca de tres ondas. */
+const MAX_ONDAS = 3;
+const JAULA = { x: 1012, arriba: 6, abajo: 236 };
 const SALIDA = 1200;
 const TRAMPILLA = { x: 880, y: 668 };
 const ESCALA_X = 206;
 
-/** Pantalla 3. Puzle: el diapasón descubre tres válvulas y se abren de menos a más ondas. */
+/**
+ * Galería. Puzle: el diapasón descubre tres tubos que comparten el aire. Quitarle una onda a uno se la da
+ * al siguiente, y hay que dejarlos a todos sin ninguna.
+ */
 export class Galeria extends Exploracion {
   private tubos!: readonly TuboAlto[];
   private jaula!: Phaser.GameObjects.Container;
   private vapor!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private aciertos = 0;
+  private aire: Aire = AIRE_INICIAL;
 
   constructor() {
-    super('Galeria');
+    super('Galeria', ['fondo_galeria']);
   }
 
   protected override montar(): void {
-    this.aciertos = 0;
+    this.aire = hecho(this.partida, 'valvulas') ? AIRE_INICIAL.map(() => 0) : AIRE_INICIAL;
     pieza(this, 0, 0, 'fondo_galeria');
     for (const x of [420, 700, 980]) lampara(this, x, 20, this.partida.carcoma === 'seQueda');
     this.montarJaula();
     this.montarSubidas();
-    this.tubos = ONDAS_GALERIA.map((ondas, i) => this.montarTubo(330 + i * 145, ondas, i));
-    this.vapor = this.add.particles(1224, 256, 'vapor', {
+    this.tubos = Array.from({ length: TUBOS_GALERIA }, (_, i) => this.montarTubo(i));
+    this.vapor = particulas(this, 1224, 256, 'vapor', {
       lifespan: 900,
       frequency: 55,
       speedY: { min: 240, max: 320 },
@@ -64,14 +71,7 @@ export class Galeria extends Exploracion {
         alUsar: () => this.tocarTubo(i),
       });
     });
-    this.objeto({
-      x: 66,
-      y: 380,
-      ancho: 120,
-      alto: 240,
-      desde: 130,
-      alUsar: () => this.salir('izquierda', 'taller'),
-    });
+    this.arco('izquierda', 'taller');
     this.objeto({
       x: SALIDA,
       y: 390,
@@ -85,7 +85,7 @@ export class Galeria extends Exploracion {
       y: JAULA.abajo + 80,
       ancho: 120,
       alto: 170,
-      desde: 1000,
+      desde: 930,
       alUsar: () => this.tocarJaula(),
     });
   }
@@ -121,7 +121,7 @@ export class Galeria extends Exploracion {
   protected override async alSonar(): Promise<void> {
     if (hecho(this.partida, 'valvulas')) return;
     for (const [i, tubo] of this.tubos.entries()) {
-      if (!tubo.ondas) {
+      if (tubo.orden < 0) {
         void this.asomarVecino(i);
         continue;
       }
@@ -134,30 +134,48 @@ export class Galeria extends Exploracion {
     this.progresar(completar(this.partida, 'galeria'));
   }
 
-  private montarTubo(x: number, ondas: number, i: number): TuboAlto {
+  protected override siguiente(): { x: number; y: number } | null {
+    if (toca(this.partida, 'jaula')) return { x: JAULA.x, y: JAULA.abajo + 100 };
+    if (!toca(this.partida, 'valvulas')) return null;
+    const orden = planAire(this.aire)?.[0];
+    const tubo = this.tubos.find((t) => t.orden === orden);
+    return tubo ? { x: tubo.x, y: VALVULA } : null;
+  }
+
+  private montarTubo(i: number): TuboAlto {
+    const x = 330 + i * 145;
     const tubo: TuboAlto = {
       x,
-      ondas,
+      orden: TUBOS_CON_AIRE.indexOf(i),
       imagen: pieza(this, x, BASE, i % 2 ? 'tubo_alto_b' : 'tubo_alto_a'),
       valvula: pieza(this, x, VALVULA, 'valvula').setScale(0),
-      arcos: Array.from({ length: ondas }, (_, n) =>
-        pieza(this, x - 40 + n * 20, BASE - 215, 'onda').setAlpha(0),
-      ),
+      arcos: Array.from({ length: MAX_ONDAS }, () => pieza(this, x, ONDAS_Y, 'onda').setAlpha(0)),
     };
-    if (hecho(this.partida, 'galeria') && ondas) this.mostrarMecanismo(tubo, 0);
+    if (hecho(this.partida, 'galeria') && tubo.orden >= 0) this.mostrarMecanismo(tubo, 0);
     return tubo;
   }
 
-  private mostrarMecanismo({ valvula, arcos }: TuboAlto, duration: number): void {
-    this.tweens.add({ targets: valvula, scale: 1 / DENSIDAD, duration, ease: 'Back.out' });
+  private mostrarMecanismo(tubo: TuboAlto, duration: number): void {
+    this.tweens.add({ targets: tubo.valvula, scale: 1 / DENSIDAD, duration, ease: 'Back.out' });
+    this.pintarOndas(tubo);
+  }
+
+  /** Tantos arcos como ondas le sobran, centrados sobre el tubo. */
+  private pintarOndas({ x, orden, arcos }: TuboAlto): void {
+    const ondas = this.aire[orden]!;
     this.tweens.killTweensOf(arcos);
-    this.tweens.add({
-      targets: arcos,
-      alpha: { from: 0.45, to: 1 },
-      duration: 420,
-      yoyo: true,
-      repeat: -1,
-      delay: this.tweens.stagger(120, {}),
+    arcos.forEach((arco, n) => {
+      // El arco está dibujado a un lado de su origen.
+      arco.setAlpha(0).setX(x - 36 + (n - (ondas - 1) / 2) * 20);
+      if (n >= ondas) return;
+      this.tweens.add({
+        targets: arco,
+        alpha: { from: 0.45, to: 1 },
+        duration: 420,
+        yoyo: true,
+        repeat: -1,
+        delay: n * 120,
+      });
     });
   }
 
@@ -195,7 +213,7 @@ export class Galeria extends Exploracion {
     const tubo = this.tubos[i]!;
     this.afinador.actuar();
     this.vibrar(tubo);
-    if (!tubo.ondas) {
+    if (tubo.orden < 0) {
       sonido.efecto('golpeSeco');
       await this.asomarVecino(i);
       return;
@@ -205,61 +223,49 @@ export class Galeria extends Exploracion {
       await this.esperar(400);
       return;
     }
-    await this.girarValvula(i);
+    await this.girarValvula(tubo);
   }
 
-  private async girarValvula(i: number): Promise<void> {
-    const { x, valvula } = this.tubos[i]!;
+  /** La onda que le sobra a este tubo se va volando al siguiente, o fuera si es el último. */
+  private async girarValvula(tubo: TuboAlto): Promise<void> {
     sonido.efecto('valvula');
-    this.tweens.add({ targets: valvula, angle: 270, duration: 420, ease: 'Quad.out' });
-    const luz = resplandor(this, x, VALVULA, 90).setName('luz');
-    await this.esperar(440);
-    const { aciertos, resultado } = tocarEnOrden(ORDEN_VALVULAS, this.aciertos, i);
-    this.aciertos = aciertos;
-    if (resultado === 'fallo') {
-      await this.cerrarValvulas();
-      return;
+    this.tweens.add({ targets: tubo.valvula, angle: '+=90', duration: 320, ease: 'Quad.out' });
+    this.aire = girar(this.aire, tubo.orden);
+    await this.esperar(200);
+    const siguiente = this.tubos.find(({ orden }) => orden === tubo.orden + 1);
+    this.pintarOndas(tubo);
+    if (siguiente) {
+      const onda = pieza(this, tubo.x, ONDAS_Y, 'onda').setOrigin(0.5);
+      const desde = tubo.x;
+      await this.durante(
+        520,
+        (t) =>
+          onda
+            .setPosition(
+              desde + (siguiente.x - desde) * t,
+              ONDAS_Y - 130 * Math.sin(Math.PI * t),
+            )
+            .setAngle(siguiente.x < desde ? 180 : 0),
+        'Sine.inOut',
+      );
+      onda.destroy();
+      this.pintarOndas(siguiente);
+      this.vibrar(siguiente);
+    } else {
+      this.bocanada(tubo.x, BOCA);
+      await this.esperar(300);
     }
-    sonido.efecto((['corto', 'mediano', 'largo'] as const)[aciertos - 1]!);
-    this.bocanada(x, BOCA);
-    this.tweens.add({ targets: luz, alpha: 0.5, duration: 200 });
-    if (resultado === 'resuelto') await this.bajarJaula();
-  }
-
-  /** El aire sale por donde no debe y se lleva el gorro. */
-  private async cerrarValvulas(): Promise<void> {
-    sonido.efecto('soplido');
-    this.bocanada(this.afinador.x, this.afinador.y - 60);
-    this.afinador.perderGorro();
-    this.apagarLuces();
-    for (const { valvula } of this.tubos) {
-      this.tweens.add({ targets: valvula, angle: 0, duration: 380 });
+    for (const { orden, x } of [tubo, siguiente].filter((t) => t !== undefined)) {
+      const ondas = this.aire[orden]!;
+      sonido.efecto((['acierto', 'corto', 'mediano', 'largo'] as const)[ondas]!);
+      if (ondas === 0) this.destellar(x, VALVULA, 110);
+      await this.esperar(180);
     }
-    await this.esperar(1150);
-  }
-
-  private apagarLuces(): void {
-    for (const luz of this.children.getAll('name', 'luz')) luz.destroy();
-  }
-
-  private bocanada(x: number, y: number): void {
-    for (let i = 0; i < 3; i++) {
-      const nube = pieza(this, x + (i - 1) * 16, y, 'vapor');
-      this.tweens.add({
-        targets: nube,
-        y: y - 90,
-        scale: 1.8 / DENSIDAD,
-        alpha: 0,
-        delay: i * 70,
-        duration: 750,
-        onComplete: () => nube.destroy(),
-      });
-    }
+    if (afinado(this.aire)) await this.bajarJaula();
   }
 
   private async bajarJaula(): Promise<void> {
     this.progresar(completar(this.partida, 'valvulas'));
-    this.apagarLuces();
     this.vapor.stop();
     sonido.efecto('victoria');
     await this.esperar(500);

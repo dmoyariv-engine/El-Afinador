@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import type { Gesto } from '../datos/gestos';
-import { cambiarPieza, DENSIDAD, pieza, resplandor } from './piezas';
+import { cambiarPieza, DENSIDAD, pieza, resplandor, type NombrePieza } from './piezas';
 
 const PASO = 110;
 /** Distancia entre los extremos de la flecha de vuelta tal como está dibujada. */
@@ -8,7 +8,7 @@ const ANCHO_BUCLE = 220;
 const REPOSO = 0.88 / DENSIDAD;
 const ACTUAL = 1.08 / DENSIDAD;
 
-export type Retratos = 'pista' | 'zpista' | 'gpista';
+const retrato = (gesto: Gesto): NombrePieza => `pista_${gesto}` as NombrePieza;
 
 /** Patrón de la criatura, en orden: medallones tapados que se descubren al ver cada gesto. */
 export class Pistas {
@@ -20,8 +20,6 @@ export class Pistas {
     private readonly scene: Phaser.Scene,
     x: number,
     y: number,
-    /** Retratos de la criatura: cada una tiene los suyos. */
-    private readonly retratos: Retratos,
     /** Gestos que ya se conocen al empezar. */
     private conocidas: readonly (Gesto | null)[],
   ) {
@@ -37,7 +35,7 @@ export class Pistas {
       ),
     ];
     this.medallones = conocidas.map((gesto, i) =>
-      pieza(scene, lugar(i), y, gesto ? `${retratos}_${gesto}` : 'pista_oculta').setScale(REPOSO),
+      pieza(scene, lugar(i), y, gesto ? retrato(gesto) : 'pista_oculta').setScale(REPOSO),
     );
     scene.tweens.add({
       targets: this.foco,
@@ -78,25 +76,13 @@ export class Pistas {
             scaleX: 0,
             scaleY: ACTUAL,
             duration: 130,
-            onComplete: () => cambiarPieza(medallon, `${this.retratos}_${gesto}`),
+            onComplete: () => cambiarPieza(medallon, retrato(gesto)),
           },
           { scaleX: ACTUAL, duration: 300, ease: 'Back.out' },
         ],
       });
     });
     this.conocidas = gestos;
-  }
-
-  /** El patrón sigue al revés: todas las flechas se dan la vuelta. */
-  invertir(): void {
-    for (const flecha of this.flechas) {
-      this.scene.tweens.add({
-        targets: flecha,
-        scaleX: -flecha.scaleX,
-        duration: 600,
-        ease: 'Back.inOut',
-      });
-    }
   }
 
   ocultar(): void {

@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { cambiarPieza, DENSIDAD, pieza } from './piezas';
+import { cambiarPieza, DENSIDAD, particulas, pieza } from './piezas';
 import { POSES, type NombrePose, type Pose } from './poses';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -42,7 +42,7 @@ export class Criatura extends Phaser.GameObjects.Container {
     const nueva = (nombre: Parameters<typeof pieza>[3], px = 0, py = 0): Imagen =>
       pieza(scene, px, py, nombre);
 
-    this.vapor = scene.add.particles(0, 0, 'vapor', {
+    this.vapor = particulas(scene, 0, 0, 'vapor', {
       lifespan: 1500,
       frequency: 260,
       speedY: { min: -70, max: -45 },

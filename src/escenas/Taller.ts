@@ -1,10 +1,12 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import { ORDEN_CAMPANAS } from '../datos/aventura';
+import { sacudir } from '../graficos/efectos';
+import { ORDEN_CAMPANAS, SIGNOS_EN_MURAL } from '../datos/aventura';
 import { Criatura } from '../graficos/Criatura';
 import { elegir } from '../graficos/Eleccion';
 import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
-import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { DENSIDAD, pieza } from '../graficos/piezas';
+import { signoConOrden } from '../graficos/signos';
 import {
   abrirCajon,
   CAJON_ACEITERA,
@@ -18,22 +20,29 @@ import { CAMINO, Exploracion } from './Exploracion';
 const FRAGUA = { x: 836, tamano: 0.75, boca: 1010 };
 /** Hasta aquí se puede caminar mientras Carcoma tapa el paso. */
 const PASO_CORTADO = 500;
+const MARCAS = { x: 432, y: 492 };
+const TELA_MURAL = { x: 782, y: 112 };
+/** Notas pintadas en lo alto del mural: cada una es una campana del desván. */
+const NOTAS_X = [545, 621];
 
-/** Pantalla 2: el diapasón, el combate 1 y la primera decisión. */
+/** El taller de la Maestra: las marcas de cuando el afinador era un niño, el combate 1 y la primera decisión. */
 export class Taller extends Exploracion {
   private decorado!: Decorado;
   private carcoma!: Criatura;
   private zonaCarcoma: Phaser.GameObjects.Zone | null = null;
+  private telaMural!: Phaser.GameObjects.Image;
   private ronquido = 0;
 
   constructor() {
-    super('Taller');
+    super('Taller', ['fondo_taller']);
   }
 
   protected override montar(): void {
     this.ronquido = 0;
     this.zonaCarcoma = null;
     this.decorado = montarTaller(this, this.partida);
+    pieza(this, MARCAS.x, MARCAS.y, 'marcas');
+    this.telaMural = pieza(this, TELA_MURAL.x, TELA_MURAL.y, 'mural_tela');
     const { carcoma } = this.partida;
     if (this.partida.carcoma === null) this.limites = [130, PASO_CORTADO];
 
@@ -69,16 +78,17 @@ export class Taller extends Exploracion {
       desde: 480,
       alUsar: () => this.mirarMural(),
     });
-    if (carcoma !== 'acompana') this.situarZonaCarcoma();
     this.objeto({
-      x: 66,
-      y: 380,
-      ancho: 120,
-      alto: 240,
-      desde: 130,
-      alUsar: () => this.salir('izquierda', 'llegada'),
+      x: MARCAS.x,
+      y: 420,
+      ancho: 96,
+      alto: 150,
+      desde: MARCAS.x - 70,
+      alUsar: () => this.recordar(),
     });
-    if (carcoma) this.abrirSalida();
+    if (carcoma !== 'acompana') this.situarZonaCarcoma();
+    this.arco('izquierda', 'calle');
+    if (carcoma) this.arco('derecha', 'galeria');
     if (carcoma === 'seQueda') this.abrirFragua();
   }
 
@@ -107,17 +117,6 @@ export class Taller extends Exploracion {
       alto: 220,
       desde: this.carcoma.x - 230,
       alUsar: () => this.tocarCarcoma(),
-    });
-  }
-
-  private abrirSalida(): void {
-    this.objeto({
-      x: 1196,
-      y: 380,
-      ancho: 140,
-      alto: 240,
-      desde: 1190,
-      alUsar: () => this.salir('derecha', 'galeria'),
     });
   }
 
@@ -198,7 +197,7 @@ export class Taller extends Exploracion {
     await this.esperar(350);
     this.carcoma.mostrar('chirriar');
     sonido.efecto('despertar');
-    this.cameras.main.shake(500, 0.006);
+    sacudir(this, 500, 0.006);
     this.afinador.recibirGolpe();
     await this.esperar(1000);
     this.carcoma.mostrar('oculto');
@@ -224,30 +223,59 @@ export class Taller extends Exploracion {
     await this.esperar(400);
   }
 
+  /** Por un momento se le ve de niño, creciendo de marca en marca junto a la Maestra. */
+  private async recordar(): Promise<void> {
+    sonido.nana();
+    const maestra = pieza(this, MARCAS.x + 96, MARCAS.y + 14, 'maestra').setAlpha(0);
+    const nino = pieza(this, MARCAS.x + 4, MARCAS.y + 14, 'nino').setAlpha(0);
+    this.destellar(MARCAS.x + 30, MARCAS.y - 90, 230, 5200);
+    this.tweens.add({ targets: [maestra, nino], alpha: 0.62, duration: 500 });
+    for (const tamano of [0.62, 0.82, 1.02]) {
+      nino.setScale(tamano / DENSIDAD);
+      sonido.efecto('escuchar');
+      await this.esperar(1150);
+    }
+    await this.esperar(900);
+    this.tweens.add({
+      targets: [maestra, nino],
+      alpha: 0,
+      duration: 700,
+      onComplete: () => [maestra, nino].forEach((figura) => figura.destroy()),
+    });
+    await this.esperar(750);
+  }
+
   private async mirarMural(): Promise<void> {
     sonido.efecto('mural');
-    const luz = resplandor(this, 690, 230, 280).setAlpha(0);
-    this.tweens.add({
-      targets: luz,
-      alpha: 0.55,
-      duration: 450,
-      yoyo: true,
-      onComplete: () => luz.destroy(),
-    });
-    await this.esperar(900);
-    // Sobre los que bailan brillan, por orden, los signos de las campanas del desván.
-    for (const [i, signo] of ORDEN_CAMPANAS.entries()) {
-      const imagen = pieza(this, 552 + i * 92, 176, `signo_${signo}`).setScale(0);
+    this.destellar(600, 220, 240, 1600);
+    await this.esperar(700);
+    // Solo se ven los dos primeros signos, con las rayas que dicen qué lugar ocupan.
+    for (const [i, signo] of ORDEN_CAMPANAS.slice(0, SIGNOS_EN_MURAL).entries()) {
+      const partes = signoConOrden(this, NOTAS_X[i]!, 176, signo, i + 1);
       sonido.efecto(signo);
+      partes.setScale(0);
       this.tweens.chain({
-        targets: imagen,
+        targets: partes,
         tweens: [
-          { scale: 1.15 / DENSIDAD, duration: 260, ease: 'Back.out' },
-          { alpha: 0, delay: 2600 - i * 300, duration: 300, onComplete: () => imagen.destroy() },
+          { scale: 1.1, duration: 260, ease: 'Back.out' },
+          { alpha: 0, delay: 2800, duration: 300, onComplete: () => partes.destroy() },
         ],
       });
-      await this.esperar(480);
+      await this.esperar(620);
     }
+    // El resto lo tapó alguien con una tela clavada. La torre de los tejados también los tiene.
+    this.afinador.actuar();
+    sonido.efecto('tela');
+    this.tweens.add({
+      targets: this.telaMural,
+      scaleX: 1.04 / DENSIDAD,
+      angle: { from: -1.4, to: 1.4 },
+      duration: 90,
+      yoyo: true,
+      repeat: 3,
+      onComplete: () => this.telaMural.setAngle(0).setScale(1 / DENSIDAD),
+    });
+    await this.esperar(900);
   }
 
   /** Dos viñetas: Carcoma se queda en la fragua o se marcha con el afinador. */
@@ -258,9 +286,9 @@ export class Taller extends Exploracion {
     await this.esperar(800);
     if (elegido === 'seQueda') await this.encenderFragua();
     else await this.encoger();
-    this.limites = [130, 1190];
-    this.abrirSalida();
-    if (elegido === 'seQueda') this.abrirFragua();
+    await this.esperar(400);
+    // El barrio entero lo nota.
+    await this.contar('despertar');
   }
 
   private async encenderFragua(): Promise<void> {
@@ -283,8 +311,6 @@ export class Taller extends Exploracion {
     await this.esperar(700);
     sonido.efecto('victoria');
     await this.esperar(700);
-    this.situarZonaCarcoma();
-    this.soplarSiempre();
   }
 
   private soplarSiempre(): void {
@@ -314,7 +340,6 @@ export class Taller extends Exploracion {
     await this.esperar(850);
     this.carcoma.mostrar('afinada');
     sonido.efecto('victoria');
-    this.acompanar(this.carcoma);
     await this.esperar(800);
   }
 }

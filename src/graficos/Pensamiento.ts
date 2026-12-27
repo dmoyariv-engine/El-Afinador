@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { Dibujo } from '../datos/aventura';
-import { DENSIDAD, pieza, type NombrePieza } from './piezas';
+import { borde, DENSIDAD, pieza, type NombrePieza } from './piezas';
 
 /** Piezas de cada dibujo, desde el centro de su hueco, y su tamaño. */
 const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, number, number])[]]> = {
@@ -42,6 +42,14 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   reja: [0.36, ['reja', 0, 104]],
   nido: [0.5, ['nido', 0, 24], ['huevo', 0, -4]],
   tirador: [0.7, ['registro', 0, -16]],
+  fieltro: [1.1, ['jiron', 0, 0]],
+  corcho: [0.62, ['corcho', 0, 50]],
+  rejilla: [0.7, ['rejilla', 0, 0]],
+  cesta: [0.62, ['cesta', 0, 34]],
+  farola: [0.7, ['farolillo_no', 0, -26]],
+  torre: [0.34, ['torre_ojos', 0, 0]],
+  pesa: [0.72, ['pesa_3', 0, 34]],
+  cano: [0.55, ['cano_codo', 0, 0]],
 };
 
 const CENTRO = { x: 30, y: -104 };
@@ -59,10 +67,11 @@ export class Pensamiento {
   mostrar(x: number, y: number, dibujos: readonly Dibujo[], duracion: number): void {
     this.globo?.destroy();
     // Cerca del borde derecho, el globo se abre hacia la izquierda.
-    const lado = x > 960 ? -1 : 1;
+    const lado = x - borde(this.scene) > 960 ? -1 : 1;
     const fondo = pieza(this.scene, 0, 0, 'pensamiento');
     fondo.scaleX *= lado;
-    const paso = dibujos.length > 3 ? 62 : PASO;
+    const paso = [PASO, PASO, PASO, PASO, 62, 50][dibujos.length] ?? 50;
+    const apretado = dibujos.length > 4 ? 0.8 : 1;
     const globo = this.scene.add.container(x, y, [fondo]).setScale(0);
     dibujos.forEach((dibujo, i) => {
       const [escala, ...partes] = DIBUJOS[dibujo];
@@ -71,7 +80,7 @@ export class Pensamiento {
           ...partes.map(([nombre, px, py]) => pieza(this.scene, px, py, nombre)),
         ])
         // Una escala negativa refleja el dibujo.
-        .setScale(escala, Math.abs(escala))
+        .setScale(escala * apretado, Math.abs(escala) * apretado)
         .setAngle(GIRO[dibujo] ?? 0);
       globo.add(hueco);
       if (i > 0) {

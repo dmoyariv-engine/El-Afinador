@@ -1,0 +1,298 @@
+import * as Phaser from 'phaser';
+import { sonido } from '../audio/sonido';
+import { ZANCUDA } from '../datos/criaturas';
+import { Afinador } from '../graficos/Afinador';
+import { Boton } from '../graficos/Boton';
+import { Criatura } from '../graficos/Criatura';
+import { sacudir } from '../graficos/efectos';
+import { Marcador } from '../graficos/Marcador';
+import { COLOR, DENSIDAD, pieza } from '../graficos/piezas';
+import { zonaTactil } from '../graficos/zona';
+import { ZancudaAlta } from '../graficos/ZancudaAlta';
+import { ayudas } from '../logica/partida';
+import {
+  ACCIONES_POR_TURNO,
+  iniciarZancos,
+  moverZancos,
+  pisadas,
+  planZancos,
+  puedeMover,
+  puedeTocarPata,
+  puedeUsarEnZancos,
+  type AccionZancos,
+  type EstadoZancos,
+  type EventoZancos,
+} from '../logica/zancos';
+import { Duelo } from './Duelo';
+
+const SUELO = 594;
+const CENTRO = 640;
+const lugar = (tabla: number): number => 190 + tabla * 150;
+/** Jugadas que señala la mano al empezar, para enseñar a tensar y a apartarse. */
+const LECCION = 3;
+const NOTAS = ['largo', 'mediano', 'corto', 'acierto'] as const;
+
+/** Combate 2: entre los zancos de Zancuda. Las reglas están en logica/zancos. */
+export class CombateZancuda extends Duelo {
+  private estado!: EstadoZancos;
+  private zancuda!: ZancudaAlta;
+  private carcoma: Criatura | null = null;
+  private sombras: readonly Phaser.GameObjects.Image[] = [];
+  private sombrasLejos: readonly Phaser.GameObjects.Image[] = [];
+  private luces: readonly Phaser.GameObjects.Image[] = [];
+  private pasar!: Boton;
+  private ayuda!: Phaser.GameObjects.Zone;
+  private jugadas = 0;
+
+  constructor() {
+    super('zancuda', 'puente', 'fondo_zancos');
+  }
+
+  protected override montar(): void {
+    this.jugadas = 0;
+    this.carcoma = null;
+    this.estado = iniciarZancos(ZANCUDA, ayudas(this.partida));
+    pieza(this, 0, 0, 'fondo_zancos');
+    this.luces = Array.from({ length: ZANCUDA.tablas }, (_, i) =>
+      pieza(this, lugar(i), 579, 'tabla_luz').setAlpha(0).setBlendMode(Phaser.BlendModes.ADD),
+    );
+    const marca = (escala: number): readonly Phaser.GameObjects.Image[] =>
+      ZANCUDA.danza.map(() =>
+        pieza(this, 0, SUELO - 4, 'pisada').setScale(escala / DENSIDAD).setVisible(false),
+      );
+    this.sombrasLejos = marca(0.62);
+    this.sombras = marca(1);
+    this.tweens.add({
+      targets: this.sombras,
+      alpha: 0.6,
+      duration: 380,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
+    });
+    this.zancuda = new ZancudaAlta(
+      this,
+      CENTRO,
+      218,
+      SUELO - 6,
+      this.estado.patas.map(({ tabla }) => lugar(tabla!)),
+    );
+    if (this.partida.carcoma === 'acompana') {
+      this.carcoma = new Criatura(this, 66, 700, 'afinada').setScale(-0.4, 0.4);
+    }
+    this.afinador = new Afinador(this, lugar(this.estado.sitio), SUELO + 12)
+      .setScale(0.92)
+      .llevarDiapason();
+    this.ponerTemple(this.estado.temple);
+    this.acciones = new Marcador(this, 640, 690, 'accion', ACCIONES_POR_TURNO);
+
+    for (let i = 0; i < ZANCUDA.tablas; i++) {
+      zonaTactil(this, lugar(i), 590, 150, 116).on(Phaser.Input.Events.POINTER_UP, () =>
+        this.tocarTabla(i),
+      );
+      zonaTactil(this, lugar(i), 440, 150, 184).on(Phaser.Input.Events.POINTER_UP, () =>
+        this.tocarPie(i),
+      );
+    }
+    this.ayuda = this.ponerAyuda(74, 90, () => this.senalarPlan());
+    this.pasar = new Boton(this, 1196, 660, {
+      icono: 'esperar',
+      lado: 112,
+      escala: 0.7,
+      alPulsar: () => void this.jugar({ tipo: 'esperar' }),
+    });
+    const { herramientas } = this.estado;
+    this.ponerUtiles(herramientas, 180, 668, (herramienta) =>
+      void this.jugar({ tipo: 'usar', herramienta }),
+    );
+  }
+
+  override update(_tiempo: number, delta: number): void {
+    this.zancuda.actualizar(delta);
+    this.carcoma?.actualizar(delta);
+    this.ayuda.setPosition(this.afinador.x, this.afinador.y - 50);
+  }
+
+  protected override async empezar(): Promise<void> {
+    await this.esperar(400);
+    this.zancuda.mostrar('inflarse');
+    sonido.efecto('despertar');
+    sacudir(this, 300, 0.004);
+    await this.esperar(700);
+    this.zancuda.mostrar('oculto');
+    this.esperarJugador();
+  }
+
+  private esperarJugador(): void {
+    const { estado } = this;
+    this.ocupado = false;
+    this.acciones.poner(estado.acciones);
+    this.anunciar();
+    this.luces.forEach((luz, i) => luz.setAlpha(puedeMover(estado, i) ? 0.4 : 0));
+    this.zancuda.senalar(estado.patas.flatMap((_, i) => (puedeTocarPata(estado, i) ? [i] : [])));
+    this.pasar.activar(true);
+    this.activarUtiles(estado.herramientas, (h) => puedeUsarEnZancos(estado, h));
+    this.zancuda.detener(estado.sujeta);
+    if (this.jugadas < LECCION) this.senalarPlan();
+  }
+
+  /** Sombras en el suelo donde va a pisar; con el diapasón, también las del paso siguiente. */
+  private anunciar(): void {
+    const { estado } = this;
+    const poner = (
+      sombras: readonly Phaser.GameObjects.Image[],
+      dentroDe: number,
+      ver: boolean,
+    ): void => {
+      const tablas = pisadas(estado, dentroDe);
+      sombras.forEach((sombra, i) => {
+        const tabla = tablas[i] ?? null;
+        const visible = ver && tabla !== null && !estado.patas[i]!.tensada;
+        sombra.setVisible(visible);
+        if (visible) sombra.setX(lugar(tabla!));
+      });
+    };
+    poner(this.sombras, 1, true);
+    poner(this.sombrasLejos, 2, estado.previstos > 0);
+    for (const sombra of this.sombrasLejos) sombra.setAlpha(0.7).setY(SUELO + 22);
+  }
+
+  private tocarTabla(tabla: number): void {
+    const { sitio } = this.estado;
+    if (tabla === sitio) return;
+    const a = sitio + Math.sign(tabla - sitio);
+    if (puedeMover(this.estado, a)) void this.jugar({ tipo: 'mover', a });
+    else this.tocarPie(a);
+  }
+
+  private tocarPie(tabla: number): void {
+    const pata = this.estado.patas.findIndex((p, i) => p.tabla === tabla && puedeTocarPata(this.estado, i));
+    if (pata >= 0) void this.jugar({ tipo: 'tocarPata', pata });
+  }
+
+  private senalarPlan(): void {
+    const accion = planZancos(this.estado)?.[0];
+    if (!accion) return;
+    if (accion.tipo === 'mover') this.mano.señalar({ x: lugar(accion.a), y: SUELO - 10 });
+    else if (accion.tipo === 'tocarPata') {
+      this.mano.señalar(this.zancuda.sitioMariposa(accion.pata));
+    } else this.mano.señalar(this.pasar);
+  }
+
+  private async jugar(accion: AccionZancos): Promise<void> {
+    if (this.ocupado) return;
+    const { estado, eventos } = moverZancos(this.estado, accion);
+    if (estado === this.estado) return;
+    this.ocupado = true;
+    this.jugadas++;
+    this.mano.señalar(null);
+    this.pasar.activar(false);
+    this.activarUtiles(this.estado.herramientas, () => false);
+    this.zancuda.senalar([]);
+    for (const luz of this.luces) luz.setAlpha(0);
+    this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
+    this.estado = estado;
+    for (const evento of eventos) await this.representar(evento);
+    if (estado.resultado === 'enCurso') this.esperarJugador();
+  }
+
+  private async representar(evento: EventoZancos): Promise<void> {
+    const { estado } = this;
+    switch (evento.tipo) {
+      case 'movido':
+        return this.andar(evento.a);
+      case 'tensada': {
+        const { x, y } = this.zancuda.sitioMariposa(evento.pata);
+        this.afinador.mirarA(x);
+        this.afinador.actuar();
+        this.zancuda.tensar(evento.pata, true);
+        sonido.efecto('valvula');
+        await this.esperar(260);
+        sonido.efecto(NOTAS[estado.orden.length - 1] ?? 'acierto');
+        this.onda(x, y);
+        return this.esperar(280);
+      }
+      case 'aflojada':
+        this.zancuda.tensar(evento.pata, false);
+        sonido.efecto('fallo');
+        return this.esperar(420);
+      case 'previsto':
+        await this.animarUtil('diapason', this.afinador.x, this.afinador.y - 130);
+        this.anunciar();
+        return;
+      case 'sujeta':
+        await this.animarUtil('fuelle', this.afinador.x, this.afinador.y - 130);
+        this.soplar({ x: this.afinador.x, y: this.afinador.y - 130 }, { x: CENTRO, y: 180 });
+        this.zancuda.mostrar('aflojarse');
+        this.zancuda.detener(true);
+        this.anunciar();
+        await this.esperar(500);
+        this.zancuda.mostrar('oculto');
+        return;
+      case 'paso':
+        this.zancuda.pisar(estado.patas.map(({ tabla }) => (tabla === null ? null : lugar(tabla))), 460);
+        for (const sombra of this.sombrasLejos) sombra.setVisible(false);
+        await this.esperar(455);
+        sonido.efecto('golpeSeco');
+        sacudir(this, 110, 0.004);
+        for (const sombra of this.sombras) sombra.setVisible(false);
+        return this.esperar(140);
+      case 'pisado':
+        this.zancuda.mostrar('embestir');
+        this.afinador.recibirGolpe();
+        this.tweens.add({ targets: this.afinador, x: lugar(evento.a), duration: 260, ease: 'Quad.out' });
+        this.tweens.add({
+          targets: this.afinador,
+          y: this.afinador.y - 70,
+          duration: 130,
+          yoyo: true,
+          ease: 'Quad.out',
+        });
+        await this.esperar(320);
+        this.zancuda.mostrar('oculto');
+        return;
+      case 'templePerdido':
+        sonido.efecto('fallo');
+        this.temple.poner(estado.temple);
+        return this.esperar(420);
+      case 'golpeParado':
+        sonido.efecto('acierto');
+        this.onda(this.afinador.x, this.afinador.y - 60, COLOR.crema);
+        return this.esperar(420);
+      case 'turnoTerminado':
+        return this.esperar(60);
+      case 'victoria':
+        return this.ganar();
+      case 'derrota':
+        return this.perdido();
+    }
+  }
+
+  private async andar(tabla: number): Promise<void> {
+    const x = lugar(tabla);
+    this.afinador.mirarA(x);
+    this.afinador.andar();
+    this.tweens.add({ targets: this.afinador, x, duration: 300 });
+    await this.esperar(310);
+    this.afinador.parar();
+  }
+
+  private async ganar(): Promise<void> {
+    this.pasar.setVisible(false);
+    this.acciones.ocultar();
+    for (const sombra of [...this.sombras, ...this.sombrasLejos]) sombra.setVisible(false);
+    this.zancuda.mostrar('chirriar');
+    await this.esperar(350);
+    this.zancuda.mostrar('afinada');
+    sonido.efecto('victoria');
+    for (let i = 0; i < 4; i++) {
+      const { x, y } = this.zancuda.sitioMariposa(i);
+      this.onda(x, y);
+      await this.esperar(240);
+    }
+    // Baja el cuerpo hasta quedar cara a cara con él.
+    this.zancuda.bajar(410, 1100);
+    await this.esperar(1700);
+    await this.ganado();
+  }
+}

@@ -1,6 +1,7 @@
 import { sonido } from '../audio/sonido';
+import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
-import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
+import { pasearVecinos, SITIO_RIVAL, SUELO } from '../graficos/escenario';
 import { DENSIDAD, pieza } from '../graficos/piezas';
 import { montarPuente, type DecoradoPuente } from '../graficos/puente';
 import { Zancuda } from '../graficos/Zancuda';
@@ -12,14 +13,14 @@ const PASO_CORTADO = 480;
 const ORILLA = 880;
 const VACIO = 1028;
 
-/** Pantalla 4, arriba: el combate 2 y la segunda decisión. */
+/** Puente: el combate 2 y la segunda decisión. Hasta que Zancuda despierta en los tejados no hay nadie. */
 export class Puente extends Exploracion {
   private decorado!: DecoradoPuente;
   private zancuda: Zancuda | null = null;
   private recienLlegado = false;
 
   constructor() {
-    super('Puente');
+    super('Puente', ['fondo_puente']);
   }
 
   override init(datos: Llegada): void {
@@ -39,11 +40,12 @@ export class Puente extends Exploracion {
       desde: 130,
       alUsar: () => this.trepar(false, 'pasarela'),
     });
-    this.limites = [130, zancuda ? ORILLA : PASO_CORTADO];
+    this.limites = [130, ORILLA];
     if (zancuda === 'seQueda') {
       this.zancuda = new Zancuda(this, VACIO, SUELO, 'puente');
-      this.pasearVecinos();
-    } else if (!zancuda) {
+      this.pasear();
+    } else if (!zancuda && hecho(this.partida, 'farola')) {
+      this.limites = [130, PASO_CORTADO];
       const porAfinar = toca(this.partida, 'zancuda');
       const pose = porAfinar ? 'oculto' : 'afinada';
       this.zancuda = new Zancuda(this, SITIO_RIVAL, SUELO, pose);
@@ -58,7 +60,7 @@ export class Puente extends Exploracion {
         });
       }
     }
-    if (zancuda) this.abrirSalida();
+    if (zancuda || !this.zancuda) this.abrirSalida();
   }
 
   override update(tiempo: number, delta: number): void {
@@ -82,7 +84,7 @@ export class Puente extends Exploracion {
     await this.esperar(430);
     zancuda.mostrar('embestir');
     sonido.efecto('despertar');
-    this.cameras.main.shake(450, 0.008);
+    sacudir(this, 450, 0.008);
     this.afinador.recibirGolpe();
     await this.esperar(1100);
     zancuda.mostrar('oculto');
@@ -110,7 +112,7 @@ export class Puente extends Exploracion {
       });
       await this.esperar(950);
       sonido.efecto('victoria');
-      this.pasearVecinos();
+      this.pasear();
       await this.esperar(900);
     } else {
       // El puente se queda sin nadie que lo baje: habrá que llegar por otro lado.
@@ -131,30 +133,8 @@ export class Puente extends Exploracion {
   }
 
   /** Con el puente en buenas manos, los vecinos vuelven a cruzar. */
-  private pasearVecinos(): void {
-    (['paseante_a', 'paseante_b', 'paseante_c'] as const).forEach((nombre, i) => {
-      const vecino = pieza(this, 1240, SUELO - 4, nombre);
-      const ancho = vecino.scaleX;
-      vecino.scaleX = -ancho;
-      this.tweens.add({
-        targets: vecino,
-        angle: { from: -5, to: 5 },
-        duration: 170,
-        yoyo: true,
-        repeat: -1,
-      });
-      this.tweens.add({
-        targets: vecino,
-        x: 640 - i * 60,
-        duration: 6800,
-        delay: 300 + i * 1500,
-        yoyo: true,
-        hold: 900,
-        repeat: -1,
-        onYoyo: () => vecino.setScale(ancho, vecino.scaleY),
-        onRepeat: () => vecino.setScale(-ancho, vecino.scaleY),
-      });
-    });
+  private pasear(): void {
+    pasearVecinos(this, 1240, 640, SUELO - 4);
   }
 
   private abrirSalida(): void {
@@ -203,17 +183,10 @@ export class Puente extends Exploracion {
     sonido.efecto('porton');
     const reja = this.decorado.reja!;
     const { width, height } = reja;
-    this.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 1100,
-      onUpdate: (tween) => {
-        const subida = tween.getValue() ?? 1;
-        reja.setY(500 - 200 * subida).setCrop(0, height * subida, width, height);
-      },
-      onComplete: () => reja.setVisible(false),
-    });
-    await this.esperar(1200);
+    await this.durante(1100, (t) =>
+      reja.setY(500 - 200 * t).setCrop(0, height * t, width, height),
+    );
+    reja.setVisible(false);
     sonido.efecto('victoria');
     await this.esperar(500);
     await this.salir('derecha', 'camara');

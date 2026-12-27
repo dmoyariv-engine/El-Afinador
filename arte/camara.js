@@ -27,14 +27,3 @@ const vinetaViaje=()=>marco(()=>{paisajeVineta('#8c7446','#e2c582');for(let i=0;
  enVineta(112,112,1.1,()=>{sombra(0,2,30,5,.5);for(const x of[-6,10]){c.save();c.translate(x,-26);c.rotate(x<0?.45:-.4);pierna();c.restore()}c.save();cuerpoAfinador();c.restore();c.save();c.translate(-10,-74);bufanda();c.restore();c.translate(0,-85);cabezaAfinador()})});
 const vinetaTubo=()=>marco(()=>{paisajeVineta('#4a3c26','#8a7044');for(const[x,w,y]of[[-150,54,-150],[150,62,-150]])tubo(x,w,y,92,{base:'#5f4a2c',tex:[['veta',.8],['mancha',.7],'grano'],cil:.8,trama:.25,m:.7});tubo(0,170,-150,92,{base:'#8c6a34',tex:[['oxido',1],['verdin',.9],'grano'],cil:1,trama:.35,aros:[-120],t:2.4});pieza(tiembla(sm([[-62,66],[-58,-36],[-30,-82],[0,-92],[30,-82],[58,-36],[62,66]],true,5),1.2),{base:'#1a0f07',tex:[],borde:0,tinta:2.8,dentro(){halo(0,20,90,'#ffb347',.6)}});sueloVineta();enVineta(0,62,.46,lechuza);enVineta(0,72,.8,nidada);
  enVineta(-124,-60,.8,()=>{trazo([[0,-8],[8,-11],[9,-38],[21,-31]],4);trazo([[-22,-40],[34,2]],5,false)})});
-// Plaza ante el gran órgano, para los finales.
-function fondoFinal(){lejania();
- for(let i=0;i<11;i++){const a=Math.abs(i-5);tubo(330+i*62,54,20+a*24,400,{base:['#b08a48','#a4763a','#8f7236'][i%3],tex:[['oxido',.6],['verdin',.6],['mancha',.5],'grano'],cil:.95,trama:.25,m:.9,t:1.9,boca:300-a*2,aros:[60+a*24]})}
- pieza(rec(280,392,720,30,2),{base:'#7a5530',tex:[['vetaH',1],['mancha',.8],'grano'],vol:.3,trama:.4,borde:5,tinta:2.6});pieza(rec(300,420,680,88,2),{base:'#5b3f22',tex:[['veta',1],['mancha',.8],'grano'],trama:.4,borde:6,tinta:2.5});for(let i=0;i<9;i++)pieza(tiembla(sm([[326+i*74,500],[326+i*74,452],[350+i*74,434],[374+i*74,452],[374+i*74,500]],true,4),.8),{base:'#3a2815',tex:[['veta',1]],borde:4,tinta:1.9});
- for(const[x,w]of[[90,150],[1190,150]]){tubo(x,w,60,500,{base:'#6b5836',tex:[['veta',.9],['mancha',.8],['chorro',.7],['verdin',.5],'grano'],cil:.9,trama:.3,m:1,aros:[96,330],t:2.2});pieza(tiembla(lin([[x-w*.62,72],[x-w*.36,26],[x+w*.34,22],[x+w*.62,70]]),1.8),{base:'#5b3a22',tex:[['vetaH',1],'grano'],trama:.4,borde:5,tinta:2.4});for(const[dx,dy]of[[-46,130],[10,140],[-46,230],[10,238]])pieza(rec(x+dx,dy,38,54,1),{base:'#1c1109',tex:[],borde:4,tinta:2.2});pieza(tiembla(sm([[x-26,498],[x-26,420],[x,392],[x+26,420],[x+26,498]],true,4),1),{base:'#3d2916',tex:[['veta',1]],borde:5,tinta:2.2})}
- cable([165,90],[1115,90],80);
- suelo();penumbra()}
-function ventanaLuz(){ventana(-19,-27,38,54)}
-const medallaFinal=(ic,col)=>()=>{medallon(col);IC2[ic]()};
-const nota=(x,y,e=1)=>{c.save();c.translate(x,y);c.scale(e,e);trazo([[4,8],[4,-20],[18,-14]],3.6);relleno(eli(-1,9,7,5.4,.3,-.3));c.restore()};
-const IC2={concierto(){for(const[x,h]of[[-18,20],[-6,32],[6,32],[18,20]])relleno(rec(x-4.5,-h/2-2,9,h+4,.4));},banda(){nota(-10,4);nota(12,-2,.8)},silencio(){nota(0,2);trazo([[-22,-20],[22,20]],4.4,false)}};

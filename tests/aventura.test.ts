@@ -2,31 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   DECISIONES,
   HECHOS,
-  ONDAS_GALERIA,
   ORDEN_TUBOS,
-  ORDEN_VALVULAS,
   PANTALLAS,
   type Decision,
-  type Tubo,
+  type Hecho,
 } from '../src/datos/aventura';
-import {
-  BALANZA_INICIAL,
-  moverBalanza,
-  type AccionBalanza,
-  type EstadoBalanza,
-} from '../src/logica/balanza';
-import {
-  AGUJAS_INICIALES,
-  enVerde,
-  moverPalanca,
-  PALANCA_OXIDADA,
-  type Agujas,
-} from '../src/logica/caldera';
 import {
   completar,
   decidir,
-  desenlace,
-  FINALES,
   guardar,
   hecho,
   hayPaso,
@@ -43,7 +26,6 @@ import {
   vecinas,
   type Partida,
 } from '../src/logica/partida';
-import { tocarEnOrden } from '../src/logica/secuencia';
 
 /** Hace todo lo que se pueda en la pantalla actual, sin decidir. */
 const hacer = (partida: Partida, ...hechos: Parameters<typeof completar>[1][]): Partida =>
@@ -52,8 +34,13 @@ const hacer = (partida: Partida, ...hechos: Parameters<typeof completar>[1][]): 
     return completar(actual, cual);
   }, partida);
 
+const EN_LLEGADA: readonly Hecho[] = ['tela', 'fieltro', 'tubos'];
 const porDecidir = (): Partida =>
-  hacer(irA(hacer(nuevaPartida(), 'tela', 'tubos'), 'taller'), 'cajon', 'carcoma');
+  hacer(
+    irA(hacer(nuevaPartida(), ...EN_LLEGADA, 'corchos', 'cesta'), 'taller'),
+    'cajon',
+    'carcoma',
+  );
 const enGaleria = (carcoma: 'seQueda' | 'acompana'): Partida =>
   irA(decidir(porDecidir(), 'carcoma', carcoma), 'galeria');
 
@@ -80,105 +67,6 @@ function todas(): readonly Partida[] {
 }
 const PARTIDAS = todas();
 
-describe('puzle 1', () => {
-  const tocarTodos = (tubos: readonly Tubo[]): string[] => {
-    let aciertos = 0;
-    return tubos.map((tubo) => {
-      const paso = tocarEnOrden(ORDEN_TUBOS, aciertos, tubo);
-      aciertos = paso.aciertos;
-      return paso.resultado;
-    });
-  };
-
-  it('se resuelve con mediano, corto y largo', () => {
-    expect(tocarTodos(['mediano', 'corto', 'largo'])).toEqual(['sigue', 'sigue', 'resuelto']);
-  });
-
-  it('ningún otro orden lo resuelve', () => {
-    const tubos: readonly Tubo[] = ['corto', 'mediano', 'largo'];
-    const ordenes = tubos.flatMap((a) => tubos.flatMap((b) => tubos.map((d) => [a, b, d])));
-    const validos = ordenes.filter((orden) => tocarTodos(orden).includes('resuelto'));
-    expect(validos).toEqual([ORDEN_TUBOS]);
-  });
-
-  it('tras fallar se puede volver a intentar desde el principio', () => {
-    expect(tocarTodos(['mediano', 'largo', 'mediano', 'corto', 'largo'])).toEqual([
-      'sigue',
-      'fallo',
-      'sigue',
-      'sigue',
-      'resuelto',
-    ]);
-  });
-});
-
-describe('puzle 2', () => {
-  it('las válvulas van de menos a más ondas: cuarto, primero y tercero', () => {
-    const conOndas = ONDAS_GALERIA.map((_, i) => i).filter((i) => ONDAS_GALERIA[i]! > 0);
-    const orden = conOndas.sort((a, b) => ONDAS_GALERIA[a]! - ONDAS_GALERIA[b]!);
-    expect(ORDEN_VALVULAS).toEqual(orden);
-    expect(ORDEN_VALVULAS).toEqual([3, 0, 2]);
-  });
-});
-
-describe('puzle 3', () => {
-  const mover = (...acciones: AccionBalanza[]): string[] => {
-    let estado: EstadoBalanza = BALANZA_INICIAL;
-    return acciones.map((accion) => {
-      const paso = moverBalanza(estado, accion);
-      estado = paso.estado;
-      return paso.efecto;
-    });
-  };
-
-  it('se resuelve soplando, subiendo al plato y volviendo a soplar', () => {
-    expect(mover('soplar', 'subir', 'soplar')).toEqual(['cruza', 'sube', 'elevado']);
-  });
-
-  it('no hay otra solución de tres pasos ni una más corta', () => {
-    const acciones: readonly AccionBalanza[] = ['soplar', 'subir', 'bajar'];
-    const tres = acciones.flatMap((a) => acciones.flatMap((b) => acciones.map((d) => [a, b, d])));
-    const validas = tres.filter((camino) => mover(...camino).includes('elevado'));
-    expect(validas).toEqual([['soplar', 'subir', 'soplar']]);
-  });
-
-  it('no se puede quedar atascado', () => {
-    expect(mover('subir', 'soplar', 'soplar', 'soplar', 'subir', 'bajar', 'subir', 'soplar')).toEqual(
-      ['alto', 'cruza', 'cruza', 'cruza', 'sube', 'baja', 'sube', 'elevado'],
-    );
-  });
-});
-
-describe('puzle 4', () => {
-  const tirar = (...palancas: number[]): Agujas =>
-    palancas.reduce((agujas, palanca) => moverPalanca(agujas, palanca), AGUJAS_INICIALES);
-
-  /** Pulsaciones mínimas para dejarlo en verde, o null si no se puede. */
-  const minimo = (palancas: readonly number[]): number | null => {
-    const vistas = new Map([[String(AGUJAS_INICIALES), { agujas: AGUJAS_INICIALES, pasos: 0 }]]);
-    for (const { agujas, pasos } of vistas.values()) {
-      if (enVerde(agujas)) return pasos;
-      for (const palanca of palancas) {
-        const nuevas = moverPalanca(agujas, palanca);
-        if (!vistas.has(String(nuevas))) {
-          vistas.set(String(nuevas), { agujas: nuevas, pasos: pasos + 1 });
-        }
-      }
-    }
-    return null;
-  };
-
-  it('se resuelve en cuatro tirones, en cualquier orden', () => {
-    expect(minimo([0, 1, 2])).toBe(4);
-    expect(enVerde(tirar(0, 1, 1, 2))).toBe(true);
-    expect(enVerde(tirar(2, 1, 0, 1))).toBe(true);
-  });
-
-  it('no se puede resolver sin engrasar la palanca oxidada', () => {
-    expect(minimo([0, 1, 2].filter((palanca) => palanca !== PALANCA_OXIDADA))).toBeNull();
-  });
-});
-
 describe('mapa', () => {
   it('al dejar el taller hay dos caminos, y tres al conseguir el fuelle', () => {
     const galeria = enGaleria('seQueda');
@@ -191,14 +79,15 @@ describe('mapa', () => {
       'sotano',
       'pasarela',
     ]);
+    expect(puedeEntrar(galeria, 'tejados')).toBe(true);
   });
 
   it('la caldera y Zancuda se pueden hacer en cualquier orden', () => {
     const conFuelle = hacer(enGaleria('acompana'), 'galeria', 'valvulas', 'jaula');
     expect(toca(conFuelle, 'caldera') && toca(conFuelle, 'balanza')).toBe(true);
-    const zancudaAntes = hacer(conFuelle, 'balanza', 'zancuda');
+    const zancudaAntes = hacer(conFuelle, 'balanza', 'farola', 'zancuda');
     expect(toca(zancudaAntes, 'caldera')).toBe(true);
-    const calderaAntes = hacer(conFuelle, 'aceitera', 'caldera', 'palanca', 'presion');
+    const calderaAntes = hacer(conFuelle, 'aceitera', 'caldera', 'junta', 'presion');
     expect(toca(calderaAntes, 'balanza')).toBe(true);
   });
 
@@ -206,6 +95,13 @@ describe('mapa', () => {
     for (const partida of PARTIDAS) {
       expect(hayPaso(partida, 'galeria', 'desvan')).toBe(partida.vapor === 'casas');
       expect(hayPaso(partida, 'sotano', 'desvan')).toBe(partida.vapor === 'organo');
+    }
+  });
+
+  it('Zancuda no está en el puente hasta que se levanta de los tejados, y al irse abre un atajo', () => {
+    for (const partida of PARTIDAS) {
+      if (hecho(partida, 'zancuda')) expect(hecho(partida, 'farola')).toBe(true);
+      expect(hayPaso(partida, 'tejados', 'desvan')).toBe(hecho(partida, 'farola'));
     }
   });
 
@@ -219,7 +115,7 @@ describe('mapa', () => {
   });
 
   it('no deja entrar en una pantalla sin camino', () => {
-    expect(irA(nuevaPartida(), 'taller').pantalla).toBe('llegada');
+    expect(irA(nuevaPartida(), 'calle').pantalla).toBe('llegada');
     expect(irA(porDecidir(), 'galeria').pantalla).toBe('taller');
   });
 });
@@ -233,18 +129,10 @@ describe('partida', () => {
     }
   });
 
-  it('todas las combinaciones de decisiones llegan a un final, y se ven los tres', () => {
+  it('todas las combinaciones de decisiones llegan al final', () => {
     const acabadas = PARTIDAS.filter((p) => hecho(p, 'final'));
     const caminos = new Set(acabadas.map((p) => [p.carcoma, p.zancuda, p.vapor, p.nido].join()));
     expect(caminos.size).toBe(2 * 2 * 2 * 3);
-    expect(new Set(acabadas.map(desenlace))).toEqual(new Set(FINALES));
-  });
-
-  it('el nido y los compañeros deciden el final', () => {
-    const base = { ...nuevaPartida(), carcoma: 'seQueda', zancuda: 'acompana' } as const;
-    expect(desenlace({ ...base, nido: 'campana' })).toBe('concierto');
-    expect(desenlace({ ...base, nido: 'viaje' })).toBe('banda');
-    expect(desenlace({ ...base, nido: 'tubo' })).toBe('silencio');
   });
 
   it('cada objeto se consigue en una zona, se gasta en otra y no se pierde antes', () => {
@@ -253,7 +141,7 @@ describe('partida', () => {
     const cargado = hacer(galeria, 'aceitera', 'ascua');
     expect(objetos(cargado)).toEqual(['aceitera', 'ascua']);
     expect(objetos(hacer(cargado, 'caldera'))).toEqual(['aceitera']);
-    expect(objetos(hacer(cargado, 'caldera', 'palanca'))).toEqual([]);
+    expect(objetos(hacer(cargado, 'caldera', 'junta'))).toEqual([]);
   });
 
   it('el ascua solo existe si Carcoma se queda en la fragua', () => {
@@ -280,7 +168,7 @@ describe('partida', () => {
 
 describe('pistas', () => {
   it('son cada vez más claras', () => {
-    const tubos = hacer(nuevaPartida(), 'tela');
+    const tubos = hacer(nuevaPartida(), 'tela', 'fieltro');
     expect(pista(nuevaPartida(), 0)).toEqual(['tela']);
     expect(pista(tubos, 0)).toEqual(['pajaro']);
     expect(pista(tubos, 1)).toEqual(ORDEN_TUBOS);
@@ -309,17 +197,6 @@ describe('guardado', () => {
     for (const partida of PARTIDAS) expect(leer(guardar(partida))).toEqual(partida);
   });
 
-  it('continúa las partidas de las versiones lineales', () => {
-    const fase2 = '{"version":1,"pantalla":"taller","etapa":"galeria","carcoma":"acompana"}';
-    expect(leer(fase2)).toMatchObject({ pantalla: 'taller', carcoma: 'acompana', zancuda: null });
-    const fase3 =
-      '{"version":1,"pantalla":"puente","etapa":"camara","carcoma":"seQueda","zancuda":"acompana"}';
-    const partida = leer(fase3)!;
-    expect(partida).toMatchObject({ pantalla: 'puente', carcoma: 'seQueda', zancuda: 'acompana' });
-    expect(herramientas(partida)).toEqual(['diapason', 'fuelle']);
-    expect(toca(partida, 'ascua')).toBe(true);
-  });
-
   it.each([
     null,
     '',
@@ -327,14 +204,13 @@ describe('guardado', () => {
     'null',
     '7',
     '{}',
-    '{"version":0,"pantalla":"llegada","etapa":"tela","carcoma":null}',
-    '{"version":1,"pantalla":"luna","etapa":"tela","carcoma":null}',
-    '{"version":1,"pantalla":"taller","etapa":"tela","carcoma":null}',
-    '{"version":1,"pantalla":"taller","etapa":"nada","carcoma":null}',
-    '{"version":2,"pantalla":"llegada","hechos":["tubos"]}',
-    '{"version":2,"pantalla":"camara","hechos":["tela"]}',
-    '{"version":2,"pantalla":"llegada","hechos":["tela","tela"]}',
-    '{"version":2,"pantalla":"llegada"}',
+    '{"version":1,"pantalla":"llegada","etapa":"tela","carcoma":null}',
+    '{"version":2,"pantalla":"llegada","hechos":["tela"]}',
+    '{"version":3,"pantalla":"llegada","hechos":["tubos"]}',
+    '{"version":3,"pantalla":"camara","hechos":["tela"]}',
+    '{"version":3,"pantalla":"luna","hechos":["tela"]}',
+    '{"version":3,"pantalla":"llegada","hechos":["tela","tela"]}',
+    '{"version":3,"pantalla":"llegada"}',
   ])('descarta un guardado que no sirve: %s', (texto) => {
     expect(leer(texto)).toBeNull();
   });
