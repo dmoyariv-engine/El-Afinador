@@ -8,6 +8,8 @@ export type Icono =
   | Respuesta
   | Util
   | 'escuchar'
+  | 'palmada'
+  | 'bostezar'
   | 'esperar'
   | 'jugar'
   | 'mapa'

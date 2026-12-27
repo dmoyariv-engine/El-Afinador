@@ -26,7 +26,7 @@ function fondoSotano(){c.fillStyle='#4a3a26';c.fillRect(0,0,W,H);
  pieza(rec(946,690,108,26,1.4),{base:'#5a4022',tex:[['vetaH',1]],vol:.3,borde:5,tinta:2.3});pieza(rec(978,687,44,9,.8),{base:'#120a05',tex:[],borde:0,tinta:1.8});
  // hueco del montacargas
  pieza(rec(1086,176,176,330,2),{base:'#5a4022',tex:[['veta',1],['mancha',.8],'grano'],vol:.3,trama:.4,borde:6,tinta:2.7});pieza(rec(1106,196,136,300,1.4),{base:'#120a05',tex:[],borde:0,tinta:2.4});for(const x of[1122,1226])linea([[x,196],[x,496]],3,1,'#4a3a20',false);
- penumbra()}
+ acabar('sotano')}
 // Manómetro, sin aguja. La zona buena está arriba, entre dos rojas. Origen en el eje.
 function manometro(){pieza(eli(0,0,46,45,1.2),{base:'#8f6d35',tex:[['oxido',1],['verdin',.8],'grano'],vol:.9,trama:.3,borde:5,tinta:2.5});pieza(eli(0,0,36,35,.7),{base:'#ead7a4',tex:[['mancha',.5]],borde:4,tinta:1.9});
  for(const[a0,a1,col]of[[-2.75,-1.95,'#b0402a'],[-1.95,-1.19,'#4f8a4a'],[-1.19,-.39,'#b0402a']]){c.save();c.beginPath();c.arc(0,0,28,a0+.05,a1-.05);c.lineWidth=9;c.strokeStyle=col;c.globalAlpha=.85;c.stroke();c.restore()}
@@ -53,3 +53,5 @@ function canoCodo(){const q=[];for(let i=0;i<=10;i++){const t=Math.PI+i/10*-Math
  pieza(tiembla(lin([...q,...r]),.8),{base:'#8a6c38',tex:[['oxido',.9],['verdin',.6],'grano'],borde:4,tinta:2.2,dentro(){c.lineWidth=9;c.strokeStyle='rgba(255,225,160,.28)';c.filter=`blur(${3*S}px)`;c.beginPath();c.arc(50,-50,56,Math.PI/2,Math.PI);c.stroke();c.lineWidth=12;c.strokeStyle='rgba(12,6,3,.45)';c.beginPath();c.arc(50,-50,36,Math.PI/2,Math.PI);c.stroke();c.filter='none'}});brida(0,-42,false);brida(42,0,true)}
 // Costra de óxido que no deja girar un tramo. Origen en el centro.
 function costra(){for(let i=0;i<26;i++){const t=rr(0,6.283),d=rr(0,30);pieza(eli(Math.cos(t)*d,Math.sin(t)*d,rr(5,13),rr(4,10),1.4),{base:['#a4561f','#8a3f1a','#b8692c'][i%3],tex:[['mancha',1],'grano'],vol:.6,borde:1,tinta:1.4})}linea([[-34,-20],[-6,4],[30,24]],2.4,.9)}
+// boca de la rampa del carbón, a ras de suelo; origen: su centro
+function carbonera(){pieza(tiembla(lin([[-76,-44],[-64,-60],[64,-60],[76,-44],[76,40],[-76,40]]),1.3),{base:'#5d5540',tex:[['oxido',1],['mancha',.8],'grano'],vol:.4,borde:5,tinta:2.7});pieza(tiembla(lin([[-58,-36],[-50,-46],[50,-46],[58,-36],[58,36],[-58,36]]),1),{base:'#0c0705',tex:[],borde:0,tinta:2.3});linea([[-40,34],[-8,-30]],3,.6,'#3f2b17',false);linea([[44,34],[14,-30]],3,.6,'#3f2b17',false);for(const[x,y]of[[-68,-46],[68,-46],[-68,32],[68,32]])remache(x,y,3.4);for(let i=0;i<11;i++)pieza(eli(rr(-50,50),36+rr(-3,8),rr(7,12),rr(5,9),1),{base:'#221813',tex:['grano'],vol:.7,borde:2,tinta:1.5})}

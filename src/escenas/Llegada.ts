@@ -119,7 +119,7 @@ export class Llegada extends Exploracion {
   protected override async alEntrar(): Promise<void> {
     if (hecho(this.partida, 'tela')) return;
     await this.asomarVecina();
-    this.mano.señalar({ x: PAJARO.x, y: PAJARO.y - 70 });
+    this.sugerir({ x: PAJARO.x, y: PAJARO.y - 70 });
   }
 
   private get hayAlegria(): boolean {

@@ -114,7 +114,7 @@ export class Galeria extends Exploracion {
 
   protected override alEntrar(): void {
     // Es la primera vez que hace falta abrir la caja de herramientas.
-    if (toca(this.partida, 'galeria')) this.mano.señalar(this.afinador.sitioCaja);
+    if (toca(this.partida, 'galeria')) this.sugerir(this.afinador.sitioCaja);
   }
 
   /** Los tubos con mecanismo responden; en los otros dos alguien pierde la paciencia. */

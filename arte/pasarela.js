@@ -16,7 +16,7 @@ function fondoPasarela(){lejania();
  arco(74,500);
  // poste de la balanza
  pieza(tiembla(sm([[516,506],[534,470],[546,380],[574,380],[588,470],[606,506]],true,4),1.2),{base:'#6a4826',tex:[['veta',1],['oxido',.4],'grano'],vol:.6,trama:.45,borde:6,tinta:2.6});
- penumbra()}
+ acabar('pasarela')}
 // Brazo de la balanza. Origen en el eje; los extremos quedan a 225 unidades.
 function viga(){pieza(tiembla(lin([[-238,-9],[0,-17],[238,-9],[238,9],[0,17],[-238,9]]),1.2),{base:'#7f6232',tex:[['oxido',1],['verdin',.8],'grano'],vol:.4,trama:.4,borde:5,tinta:2.5});for(const x of[-225,-150,-75,75,150,225])remache(x,0,4);pieza(eli(0,0,22,22,.8),{base:'#a5823f',tex:[['oxido',.8]],vol:.8,borde:4,tinta:2.4});linea([[-10,0],[10,0]],2.4)}
 // Plato. Origen en su articulación, justo debajo.
@@ -32,7 +32,7 @@ function fondoPuente(){c.fillStyle='#b39d64';c.fillRect(0,0,W,H);const g=c.creat
  for(const x of[930,1126]){pieza(rec(x-11,340,22,166,1.2),{base:'#6a4826',tex:[['veta',1],'grano'],cil:.6,trama:.4,borde:4,tinta:2.3});pieza(eli(x,336,14,12,.6),{base:'#a5823f',tex:[['oxido',.9]],vol:.7,borde:3,tinta:2})}
  arco(1208,500);
  pieza(tiembla(sm([[1160,262],[1186,266],[1192,300],[1180,334],[1172,304],[1162,322],[1154,288]],true,3),.9),{base:'#a5321f',tex:['mancha','grano'],trama:.5,sep:3,borde:3,tinta:1.7});
- penumbra()}
+ acabar('puente')}
 // Tablero levadizo. Origen en la bisagra izquierda.
 function puente(){pieza(rec(-6,-7,206,16,1.4),{base:'#7a5530',tex:[['vetaH',1],['mancha',.8],'grano'],vol:.3,trama:.4,borde:4,tinta:2.4});for(let i=0;i<8;i++)linea([[18+i*24,-6],[17+i*24,8]],1.7);for(const x of[4,188])remache(x,1,3.2)}
 // Vecinos que cruzan. Origen entre los pies.

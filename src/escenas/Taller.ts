@@ -14,7 +14,7 @@ import {
   montarTaller,
   type Taller as Decorado,
 } from '../graficos/taller';
-import { completar, decidir, toca, tocaDecidir } from '../logica/partida';
+import { completar, decidir, hecho, toca, tocaDecidir } from '../logica/partida';
 import { CAMINO, Exploracion } from './Exploracion';
 
 const FRAGUA = { x: 836, tamano: 0.75, boca: 1010 };
@@ -56,6 +56,7 @@ export class Taller extends Exploracion {
     }
     if (carcoma === 'seQueda') {
       this.carcoma.setPosition(FRAGUA.x, SUELO).setScale(-FRAGUA.tamano, FRAGUA.tamano);
+      if (hecho(this.partida, 'remiendo')) this.carcoma.remendar();
       this.soplarSiempre();
     }
 
@@ -94,7 +95,7 @@ export class Taller extends Exploracion {
 
   protected override async alEntrar(): Promise<void> {
     if (tocaDecidir(this.partida, 'carcoma')) await this.decidirCarcoma();
-    if (toca(this.partida, 'carcoma')) this.mano.señalar({ x: SITIO_RIVAL, y: SUELO - 110 });
+    if (toca(this.partida, 'carcoma')) this.sugerir({ x: SITIO_RIVAL, y: SUELO - 110 });
   }
 
   override update(tiempo: number, delta: number): void {
@@ -117,6 +118,7 @@ export class Taller extends Exploracion {
       alto: 220,
       desde: this.carcoma.x - 230,
       alUsar: () => this.tocarCarcoma(),
+      con: { retal: () => this.coserRemiendo() },
     });
   }
 
@@ -219,8 +221,34 @@ export class Taller extends Exploracion {
       this.carcoma.mostrar('dormida');
     } else {
       sonido.efecto('acierto');
+      if (toca(this.partida, 'remiendo')) this.pensar(['retal', 'carcoma'], 2400);
     }
     await this.esperar(400);
+  }
+
+  /** Un retal bien cosido: Carcoma ya no pierde aire y sopla más fuerte. */
+  private async coserRemiendo(): Promise<void> {
+    if (!toca(this.partida, 'remiendo')) return this.tocarCarcoma();
+    this.empunar(null);
+    await this.caminar(this.carcoma.x - 130);
+    this.afinador.mirarA(this.carcoma.x);
+    for (let i = 0; i < 4; i++) {
+      this.afinador.actuar();
+      sonido.efecto('tictac');
+      await this.esperar(280);
+    }
+    this.carcoma.remendar();
+    this.progresar(completar(this.partida, 'remiendo'));
+    this.carcoma.mostrar('inflarse');
+    sonido.gesto('inflarse');
+    this.destellar(this.carcoma.x, SUELO - 100, 170);
+    await this.esperar(850);
+    this.carcoma.mostrar('afinada');
+    sonido.efecto('fragua');
+    this.destellar(FRAGUA.boca, 440, 260, 1400);
+    await this.esperar(500);
+    sonido.efecto('victoria');
+    await this.esperar(900);
   }
 
   /** Por un momento se le ve de niño, creciendo de marca en marca junto a la Maestra. */

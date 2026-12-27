@@ -3,6 +3,7 @@ import { sonido } from '../audio/sonido';
 import type { Pantalla } from '../datos/aventura';
 import type { IdCriatura } from '../datos/criaturas';
 import type { Herramienta } from '../datos/herramientas';
+import type { Ademan } from '../graficos/ademanes';
 import type { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
 import { Mano } from '../graficos/Mano';
@@ -23,7 +24,14 @@ export const DUELO: Record<IdCriatura, string> = {
   carcoma: 'CombateCarcoma',
   zancuda: 'CombateZancuda',
   guardiana: 'CombateGuardiana',
+  polillas: 'CombatePolillas',
+  bostezo: 'CombateBostezo',
 };
+
+/** Lo que hace el afinador mientras se piensa la jugada: gestos cortos y casi sin ruido. */
+const PENSANDO: readonly Ademan[] = ['gorro', 'mazo', 'rascarse', 'mirar'];
+const PIENSA_TRAS = 7000;
+const TIC = 500;
 
 /** Lo común a todos los combates: temple, acciones, herramientas, ayuda y salida. */
 export abstract class Duelo extends Phaser.Scene {
@@ -62,6 +70,25 @@ export abstract class Duelo extends Phaser.Scene {
     sonido.musica(afinacion(this.partida));
     this.cameras.main.fadeIn(300, 20, 16, 13);
     void this.empezar();
+    this.entretener();
+  }
+
+  /** Si se tarda en decidir, el afinador se entretiene. Cualquier jugada lo interrumpe. */
+  private entretener(): void {
+    let quieto = 0;
+    let ultimo: Ademan | null = null;
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => (quieto = 0));
+    this.time.addEvent({
+      delay: TIC,
+      loop: true,
+      callback: () => {
+        quieto = this.ocupado || this.afinador.distraido ? 0 : quieto + TIC;
+        if (quieto < PIENSA_TRAS) return;
+        quieto = 0;
+        ultimo = Phaser.Utils.Array.GetRandom(PENSANDO.filter((ademan) => ademan !== ultimo));
+        void this.afinador.hacer(ultimo);
+      },
+    });
   }
 
   /** Dibuja el tablero y sus botones. */
@@ -77,16 +104,17 @@ export abstract class Duelo extends Phaser.Scene {
     this.temple.poner(total);
   }
 
-  /** Un botón por herramienta. Las repetidas se gastan una a una. */
+  /** Un botón por herramienta, en filas. Las repetidas se gastan una a una. */
   protected ponerUtiles(
     herramientas: readonly Herramienta[],
     x: number,
     y: number,
     alPulsar: (herramienta: Herramienta) => void,
+    porFila = Infinity,
   ): void {
     this.utiles = herramientas.map((herramienta, i) => ({
       herramienta,
-      boton: new Boton(this, x + i * 118, y, {
+      boton: new Boton(this, x + (i % porFila) * 118, y + Math.floor(i / porFila) * 114, {
         icono: herramienta,
         lado: 112,
         escala: 0.7,

@@ -1,6 +1,6 @@
 import type { Gesto } from './gestos';
 
-export type IdCriatura = 'carcoma' | 'zancuda' | 'guardiana';
+export type IdCriatura = 'carcoma' | 'zancuda' | 'guardiana' | 'polillas' | 'bostezo';
 
 /** Combate 1, de memoria: gestos que Carcoma repite en bucle, uno por turno. */
 export const PATRON_CARCOMA: readonly Gesto[] = ['inflarse', 'aflojarse', 'chirriar'];
@@ -63,4 +63,68 @@ export const GUARDIANA: DatosGuardiana = {
   barrido: ['centro', 'izquierda', 'centro', 'derecha'],
   barridoNervioso: ['centro', 'centro', 'derecha', 'centro', 'centro', 'izquierda'],
   turnosRuido: 2,
+};
+
+export type Punto = readonly [columna: number, fila: number];
+
+/** Combate 4, de luz. */
+export interface DatosPolillas {
+  readonly columnas: number;
+  readonly filas: number;
+  /** Columna en la que empieza el afinador. */
+  readonly salida: number;
+  /** Lámparas que cuelgan: como mucho una por columna, con su cadena hasta el suelo. */
+  readonly lamparas: readonly Punto[];
+  /** Cuál de ellas es el farol grande. */
+  readonly farol: number;
+  readonly encendidas: readonly number[];
+  readonly cueros: readonly Punto[];
+  readonly nubes: readonly Punto[];
+}
+
+export const POLILLAS: DatosPolillas = {
+  columnas: 7,
+  filas: 3,
+  salida: 3,
+  lamparas: [
+    [3, 0],
+    [5, 0],
+    [0, 2],
+    [6, 1],
+    [1, 0],
+  ],
+  farol: 0,
+  encendidas: [1],
+  cueros: [
+    [2, 0],
+    [4, 1],
+    [1, 2],
+  ],
+  nubes: [
+    [2, 1],
+    [0, 0],
+    [5, 1],
+  ],
+};
+
+export type AlientoBostezo = 'inspira' | 'espira';
+
+/** Combate 5, de respiración. */
+export interface DatosBostezo {
+  /** Bocanadas que caben en cada pulmón. */
+  readonly lleno: number;
+  /** Compuerta junto a la que empieza el afinador. */
+  readonly salida: number;
+  readonly pulmones: readonly number[];
+  readonly abiertas: readonly boolean[];
+  /** Cómo respira, en bucle. */
+  readonly respiracion: readonly AlientoBostezo[];
+}
+
+export const BOSTEZO: DatosBostezo = {
+  lleno: 2,
+  salida: 1,
+  pulmones: [0, 0, 1],
+  abiertas: [true, false, true],
+  respiracion: ['inspira', 'inspira', 'espira', 'espira'],
 };

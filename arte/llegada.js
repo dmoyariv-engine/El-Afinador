@@ -26,7 +26,7 @@ function fondoLlegada(){lejania();
  pieza(tiembla(sm([[-60,250],[60,262],[150,330],[178,430],[150,528],[70,592],[-60,606]],true,5),1.6),{base:'#7a5e36',tex:[['oxido',.9],['verdin',.8],['mancha',.8],'grano'],vol:.6,trama:.5,borde:8,tinta:2.8});
  pieza(tiembla(sm([[-60,290],[46,300],[118,356],[138,430],[116,506],[50,556],[-60,566]],true,5),1.2),{base:'#120a05',tex:[],borde:0,tinta:2.4});
  for(let i=0;i<9;i++){const t=-1.45+i*.36;remache(-8+Math.cos(t)*168,430+Math.sin(t)*152,4)}
- penumbra()}
+ acabar('llegada')}
 // Hoja del portón. Origen en el centro del borde inferior: sube al abrirse.
 function hoja(){pieza(tiembla(sm([[-70,0],[-70,-180],[-50,-238],[0,-262],[50,-238],[70,-180],[70,0]],true,5),1),{base:'#6a4826',tex:[['veta',1],['mancha',.8],'grano'],vol:.4,trama:.4,borde:6,tinta:2.4});
  for(const x of[-36,0,36])linea([[x,-3],[x,x?-236:-256]],1.9,.8);for(const y of[-44,-168]){pieza(rec(-69,y,138,16,1),{base:'#8b6a35',tex:[['oxido',1],'grano'],vol:.3,borde:3,tinta:1.7});for(let i=0;i<5;i++)remache(-54+i*27,y+8,2.6)}

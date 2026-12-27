@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BARRIOS,
   DECISIONES,
   HECHOS,
   ORDEN_TUBOS,
@@ -8,6 +9,8 @@ import {
   type Hecho,
 } from '../src/datos/aventura';
 import {
+  afinacion,
+  ayudas,
   completar,
   decidir,
   guardar,
@@ -16,6 +19,7 @@ import {
   herramientas,
   irA,
   leer,
+  lugarDe,
   nuevaPartida,
   objetos,
   pendientes,
@@ -44,15 +48,18 @@ const porDecidir = (): Partida =>
 const enGaleria = (carcoma: 'seQueda' | 'acompana'): Partida =>
   irA(decidir(porDecidir(), 'carcoma', carcoma), 'galeria');
 
-/** Todas las partidas a las que se puede llegar, sin contar en qué pantalla se está. */
-function todas(): readonly Partida[] {
+/** Todas las partidas a las que se llega desde una, sin pasar de cierto hecho ni contar la pantalla. */
+function todas(inicio: Partida, hasta: Hecho): readonly Partida[] {
+  const posibles = HECHOS.slice(0, HECHOS.indexOf(hasta) + 1);
   const clave = (p: Partida): string =>
-    JSON.stringify([[...p.hechos].sort(), p.carcoma, p.zancuda, p.vapor, p.nido]);
-  const inicio = nuevaPartida();
+    JSON.stringify([
+      [...p.hechos].sort(),
+      ...(Object.keys(DECISIONES) as Decision[]).map((decision) => p[decision]),
+    ]);
   const vistas = new Map([[clave(inicio), inicio]]);
   for (const partida of vistas.values()) {
     const siguientes = [
-      ...HECHOS.filter((cual) => toca(partida, cual)).map((cual) => completar(partida, cual)),
+      ...posibles.filter((cual) => toca(partida, cual)).map((cual) => completar(partida, cual)),
       ...(Object.keys(DECISIONES) as Decision[])
         .filter((decision) => tocaDecidir(partida, decision))
         .flatMap((decision) =>
@@ -65,7 +72,13 @@ function todas(): readonly Partida[] {
   }
   return [...vistas.values()];
 }
-const PARTIDAS = todas();
+/** Primer barrio. */
+const PARTIDAS = todas(nuevaPartida(), 'registro');
+const CERRADAS = PARTIDAS.filter((p) => hecho(p, 'registro'));
+/** Segundo barrio. Del primero solo le importa si Carcoma viaja con el afinador. */
+const FUELLES = (['seQueda', 'acompana'] as const).flatMap((carcoma) =>
+  todas(CERRADAS.find((p) => p.carcoma === carcoma)!, 'aliento'),
+);
 
 describe('mapa', () => {
   it('al dejar el taller hay dos caminos, y tres al conseguir el fuelle', () => {
@@ -114,6 +127,21 @@ describe('mapa', () => {
     }
   });
 
+  it('en Los Fuelles hay tres caminos abiertos a la vez', () => {
+    const abajo = hacer(CERRADAS[0]!, 'cuerda', 'carros', 'cortina', 'farol');
+    expect(vecinas(abajo, 'plaza').map(({ pantalla }) => pantalla)).toEqual([
+      'pozo',
+      'curtiduria',
+      'entonadores',
+      'mina',
+    ]);
+    expect(pendientes(abajo)).toEqual(expect.arrayContaining(['tapon', 'llama', 'patron']));
+    for (const partida of FUELLES) {
+      expect(hayPaso(partida, 'sotano', 'mina')).toBe(hecho(partida, 'llama'));
+      expect(hayPaso(partida, 'mina', 'garganta')).toBe(partida.bostezo !== null);
+    }
+  });
+
   it('no deja entrar en una pantalla sin camino', () => {
     expect(irA(nuevaPartida(), 'calle').pantalla).toBe('llegada');
     expect(irA(porDecidir(), 'galeria').pantalla).toBe('taller');
@@ -123,16 +151,31 @@ describe('mapa', () => {
 describe('partida', () => {
   it('desde cualquier situación se puede llegar al final', () => {
     // Quedarse sin nada pendiente solo puede significar que se ha terminado.
-    for (const partida of PARTIDAS) {
+    for (const partida of [...PARTIDAS, ...FUELLES]) {
       const quedan = pendientes(partida);
-      expect(quedan.length === 0).toBe(hecho(partida, 'final'));
+      expect(quedan.length === 0).toBe(hecho(partida, 'aliento'));
+      // Y a lo pendiente siempre se puede ir.
+      for (const cual of quedan) expect(puedeEntrar(partida, lugarDe(partida, cual)), cual).toBe(true);
     }
   });
 
   it('todas las combinaciones de decisiones llegan al final', () => {
-    const acabadas = PARTIDAS.filter((p) => hecho(p, 'final'));
-    const caminos = new Set(acabadas.map((p) => [p.carcoma, p.zancuda, p.vapor, p.nido].join()));
+    const caminos = new Set(CERRADAS.map((p) => [p.carcoma, p.zancuda, p.vapor, p.nido].join()));
     expect(caminos.size).toBe(2 * 2 * 2 * 3);
+    // Y desde cualquiera de ellas se cierra el segundo barrio, decida lo que decida.
+    for (const opcion of [0, 1] as const) {
+      for (const cerrada of CERRADAS) {
+        let partida = cerrada;
+        for (let i = 0; i < HECHOS.length && !hecho(partida, 'aliento'); i++) {
+          const [cual] = pendientes(partida);
+          partida =
+            cual! in DECISIONES && tocaDecidir(partida, cual as Decision)
+              ? decidir(partida, cual as Decision, DECISIONES[cual as Decision][opcion]!)
+              : completar(partida, cual as Hecho);
+        }
+        expect(hecho(partida, 'aliento')).toBe(true);
+      }
+    }
   });
 
   it('cada objeto se consigue en una zona, se gasta en otra y no se pierde antes', () => {
@@ -181,12 +224,16 @@ describe('pistas', () => {
     expect(pista(sotano, 0)[0]).toBe('arriba');
   });
 
-  it('nunca faltan mientras quede algo por hacer', () => {
-    for (const partida of PARTIDAS) {
-      if (hecho(partida, 'final')) continue;
+  it.each([
+    ['el primer barrio', PARTIDAS],
+    ['Los Fuelles, con Carcoma en su taller', FUELLES.filter((p) => p.carcoma === 'seQueda')],
+    ['Los Fuelles, con Carcoma de viaje', FUELLES.filter((p) => p.carcoma === 'acompana')],
+  ])('nunca faltan en %s mientras quede algo por hacer', (_barrio, partidas) => {
+    for (const partida of partidas) {
+      if (hecho(partida, 'aliento')) continue;
       for (const pantalla of PANTALLAS) {
         const aqui = irA(partida, pantalla);
-        if (aqui.pantalla === pantalla) expect(pista(aqui, 0).length).toBeGreaterThan(0);
+        if (aqui.pantalla === pantalla && !pista(aqui, 0).length) expect.fail(pantalla);
       }
     }
   });
@@ -194,7 +241,22 @@ describe('pistas', () => {
 
 describe('guardado', () => {
   it('recupera la misma partida en cualquier situación', () => {
-    for (const partida of PARTIDAS) expect(leer(guardar(partida))).toEqual(partida);
+    for (const partida of [...PARTIDAS, ...FUELLES]) {
+      expect(leer(guardar(partida))).toEqual(partida);
+    }
+  });
+
+  it('una partida acabada cuando solo había un barrio sigue por el segundo', () => {
+    for (const partida of CERRADAS) {
+      const antigua = JSON.stringify({
+        ...(JSON.parse(guardar(partida)) as object),
+        hechos: partida.hechos.map((cual) => (cual === 'registro' ? 'final' : cual)),
+        polillas: undefined,
+        bostezo: undefined,
+      });
+      expect(leer(antigua)).toEqual(partida);
+      expect(puedeEntrar(leer(antigua)!, 'pozo')).toBe(true);
+    }
   });
 
   it.each([
@@ -213,5 +275,26 @@ describe('guardado', () => {
     '{"version":3,"pantalla":"llegada"}',
   ])('descarta un guardado que no sirve: %s', (texto) => {
     expect(leer(texto)).toBeNull();
+  });
+});
+
+describe('lo que cambia según lo hecho', () => {
+  it('el remiendo se le cose a Carcoma donde esté, y le da otro soplido', () => {
+    for (const partida of FUELLES.filter((p) => hecho(p, 'remiendo'))) {
+      expect(lugarDe(partida, 'remiendo')).toBe(
+        partida.carcoma === 'acompana' ? 'curtiduria' : 'taller',
+      );
+      expect(ayudas(partida).herramientas.filter((h) => h === 'fuelle')).toHaveLength(2);
+      if (partida.carcoma === 'acompana') expect(ayudas(partida).golpeParado).toBe(true);
+    }
+  });
+
+  it('cada barrio se afina por separado', () => {
+    for (const { cierre, pantallas } of BARRIOS) {
+      const lista = [...PARTIDAS, ...FUELLES].filter((p) => hecho(p, cierre));
+      const todo = lista.reduce((a, b) => (b.hechos.length > a.hechos.length ? b : a));
+      expect(afinacion(irA(todo, pantallas[0]!))).toBeGreaterThan(0.8);
+    }
+    expect(afinacion(irA(CERRADAS[0]!, 'pozo'))).toBe(0);
   });
 });

@@ -4,15 +4,24 @@ import { Calle } from './escenas/Calle';
 import { Camara } from './escenas/Camara';
 import { Carga } from './escenas/Carga';
 import { Cine } from './escenas/Cine';
+import { Columnas } from './escenas/Columnas';
+import { CombateBostezo } from './escenas/CombateBostezo';
 import { CombateCarcoma } from './escenas/CombateCarcoma';
 import { CombateGuardiana } from './escenas/CombateGuardiana';
+import { CombatePolillas } from './escenas/CombatePolillas';
 import { CombateZancuda } from './escenas/CombateZancuda';
+import { Curtiduria } from './escenas/Curtiduria';
 import { Desvan } from './escenas/Desvan';
+import { Entonadores } from './escenas/Entonadores';
 import { Galeria } from './escenas/Galeria';
+import { Garganta } from './escenas/Garganta';
 import { Inicio } from './escenas/Inicio';
 import { Llegada } from './escenas/Llegada';
+import { Mina } from './escenas/Mina';
 import { Pasarela } from './escenas/Pasarela';
 import { aplicarVolumen, Pausa } from './escenas/Pausa';
+import { Plaza } from './escenas/Plaza';
+import { Pozo } from './escenas/Pozo';
 import { Puente } from './escenas/Puente';
 import { Sotano } from './escenas/Sotano';
 import { Taller } from './escenas/Taller';
@@ -62,9 +71,18 @@ const juego = new Phaser.Game({
     Pasarela,
     Puente,
     Camara,
+    Pozo,
+    Plaza,
+    Curtiduria,
+    Entonadores,
+    Mina,
+    Garganta,
+    Columnas,
     CombateCarcoma,
     CombateZancuda,
     CombateGuardiana,
+    CombatePolillas,
+    CombateBostezo,
     Pausa,
   ],
 });

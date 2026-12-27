@@ -4,7 +4,7 @@ function sueloAncho(x0,x1){const sy=478,w=x1-x0;pieza(rec(x0-10,sy,w+20,260,1),{
  let y=sy;for(const h of[16,22,30,42,58,80]){c.save();const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(255,220,150,.16)');g.addColorStop(.2,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,4,.5)');c.fillStyle=g;c.fillRect(x0,y,w,h);c.restore();y+=h;const p=[];for(let x=x0;x<=x1;x+=w/Math.round(w/320))p.push([x,y+rr(-3,3)]);linea(p,2.4);for(let i=0;i<w/320;i++){const x=rr(x0,x1);linea([[x,y-h],[x+rr(-6,6),y]],1.6);if(h>35){remache(x-8,y-h*.5,1.8);remache(x+8,y-h*.5,1.8)}}}
  trama({x:x0,y:sy,w,h:242},.03,7,.3,(u,v)=>.2+.3*v)}
 // Oscurece los bordes de una pantalla ancha sin manchar el centro.
-function penumbraAncha(w){c.save();const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(14,7,2,.5)');g.addColorStop(.25,'rgba(14,7,2,0)');g.addColorStop(.72,'rgba(14,7,2,0)');g.addColorStop(1,'rgba(14,7,2,.66)');c.fillStyle=g;c.globalCompositeOperation='source-atop';c.fillRect(0,0,w,H);for(const[a,b]of[[0,260],[w,w-260]]){const q=c.createLinearGradient(a,0,b,0);q.addColorStop(0,'rgba(14,7,2,.7)');q.addColorStop(1,'rgba(14,7,2,0)');c.fillStyle=q;c.fillRect(Math.min(a,b),0,260,H)}c.restore()}
+function penumbraAncha(w){c.save();const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${OSCURO},.5)`);g.addColorStop(.25,`rgba(${OSCURO},0)`);g.addColorStop(.72,`rgba(${OSCURO},0)`);g.addColorStop(1,`rgba(${OSCURO},.66)`);c.fillStyle=g;c.globalCompositeOperation='source-atop';c.fillRect(0,0,w,H);for(const[a,b]of[[0,260],[w,w-260]]){const q=c.createLinearGradient(a,0,b,0);q.addColorStop(0,`rgba(${OSCURO},.7)`);q.addColorStop(1,`rgba(${OSCURO},0)`);c.fillStyle=q;c.fillRect(Math.min(a,b),0,260,H)}c.restore()}
 /* Casa hecha en un tubo. v: ventanas [dx, y, ancho, alto]; p: dx de la puerta. */
 const CASAS_CALLE=[
  {x:300,w:158,y:86,b:'#6d5431',p:26,v:[[-44,150,30,46],[14,158,30,46],[-40,270,28,42]],balcon:216},
@@ -38,13 +38,13 @@ function fondoCalle(){
  // la tubería por la que bajan los ronquidos, medio hundida en el suelo
  cano(2436,-10,2436,470,34,'#7b6238');cano(2436,470,2436,545,34,'#7b6238');cano(1000,548,2452,548,30,'#7b6238');for(const x of[1020,1220,1500,1780,1900,2010,2250,2400])pieza(rec(x-8,530,16,36,1),{base:'#8b6a35',tex:[['oxido',1]],borde:2,tinta:1.8});for(const y of[60,300,420])pieza(rec(2415,y,42,14,1),{base:'#8b6a35',tex:[['oxido',1]],borde:2,tinta:1.8});
  pieza(tiembla(sm([[2092,546],[2098,528],[2162,528],[2168,546]],true,4),.8),{base:'#8b6a35',tex:[['oxido',1],['verdin',.6]],vol:.6,borde:3,tinta:2.2});pieza(eli(2130,528,32,8,.5),{base:'#120a05',tex:[],borde:0,tinta:1.9});
- penumbraAncha(ANCHO_CALLE)}
+ acabar('calle',()=>penumbraAncha(ANCHO_CALLE))}
 function fondoCalleLejos(){const w=1920;c.fillStyle='#a08c5a';c.fillRect(0,0,w,H);{const g=c.createRadialGradient(900,180,20,930,320,1100);g.addColorStop(0,'#ecd79a');g.addColorStop(.3,'#b49a5e');g.addColorStop(.7,'#6c5a38');g.addColorStop(1,'#33271a');c.fillStyle=g;c.fillRect(0,0,w,H)}
  for(let i=0;i<24;i++){const x=i*84+rr(-12,12),q=rr(46,78);tubo(x,q,rr(-20,190),520,{base:'#ac955c',tex:[['mancha',.5],['veta',.35]],cil:.55,trama:.1,m:.6,t:.9,boca:rr(320,420)})}
  for(let i=0;i<16;i++)ventana(rr(60,1860),rr(110,330),9,16,R()<.45);
  // puentes entre los tubos
  for(const[x0,y0,x1,y1]of[[120,250,560,236],[700,180,1180,196],[1260,270,1800,250]]){linea([[x0,y0],[(x0+x1)/2,(y0+y1)/2+16],[x1,y1]],5,.7,'#4a3620');for(let i=0;i<=14;i++){const t=i/14,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t+16*4*t*(1-t)*.9;linea([[x,y],[x,y-20]],1.4,.6)}linea([[x0,y0-20],[(x0+x1)/2,(y0+y1)/2-4],[x1,y1-20]],1.8,.7)}
- velo('#d6bf82',[.5,.35]);c.save();c.fillStyle='rgba(214,191,130,.42)';c.fillRect(1280,0,w-1280,H);c.restore();halo(900,180,520,'#ffe9b0',.5)}
+ velo('#d6bf82',[.5,.35]);c.save();c.fillStyle='rgba(214,191,130,.42)';c.fillRect(1280,0,w-1280,H);c.restore();halo(900,180,520,'#ffe9b0',.5);acabar('calleLejos',()=>{})}
 // Las mismas ventanas, encendidas, y guirnaldas: aparece al despertar el barrio.
 function calleLuces(){for(const{x,p,v}of CASAS_CALLE){for(const[dx,y,w,h]of v)ventana(x+dx,y,w,h,true);halo(x+p,470,70,'#ffb347',.35)}
  const guirnalda=(a,b,k)=>{const n=Math.round((b[0]-a[0])/34);for(let i=1;i<n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t+k*4*t*(1-t)*.97;linea([[x,y],[x,y+7]],1.4);pieza(eli(x,y+13,6,7,.4),{base:['#ffcf6a','#e8793c','#7fb8a4','#f0e0b0'][i%4],tex:[],vol:.4,borde:1,tinta:1.5});halo(x,y+13,26,'#ffc868',.45)}};

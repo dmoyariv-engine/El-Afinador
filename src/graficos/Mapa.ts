@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import { PASOS, type Pantalla } from '../datos/aventura';
-import { hayPaso, puedeEntrar, type Partida } from '../logica/partida';
+import { BARRIOS, PASOS, type Pantalla } from '../datos/aventura';
+import { barrio, hayPaso, puedeEntrar, type Partida } from '../logica/partida';
 import { ALTO, ANCHO, borde, DENSIDAD, pieza } from './piezas';
 import { zonaTactil } from './zona';
 
@@ -17,22 +17,64 @@ const SITIO: Record<Pantalla, readonly [x: number, y: number]> = {
   pasarela: [1110, 470],
   puente: [1110, 300],
   camara: [980, 130],
+  pozo: [500, 104],
+  curtiduria: [190, 262],
+  plaza: [500, 262],
+  entonadores: [900, 262],
+  mina: [410, 446],
+  columnas: [1010, 446],
+  garganta: [720, 610],
 };
 const FICHA = { ancho: 196, alto: 116 };
+/** Por dónde se pasa de un barrio al de arriba o al de abajo. */
+const FLECHA = { x: 1206, arriba: 190, abajo: 620 };
 
 /** Enseña las zonas conocidas y sus caminos. Devuelve a cuál se quiere ir, o null si se cierra. */
 export async function abrirMapa(scene: Phaser.Scene, partida: Partida): Promise<Pantalla | null> {
+  const izquierda = borde(scene);
+  const sombra = scene.add
+    .rectangle(izquierda + ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.86)
+    .setDepth(2)
+    .setAlpha(0);
+  scene.tweens.add({ targets: sombra, alpha: 1, duration: 200 });
+  let cual = barrio(partida);
+  for (;;) {
+    const elegida = await elegirEnBarrio(scene, partida, cual);
+    sonido.efecto('boton');
+    if (typeof elegida === 'number') {
+      cual = elegida;
+      continue;
+    }
+    scene.tweens.add({
+      targets: sombra,
+      alpha: 0,
+      duration: 180,
+      onComplete: () => sombra.destroy(),
+    });
+    return elegida;
+  }
+}
+
+/** Un barrio cada vez. Un número es el barrio que se quiere ver. */
+async function elegirEnBarrio(
+  scene: Phaser.Scene,
+  partida: Partida,
+  cual: number,
+): Promise<Pantalla | number | null> {
   const conocida = (pantalla: Pantalla): boolean => partida.visitadas.includes(pantalla);
   const abierta = (pantalla: Pantalla): boolean => puedeEntrar(partida, pantalla);
-  const sombra = scene.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.86);
-  const caminos = scene.add.graphics();
+  const suyas = BARRIOS[cual]!.pantallas;
   const izquierda = borde(scene);
-  const capa = scene.add.container(izquierda, 0, [sombra, caminos]).setDepth(2).setAlpha(0);
+  const caminos = scene.add.graphics();
+  const capa = scene.add.container(izquierda, 0, [caminos]).setDepth(2).setAlpha(0);
 
   for (const [a, , b] of PASOS) {
     if (!hayPaso(partida, a, b)) continue;
-    const [ax, ay] = SITIO[a];
-    const [bx, by] = SITIO[b];
+    const dentro = [a, b].filter((p) => suyas.includes(p));
+    if (!dentro.length) continue;
+    const [ax, ay] = SITIO[dentro[0]!];
+    // Lo que sale del barrio se pierde por arriba o por abajo.
+    const [bx, by] = dentro[1] ? SITIO[dentro[1]] : [ax, suyas.includes(a) ? ALTO + 20 : -20];
     for (const [ancho, color] of [
       [16, 0x1a0f07],
       [8, 0xa5823f],
@@ -40,7 +82,7 @@ export async function abrirMapa(scene: Phaser.Scene, partida: Partida): Promise<
       caminos.lineStyle(ancho, color).lineBetween(ax, ay, bx, by);
     }
   }
-  const pantallas = (Object.keys(SITIO) as Pantalla[]).filter((p) => conocida(p) || abierta(p));
+  const pantallas = suyas.filter((p) => conocida(p) || abierta(p));
   for (const pantalla of pantallas) {
     const [x, y] = SITIO[pantalla];
     const aqui = pantalla === partida.pantalla;
@@ -56,13 +98,19 @@ export async function abrirMapa(scene: Phaser.Scene, partida: Partida): Promise<
     ]);
     if (aqui) capa.add(pieza(scene, x + 4, y + 56, 'afinador_cabeza').setScale(1.1 / DENSIDAD));
   }
+  const otros = [cual - 1, cual + 1].filter((otro) => BARRIOS[otro]?.pantallas.some(conocida));
+  for (const otro of otros) {
+    const arriba = otro < cual;
+    const flecha = pieza(scene, FLECHA.x, arriba ? FLECHA.arriba : FLECHA.abajo, 'salida');
+    capa.add(flecha.setScale(1.3 / DENSIDAD).setAngle(arriba ? -90 : 90));
+  }
   scene.tweens.add({ targets: capa, alpha: 1, duration: 200 });
 
-  const elegida = await new Promise<Pantalla | null>((resolver) => {
+  const elegida = await new Promise<Pantalla | number | null>((resolver) => {
     const zonas = [
       zonaTactil(scene, izquierda + ANCHO / 2, ALTO / 2, ANCHO, ALTO).setDepth(2),
     ];
-    const cerrar = (destino: Pantalla | null) => (): void => {
+    const cerrar = (destino: Pantalla | number | null) => (): void => {
       for (const zona of zonas) zona.destroy();
       resolver(destino);
     };
@@ -73,8 +121,12 @@ export async function abrirMapa(scene: Phaser.Scene, partida: Partida): Promise<
       const zona = zonaTactil(scene, izquierda + x, y, FICHA.ancho, FICHA.alto).setDepth(3);
       zonas.push(zona.once(Phaser.Input.Events.POINTER_UP, cerrar(pantalla)));
     }
+    for (const otro of otros) {
+      const y = otro < cual ? FLECHA.arriba : FLECHA.abajo;
+      const zona = zonaTactil(scene, izquierda + FLECHA.x, y, 130, 130).setDepth(3);
+      zonas.push(zona.once(Phaser.Input.Events.POINTER_UP, cerrar(otro)));
+    }
   });
-  sonido.efecto('boton');
   scene.tweens.add({
     targets: capa,
     alpha: 0,

@@ -13,7 +13,7 @@ const rueda=(x,y,r,n,b)=>{const p=[];for(let i=0;i<n*4;i++){const t=i/(n*4)*6.28
 function suelo(){{const sy=478;pieza(rec(-10,sy,1300,260,1),{base:'#5e452a',tex:[['vetaH',1],['mancha',.9],'grano'],borde:0,tinta:2});
  let y=sy;for(const h of[16,22,30,42,58,80]){c.save();const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(255,220,150,.16)');g.addColorStop(.2,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,4,.5)');c.fillStyle=g;c.fillRect(0,y,W,h);c.restore();y+=h;linea([[0,y+rr(-2,2)],[320,y+rr(-3,3)],[640,y+rr(-3,3)],[960,y+rr(-3,3)],[1280,y+rr(-2,2)]],2.4);for(let i=0;i<4;i++){const x=rr(0,1280);linea([[x,y-h],[x+rr(-6,6),y]],1.6);if(h>35){remache(x-8,y-h*.5,1.8);remache(x+8,y-h*.5,1.8)}}}
  trama({x:0,y:sy,w:W,h:242},.03,7,.3,(u,v)=>.12+.4*Math.abs(u-.45)+.3*v)}}
-function penumbra(){c.save();{const g=c.createRadialGradient(640,330,260,640,360,860);g.addColorStop(0,'rgba(20,10,4,0)');g.addColorStop(1,'rgba(14,7,2,.86)');c.fillStyle=g;c.fillRect(0,0,W,H)}c.restore();}
+function penumbra(){c.save();{const g=c.createRadialGradient(640,330,260,640,360,860);g.addColorStop(0,'rgba(20,10,4,0)');g.addColorStop(1,`rgba(${OSCURO},.86)`);c.fillStyle=g;c.fillRect(0,0,W,H)}c.restore();}
 // Colgada de su propio cable: el origen está en el techo, para que se balancee.
 function lampara(){linea([[0,0],[1,118]],1.5);pieza(tiembla(lin([[-7,118],[7,118],[25,138],[-25,138]]),.8),{base:'#4f4a35',tex:[['oxido',1],'grano'],vol:.6,borde:3});pieza(eli(0,141,9,8,.3),{base:'#3a2c1c',tex:['grano'],vol:.5,borde:1,tinta:1.2})}
 // Bombilla encendida, sobre la apagada. Origen en su centro.

@@ -134,6 +134,12 @@ const EFECTOS = {
     { onda: 'sawtooth', desde: 174, hasta: 82, retraso: 1.4, duracion: 1.8, volumen: 0.07 },
     { onda: 'sawtooth', desde: 181, hasta: 84, retraso: 1.4, duracion: 1.8, volumen: 0.07 },
   ],
+  // El mismo aullido, cuando cabía en brazos.
+  aullidito: [
+    { onda: 'triangle', desde: 392, hasta: 698, duracion: 0.5, volumen: 0.09 },
+    { onda: 'triangle', desde: 399, hasta: 712, duracion: 0.5, volumen: 0.09 },
+    { onda: 'triangle', desde: 698, hasta: 349, retraso: 0.5, duracion: 0.6, volumen: 0.09 },
+  ],
   latido: [0, 0.26].map((retraso) => ({ desde: 58, hasta: 42, retraso, duracion: 0.2, volumen: 0.3 })),
   apagon: [{ onda: 'triangle', desde: 520, hasta: 90, duracion: 0.35, volumen: 0.12 }],
   corcho: [{ onda: 'triangle', desde: 240, hasta: 760, duracion: 0.09, volumen: 0.22 }],
@@ -159,7 +165,76 @@ const EFECTOS = {
   ],
   farol: acorde([1046.5, 1568], 0.05, 0.3),
   derrota: [{ onda: 'triangle', desde: 260, hasta: 65, duracion: 1.2, volumen: 0.25 }],
+  // Alguien enorme respira debajo del suelo.
+  inspira: [
+    { onda: 'triangle', desde: 48, hasta: 118, duracion: 1.2, volumen: 0.2 },
+    { onda: 'sawtooth', desde: 300, hasta: 760, duracion: 1.1, volumen: 0.012 },
+  ],
+  espira: [
+    { onda: 'triangle', desde: 112, hasta: 44, duracion: 1.3, volumen: 0.2 },
+    { onda: 'sawtooth', desde: 700, hasta: 240, duracion: 1.2, volumen: 0.012 },
+  ],
+  bostezo: [
+    { onda: 'triangle', desde: 190, hasta: 420, duracion: 0.45, volumen: 0.14 },
+    { onda: 'triangle', desde: 420, hasta: 120, retraso: 0.45, duracion: 0.75, volumen: 0.14 },
+  ],
+  granBostezo: [
+    { onda: 'sawtooth', desde: 52, hasta: 150, duracion: 1.3, volumen: 0.09 },
+    { onda: 'triangle', desde: 78, hasta: 225, duracion: 1.3, volumen: 0.16 },
+    { onda: 'sawtooth', desde: 150, hasta: 40, retraso: 1.3, duracion: 1.7, volumen: 0.09 },
+    { onda: 'triangle', desde: 225, hasta: 60, retraso: 1.3, duracion: 1.7, volumen: 0.16 },
+  ],
+  aleteo: Array.from({ length: 7 }, (_, i) => ({
+    onda: 'triangle' as const,
+    desde: 760 + ((i * 370) % 420),
+    hasta: 520 + ((i * 370) % 420),
+    retraso: i * 0.055,
+    duracion: 0.05,
+    volumen: 0.035,
+  })),
+  palmada: [
+    { onda: 'square', desde: 190, hasta: 70, duracion: 0.08, volumen: 0.13 },
+    { onda: 'sawtooth', desde: 1400, hasta: 500, duracion: 0.05, volumen: 0.04 },
+  ],
+  agua: [0, 0.1, 0.17, 0.29].map((retraso, i) => ({
+    desde: 260 + i * 60,
+    hasta: 620 + i * 90,
+    retraso,
+    duracion: 0.12,
+    volumen: 0.08,
+  })),
+  // Los ruiditos del afinador y de lo que hay por las calles. Suenan solos: muy bajos.
+  toque: [{ onda: 'triangle', desde: 620, hasta: 380, duracion: 0.045, volumen: 0.07 }],
+  suspiro: [{ onda: 'sawtooth', desde: 900, hasta: 320, duracion: 0.45, volumen: 0.012 }],
+  silbido: [784, 1046.5, 1318.5, 1046.5, 1568].map((desde, i) => ({
+    desde,
+    hasta: desde * 1.012,
+    retraso: i * 0.3,
+    duracion: i === 4 ? 0.6 : 0.26,
+    volumen: 0.045,
+  })),
+  estornudo: [
+    { onda: 'triangle', desde: 380, hasta: 640, duracion: 0.12, volumen: 0.08 },
+    { onda: 'sawtooth', desde: 1300, hasta: 260, retraso: 0.12, duracion: 0.2, volumen: 0.05 },
+  ],
+  viento: [
+    { onda: 'sawtooth', desde: 260, hasta: 520, duracion: 0.7, volumen: 0.012 },
+    { onda: 'sawtooth', desde: 520, hasta: 210, retraso: 0.7, duracion: 0.9, volumen: 0.012 },
+  ],
+  goteo: [{ desde: 900, hasta: 1700, duracion: 0.06, volumen: 0.07 }],
+  chillido: [0, 0.09].map((retraso) => ({
+    onda: 'triangle' as const,
+    desde: 2300,
+    hasta: 3000,
+    retraso,
+    duracion: 0.06,
+    volumen: 0.035,
+  })),
+  tintineo: acorde([1975.5, 2637], 0.06, 0.4),
+  crujido: [{ onda: 'sawtooth', desde: 170, hasta: 240, duracion: 0.22, volumen: 0.02 }],
 } as const satisfies Record<string, readonly Tono[]>;
+
+export type Efecto = keyof typeof EFECTOS;
 
 /** Sonido sintetizado con Web Audio. El navegador solo lo permite tras un toque. */
 class Sonido {
@@ -276,7 +351,7 @@ class Sonido {
     this.tocar(GESTOS[gesto]);
   }
 
-  efecto(efecto: keyof typeof EFECTOS): void {
+  efecto(efecto: Efecto): void {
     this.tocar(EFECTOS[efecto]);
   }
 

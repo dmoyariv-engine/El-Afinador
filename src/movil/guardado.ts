@@ -30,7 +30,15 @@ export function cargarPartida(): Partida | null {
 }
 
 /** Cinemáticas que se pueden volver a ver desde el menú. */
-export const RECUERDOS = ['origen', 'despertar', 'marcha', 'ojo'] as const;
+export const RECUERDOS = [
+  'origen',
+  'despertar',
+  'marcha',
+  'ojo',
+  'descenso',
+  'siesta',
+  'suelo',
+] as const;
 export type Recuerdo = (typeof RECUERDOS)[number];
 
 export function recuerdosVistos(): readonly Recuerdo[] {

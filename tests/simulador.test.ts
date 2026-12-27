@@ -3,11 +3,19 @@ import type { Resumen } from '../simulador/azar';
 import {
   ESTRATEGIAS_DUELO,
   simularAcecho,
+  simularEnjambre,
+  simularPulmones,
   simularZancos,
   type EstrategiaDuelo,
 } from '../simulador/duelos';
 import { ESTRATEGIAS, simular } from '../simulador/simulador';
-import { GUARDIANA, PATRON_CARCOMA, ZANCUDA } from '../src/datos/criaturas';
+import {
+  BOSTEZO,
+  GUARDIANA,
+  PATRON_CARCOMA,
+  POLILLAS,
+  ZANCUDA,
+} from '../src/datos/criaturas';
 
 /** Con las que piensan bastan menos partidas: juegan casi siempre igual. */
 const PARTIDAS: Record<EstrategiaDuelo, number> = { azar: 1000, prudente: 100, pistas: 1 };
@@ -25,6 +33,12 @@ const resultados: Record<string, Record<string, Resumen>> = {
   ),
   guardiana: Object.fromEntries(
     DUELOS.map((nombre) => [nombre, simularAcecho(GUARDIANA, nombre, PARTIDAS[nombre])]),
+  ),
+  polillas: Object.fromEntries(
+    DUELOS.map((nombre) => [nombre, simularEnjambre(POLILLAS, nombre, PARTIDAS[nombre])]),
+  ),
+  bostezo: Object.fromEntries(
+    DUELOS.map((nombre) => [nombre, simularPulmones(BOSTEZO, nombre, PARTIDAS[nombre])]),
   ),
 };
 
@@ -50,10 +64,12 @@ describe.each(Object.entries(resultados))('partidas contra %s', (criatura, datos
 /** Todas las ayudas que pueden juntarse según lo decidido. */
 const si = [false, true];
 const AYUDAS = si.flatMap((golpeParado) =>
-  si.flatMap((calma) => [0, 1].map((templeExtra) => ({ golpeParado, calma, templeExtra }))),
+  si.flatMap((calma) => [0, 1, 2].map((templeExtra) => ({ golpeParado, calma, templeExtra }))),
 );
 
 it.each(AYUDAS)('las ayudas no regalan ningún combate: %j', (ayuda) => {
   expect(simularZancos(ZANCUDA, 'azar', 500, ayuda).victorias).toBeLessThan(0.15);
   expect(simularAcecho(GUARDIANA, 'azar', 500, ayuda).victorias).toBeLessThan(0.15);
+  expect(simularEnjambre(POLILLAS, 'azar', 500, ayuda).victorias).toBeLessThan(0.15);
+  expect(simularPulmones(BOSTEZO, 'azar', 500, ayuda).victorias).toBeLessThan(0.15);
 });

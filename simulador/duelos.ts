@@ -1,4 +1,9 @@
-import type { DatosGuardiana, DatosZancuda } from '../src/datos/criaturas';
+import type {
+  DatosBostezo,
+  DatosGuardiana,
+  DatosPolillas,
+  DatosZancuda,
+} from '../src/datos/criaturas';
 import {
   accionesAcecho,
   iniciarAcecho,
@@ -7,6 +12,22 @@ import {
   type EstadoAcecho,
   type PreparacionAcecho,
 } from '../src/logica/acecho';
+import {
+  accionesEnjambre,
+  iniciarEnjambre,
+  moverEnjambre,
+  planEnjambre,
+  type EstadoEnjambre,
+  type PreparacionEnjambre,
+} from '../src/logica/enjambre';
+import {
+  accionesPulmones,
+  iniciarPulmones,
+  moverPulmones,
+  planPulmones,
+  type EstadoPulmones,
+  type PreparacionPulmones,
+} from '../src/logica/pulmones';
 import {
   accionesZancos,
   iniciarZancos,
@@ -128,6 +149,52 @@ export function simularAcecho(
         const lejos = Math.min(...metas.map((en) => Math.abs(en - estado.puesto)));
         return enNido * 12 + (estado.telas.includes('mano') ? 6 : 0) - lejos;
       },
+    },
+    estrategia,
+    partidas,
+  );
+}
+
+export function simularEnjambre(
+  datos: DatosPolillas,
+  estrategia: EstrategiaDuelo,
+  partidas: number,
+  preparacion: PreparacionEnjambre = {},
+): Resumen {
+  return simularDuelo<EstadoEnjambre, ReturnType<typeof accionesEnjambre>[number]>(
+    {
+      inicio: iniciarEnjambre(datos, preparacion),
+      acciones: accionesEnjambre,
+      aplicar: (estado, accion) => moverEnjambre(estado, accion).estado,
+      plan: planEnjambre,
+      avance: ({ nubes }) => {
+        const [x, y] = datos.lamparas[datos.farol]!;
+        return nubes.reduce(
+          (suma, nube) =>
+            suma + (nube ? -Math.max(Math.abs(nube[0] - x), Math.abs(nube[1] - y)) : 14),
+          0,
+        );
+      },
+    },
+    estrategia,
+    partidas,
+  );
+}
+
+export function simularPulmones(
+  datos: DatosBostezo,
+  estrategia: EstrategiaDuelo,
+  partidas: number,
+  preparacion: PreparacionPulmones = {},
+): Resumen {
+  return simularDuelo<EstadoPulmones, ReturnType<typeof accionesPulmones>[number]>(
+    {
+      inicio: iniciarPulmones(datos, preparacion),
+      acciones: accionesPulmones,
+      aplicar: (estado, accion) => moverPulmones(estado, accion).estado,
+      plan: planPulmones,
+      // Vale más el aire que ha llegado más adentro.
+      avance: ({ pulmones }) => pulmones.reduce((suma, aire, i) => suma + aire * (i + 1) * 2, 0),
     },
     estrategia,
     partidas,

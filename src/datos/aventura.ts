@@ -27,7 +27,29 @@ export const HECHOS = [
   'puerta',
   'consuelo',
   'guardiana',
-  'final',
+  'registro',
+  // Segundo barrio: Los Fuelles.
+  'cuerda',
+  'carros',
+  'tapon',
+  'cortina',
+  'farol',
+  'llama',
+  'patron',
+  'parche',
+  'retal',
+  'remiendo',
+  'fuelles',
+  'rueda',
+  'eje',
+  'ritmo',
+  'galerias',
+  'polillas',
+  'fuga',
+  'nivel',
+  'boca',
+  'bostezo',
+  'aliento',
 ] as const;
 export type Hecho = (typeof HECHOS)[number];
 
@@ -42,8 +64,24 @@ export const PANTALLAS = [
   'pasarela',
   'puente',
   'camara',
+  'pozo',
+  'plaza',
+  'curtiduria',
+  'entonadores',
+  'mina',
+  'columnas',
+  'garganta',
 ] as const;
 export type Pantalla = (typeof PANTALLAS)[number];
+
+/** Con qué se cierra cada barrio, y qué pantallas son suyas. */
+export const BARRIOS: readonly {
+  readonly cierre: Hecho;
+  readonly pantallas: readonly Pantalla[];
+}[] = [
+  { cierre: 'registro', pantallas: PANTALLAS.slice(0, 10) },
+  { cierre: 'aliento', pantallas: PANTALLAS.slice(10) },
+];
 
 export const DECISIONES = {
   /** Se queda en la fragua del barrio o viaja con el afinador. */
@@ -53,6 +91,10 @@ export const DECISIONES = {
   vapor: ['casas', 'organo'],
   /** Dónde queda el nido: en una campana, con el afinador, o en su tubo, que se queda mudo. */
   nido: ['campana', 'viaje', 'tubo'],
+  /** Se quedan en el faro y alumbran el barrio, o van con el afinador y le alumbran a él. */
+  polillas: ['seQueda', 'acompana'],
+  /** Es el pulmón del órgano, con el barrio a la espalda, o se marcha y deja un hueco en la plaza. */
+  bostezo: ['pulmon', 'libre'],
 } as const;
 export type Decision = keyof typeof DECISIONES;
 export type Opcion<D extends Decision = Decision> = (typeof DECISIONES)[D][number];
@@ -86,7 +128,28 @@ export const LUGAR_DE: Record<Hecho | Decision, Pantalla> = {
   consuelo: 'camara',
   guardiana: 'camara',
   nido: 'camara',
-  final: 'camara',
+  registro: 'camara',
+  cuerda: 'pozo',
+  carros: 'plaza',
+  tapon: 'plaza',
+  cortina: 'curtiduria',
+  farol: 'curtiduria',
+  llama: 'sotano',
+  patron: 'entonadores',
+  parche: 'curtiduria',
+  retal: 'curtiduria',
+  remiendo: 'taller',
+  fuelles: 'entonadores',
+  rueda: 'mina',
+  eje: 'entonadores',
+  ritmo: 'entonadores',
+  galerias: 'mina',
+  polillas: 'mina',
+  fuga: 'columnas',
+  nivel: 'columnas',
+  boca: 'garganta',
+  bostezo: 'garganta',
+  aliento: 'plaza',
 };
 
 export type Rumbo = 'izquierda' | 'derecha' | 'arriba' | 'abajo';
@@ -105,6 +168,15 @@ export const PASOS = [
   ['pasarela', 'arriba', 'puente'],
   ['puente', 'derecha', 'camara'],
   ['desvan', 'arriba', 'camara'],
+  ['camara', 'abajo', 'pozo'],
+  ['pozo', 'abajo', 'plaza'],
+  ['plaza', 'izquierda', 'curtiduria'],
+  ['plaza', 'derecha', 'entonadores'],
+  ['plaza', 'abajo', 'mina'],
+  ['sotano', 'derecha', 'mina'],
+  ['entonadores', 'abajo', 'columnas'],
+  ['columnas', 'izquierda', 'garganta'],
+  ['mina', 'derecha', 'garganta'],
 ] as const satisfies readonly (readonly [Pantalla, Rumbo, Pantalla])[];
 
 export type Tubo = 'corto' | 'mediano' | 'largo';
@@ -161,7 +233,15 @@ export type Dibujo =
   | 'cano'
   | 'reja'
   | 'nido'
-  | 'tirador';
+  | 'tirador'
+  | 'polillas'
+  | 'bostezo'
+  | 'lampara'
+  | 'cuerda'
+  | 'carro'
+  | 'cuna'
+  | 'cuero'
+  | 'vela';
 
 /** Pistas de cada cosa, de menos a más clara. */
 export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = {
@@ -191,5 +271,35 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   consuelo: [['huevo', 'guardiana']],
   guardiana: [['guardiana']],
   nido: [['nido']],
-  final: [['tirador']],
+  registro: [['tirador']],
+  cuerda: [
+    ['polillas', 'lampara'],
+    ['lampara', 'cuerda'],
+  ],
+  carros: [['carro'], ['cuna', 'carro']],
+  tapon: [['carro', 'corcho']],
+  cortina: [['polillas', 'lampara']],
+  farol: [['farol']],
+  llama: [['farol', 'fuego']],
+  patron: [['patron']],
+  parche: [['patron', 'cuero']],
+  retal: [['cuero']],
+  remiendo: [['retal', 'carcoma']],
+  fuelles: [['parche', 'fuelle']],
+  rueda: [['farol', 'vela'], ['rueda']],
+  eje: [['rueda']],
+  ritmo: [
+    ['rueda', 'ondas1'],
+    ['ondas1', 'ondas1', 'ondas1'],
+  ],
+  galerias: [
+    ['farol', 'vela'],
+    ['vela', 'lampara'],
+  ],
+  polillas: [['polillas']],
+  fuga: [['tapon', 'cano']],
+  nivel: [['valvula', 'cano']],
+  boca: [['ondas3', 'bostezo']],
+  bostezo: [['bostezo']],
+  aliento: [['palanca']],
 };

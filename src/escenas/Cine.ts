@@ -14,10 +14,13 @@ import {
 import type { Partida } from '../logica/partida';
 import { ajustes } from '../movil/ajustes';
 import { anotarRecuerdo, type Recuerdo } from '../movil/guardado';
+import { descenso } from './cines/descenso';
 import { despertar } from './cines/despertar';
 import { marcha } from './cines/marcha';
 import { ojo } from './cines/ojo';
 import { origen } from './cines/origen';
+import { siesta } from './cines/siesta';
+import { suelo } from './cines/suelo';
 
 export interface Guion {
   readonly fondos: readonly NombreFondo[];
@@ -32,7 +35,15 @@ export interface DatosCine {
   readonly luego: { readonly escena: string; readonly datos?: object };
 }
 
-const GUIONES: Record<Recuerdo, Guion> = { origen, despertar, marcha, ojo };
+const GUIONES: Record<Recuerdo, Guion> = {
+  origen,
+  despertar,
+  marcha,
+  ojo,
+  descenso,
+  siesta,
+  suelo,
+};
 const BANDA = 58;
 const SOBRA = 80;
 
