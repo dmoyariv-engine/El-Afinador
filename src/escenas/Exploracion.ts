@@ -9,12 +9,27 @@ import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
 import { abrirMapa } from '../graficos/Mapa';
 import { Pensamiento } from '../graficos/Pensamiento';
-import { ALTO, ANCHO, COLOR, DENSIDAD, encuadrar, pieza, resplandor } from '../graficos/piezas';
+import {
+  ALTO,
+  ANCHO,
+  borde,
+  cargarFondos,
+  COLOR,
+  DENSIDAD,
+  encuadrar,
+  pieza,
+  resplandor,
+  type NombreFondo,
+} from '../graficos/piezas';
 import { Guardiana } from '../graficos/Guardiana';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
 import { afinacion, herramientas, irA, objetos, pista, type Partida } from '../logica/partida';
-import { guardarPartida } from '../movil/guardado';
+import { guardarPartida, type Recuerdo } from '../movil/guardado';
+import { verCine } from './Cine';
+import { DUELO, type DatosDuelo } from './Duelo';
+import { ESCENA } from './nombres';
+import { ponerPausa } from './Pausa';
 
 /** Línea por la que camina el afinador, por delante de los objetos. */
 export const CAMINO = 606;
@@ -26,6 +41,11 @@ const FILA = 130;
 const TAMANO_COMPANERO = 0.5;
 const ESPERA_AYUDA = 14000;
 const PASO_UTIL = 134;
+/** Con tantas pistas pedidas en el mismo sitio, la mano ya señala qué tocar. */
+const PISTAS_ANTES_DE_LA_MANO = 3;
+const SUAVIDAD_CAMARA = 260;
+
+export type Puerta = 'izquierda' | 'derecha' | 'dentro';
 
 export type Companero = Criatura | Zancuda | Guardiana;
 
@@ -44,7 +64,7 @@ interface Objeto {
 export interface Llegada {
   readonly partida: Partida;
   /** Puerta por la que entra el afinador. */
-  readonly por?: 'izquierda' | 'derecha' | 'dentro';
+  readonly por?: Puerta;
 }
 
 /** Lo común a las pantallas de la aventura: caminar, tocar objetos y pedir pistas. */
@@ -61,7 +81,9 @@ export abstract class Exploracion extends Phaser.Scene {
   protected entrada = 480;
   /** Hasta dónde se puede caminar. */
   protected limites: readonly [number, number] = [130, 1190];
-  private por: NonNullable<Llegada['por']> = 'izquierda';
+  /** Punto que enfoca la cámara; null si sigue al afinador. */
+  protected foco: number | null = null;
+  protected por: Puerta = 'izquierda';
   private pensamiento!: Pensamiento;
   private zonaAfinador!: Phaser.GameObjects.Zone;
   private zonaCaja!: Phaser.GameObjects.Zone;
@@ -71,6 +93,15 @@ export abstract class Exploracion extends Phaser.Scene {
   private pistasPedidas = 0;
   private quieto = 0;
 
+  constructor(
+    clave: string,
+    private readonly fondos: readonly NombreFondo[],
+    /** Las pantallas más anchas que el móvil se recorren con la cámara. */
+    protected readonly ancho = ANCHO,
+  ) {
+    super(clave);
+  }
+
   init({ partida, por }: Llegada): void {
     this.partida = partida;
     this.por = por ?? 'izquierda';
@@ -79,16 +110,21 @@ export abstract class Exploracion extends Phaser.Scene {
     this.enMano = null;
     this.entrada = 480;
     this.utiles = [];
-    this.limites = [130, 1190];
+    this.limites = [130, this.ancho - 90];
+    this.foco = null;
     this.ocupado = false;
     this.pistasPedidas = 0;
     this.quieto = 0;
   }
 
+  preload(): void {
+    cargarFondos(this, this.fondos);
+  }
+
   create(): void {
     encuadrar(this);
     this.add
-      .zone(ANCHO / 2, ALTO / 2, ANCHO, ALTO)
+      .zone(this.ancho / 2, ALTO / 2, this.ancho, ALTO)
       .setInteractive()
       .on(Phaser.Input.Events.POINTER_UP, (dedo: Phaser.Input.Pointer) => {
         if (!this.atender()) return;
@@ -97,8 +133,7 @@ export abstract class Exploracion extends Phaser.Scene {
       });
     this.montar();
 
-    const [minimo, maximo] = this.limites;
-    const entrada = { izquierda: 0, derecha: ANCHO, dentro: this.entrada }[this.por];
+    const entrada = { izquierda: 0, derecha: this.ancho, dentro: this.entrada }[this.por];
     this.afinador = new Afinador(this, entrada, CAMINO).setScale(ESCALA);
     if (herramientas(this.partida).includes('diapason')) this.afinador.llevarDiapason();
     const { carcoma, zancuda } = this.partida;
@@ -116,14 +151,35 @@ export abstract class Exploracion extends Phaser.Scene {
     );
     this.pensamiento = new Pensamiento(this);
     this.mano = new Mano(this);
+    ponerPausa(this);
     if (carcoma) this.ponerMapa();
+    this.enfocar(1);
     sonido.musica(afinacion(this.partida));
     this.cameras.main.fadeIn(350, 20, 16, 13);
     void this.actuar(async () => {
-      if (this.por === 'izquierda') await this.caminar(minimo + 90);
-      if (this.por === 'derecha') await this.caminar(maximo - 90);
+      await this.entrar();
       await this.alEntrar();
     });
+  }
+
+  /** Aparece por un lado y da unos pasos. */
+  protected async entrar(): Promise<void> {
+    const [minimo, maximo] = this.limites;
+    if (this.por === 'izquierda') await this.caminar(minimo + 90);
+    if (this.por === 'derecha') await this.caminar(maximo - 90);
+  }
+
+  /** Acerca la cámara a lo que toca mirar; con 1 va de golpe. */
+  private enfocar(parte: number): void {
+    if (this.ancho === ANCHO) return;
+    const centro = Phaser.Math.Clamp(
+      this.foco ?? this.afinador.x,
+      ANCHO / 2,
+      this.ancho - ANCHO / 2,
+    );
+    const camara = this.cameras.main;
+    const actual = borde(this) + ANCHO / 2;
+    camara.centerOn(actual + (centro - actual) * parte, ALTO / 2);
   }
 
   override update(_tiempo: number, delta: number): void {
@@ -131,6 +187,7 @@ export abstract class Exploracion extends Phaser.Scene {
     this.zonaAfinador.setPosition(x, y - 90);
     this.zonaCaja.setPosition(this.afinador.sitioCaja.x, y - 40);
     this.companeros.forEach((criatura, i) => this.seguir(criatura, COLA + i * FILA, delta));
+    this.enfocar(1 - Math.exp(-delta / SUAVIDAD_CAMARA));
     this.quieto = this.ocupado ? 0 : this.quieto + delta;
     if (this.quieto > ESPERA_AYUDA) {
       this.quieto = 0;
@@ -169,6 +226,11 @@ export abstract class Exploracion extends Phaser.Scene {
     return pista(this.partida, vecesPedida);
   }
 
+  /** Lo siguiente que hay que tocar en el puzle de esta pantalla, si lo hay. */
+  protected siguiente(): { readonly x: number; readonly y: number } | null {
+    return null;
+  }
+
   protected progresar(partida: Partida): void {
     this.partida = partida;
     this.pistasPedidas = 0;
@@ -198,18 +260,11 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   /** Sale andando por un lado y cambia de escena. */
-  protected async salir(
-    lado: 'izquierda' | 'derecha',
-    destino: Pantalla | 'inicio',
-  ): Promise<void> {
-    this.limites = [0, ANCHO];
+  protected async salir(lado: 'izquierda' | 'derecha', destino: Pantalla): Promise<void> {
+    this.limites = [0, this.ancho];
     this.cameras.main.fadeOut(500, 20, 16, 13);
-    await this.caminar(lado === 'derecha' ? ANCHO : 0);
+    await this.caminar(lado === 'derecha' ? this.ancho : 0);
     await this.esperar(150);
-    if (destino === 'inicio') {
-      this.scene.start('Inicio');
-      return;
-    }
     this.abrir(destino, lado === 'derecha' ? 'izquierda' : 'derecha');
   }
 
@@ -228,22 +283,36 @@ export abstract class Exploracion extends Phaser.Scene {
     await this.viajar(destino);
   }
 
-  private async viajar(destino: Pantalla): Promise<void> {
+  protected async viajar(destino: Pantalla, por: Puerta = 'dentro'): Promise<void> {
     this.cameras.main.fadeOut(450, 20, 16, 13);
     await this.esperar(480);
-    this.abrir(destino, 'dentro');
+    this.abrir(destino, por);
   }
 
-  private abrir(destino: Pantalla, por: NonNullable<Llegada['por']>): void {
+  /** Cuenta una cinemática y vuelve a esta pantalla, ya cambiada. */
+  protected async contar(recuerdo: Recuerdo, luego?: string): Promise<void> {
+    this.cameras.main.fadeOut(500, 13, 8, 5);
+    await this.esperar(540);
+    verCine(this, {
+      recuerdo,
+      partida: this.partida,
+      luego: {
+        escena: luego ?? this.scene.key,
+        datos: { partida: this.partida, por: 'dentro' } satisfies Llegada,
+      },
+    });
+  }
+
+  private abrir(destino: Pantalla, por: Puerta): void {
     this.progresar(irA(this.partida, destino));
     this.scene.start(ESCENA[destino], { partida: this.partida, por } satisfies Llegada);
   }
 
   private ponerMapa(): void {
-    new Boton(this, 1216, 64, {
+    new Boton(this, 1112, 58, {
       icono: 'mapa',
-      lado: 116,
-      escala: 0.72,
+      lado: 104,
+      escala: 0.6,
       alPulsar: () => {
         if (!this.atender()) return;
         void this.caminar(this.afinador.x);
@@ -253,7 +322,9 @@ export abstract class Exploracion extends Phaser.Scene {
           if (destino) await this.viajar(destino);
         });
       },
-    });
+    })
+      .fijar()
+      .setDepth(1);
   }
 
   /** A partir de ahora la criatura sigue al afinador. */
@@ -266,7 +337,7 @@ export abstract class Exploracion extends Phaser.Scene {
   protected async combatir(criatura: IdCriatura): Promise<void> {
     this.cameras.main.fadeOut(300, 20, 16, 13);
     await this.esperar(320);
-    this.scene.start('Combate', { partida: this.partida, criatura });
+    this.scene.start(DUELO[criatura], { partida: this.partida } satisfies DatosDuelo);
   }
 
   /** La herramienta sale de su escondite, luce un momento y va a la caja. */
@@ -352,7 +423,8 @@ export abstract class Exploracion extends Phaser.Scene {
     if (!this.atender()) return;
     void this.caminar(this.afinador.x);
     sonido.efecto('boton');
-    this.pensar(this.dibujosPista(this.pistasPedidas++), 3200);
+    this.pensar(this.dibujosPista(this.pistasPedidas), 3200);
+    if (++this.pistasPedidas > PISTAS_ANTES_DE_LA_MANO) this.mano.señalar(this.siguiente());
   }
 
   protected pensar(dibujos: Parameters<Pensamiento['mostrar']>[2], duracion: number): void {
@@ -373,7 +445,12 @@ export abstract class Exploracion extends Phaser.Scene {
     const tiene: readonly Util[] = [...herramientas(this.partida), ...objetos(this.partida)];
     const ayuda = this.dibujosPista(0);
     const medio = ((tiene.length - 1) / 2) * PASO_UTIL;
-    const centro = Phaser.Math.Clamp(this.afinador.x, 80 + medio, ANCHO - 80 - medio);
+    const izquierda = borde(this);
+    const centro = Phaser.Math.Clamp(
+      this.afinador.x,
+      izquierda + 80 + medio,
+      izquierda + ANCHO - 80 - medio,
+    );
     this.utiles = tiene.map((icono, i) => {
       const boton = new Boton(this, centro - medio + i * PASO_UTIL, this.afinador.y - 250, {
         icono,
@@ -438,14 +515,3 @@ export abstract class Exploracion extends Phaser.Scene {
     });
   }
 }
-
-export const ESCENA: Record<Pantalla, string> = {
-  llegada: 'Llegada',
-  taller: 'Taller',
-  galeria: 'Galeria',
-  pasarela: 'Pasarela',
-  puente: 'Puente',
-  sotano: 'Sotano',
-  desvan: 'Desvan',
-  camara: 'Camara',
-};

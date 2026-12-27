@@ -579,6 +579,106 @@
     0.5,
     0.5
   ],
+  "fondo_zancos": [
+    0,
+    0
+  ],
+  "tabla_luz": [
+    0.5,
+    0.5
+  ],
+  "pisada": [
+    0.5,
+    0.51429
+  ],
+  "zanco": [
+    0.5,
+    0.04878
+  ],
+  "zanco_pie": [
+    0.52632,
+    0.69565
+  ],
+  "mariposa_si": [
+    0.5,
+    0.62963
+  ],
+  "mariposa_no": [
+    0.5,
+    0.62963
+  ],
+  "fondo_acecho": [
+    0,
+    0
+  ],
+  "columna": [
+    0.5,
+    0.96648
+  ],
+  "golpeador_cobre_si": [
+    0.5,
+    0.5
+  ],
+  "golpeador_cobre_no": [
+    0.5,
+    0.5
+  ],
+  "golpeador_verdin_si": [
+    0.5,
+    0.5
+  ],
+  "golpeador_verdin_no": [
+    0.5,
+    0.5
+  ],
+  "jiron": [
+    0.5,
+    0.52174
+  ],
+  "haz": [
+    0.5,
+    0.0458
+  ],
+  "aviso_mirada": [
+    0.5,
+    0.5
+  ],
+  "onda_elegir": [
+    0.5,
+    0.5
+  ],
+  "boton_esperar": [
+    0.5,
+    0.4878
+  ],
+  "boton_pausa": [
+    0.5,
+    0.4878
+  ],
+  "boton_ajustes": [
+    0.5,
+    0.4878
+  ],
+  "boton_recuerdos": [
+    0.5,
+    0.4878
+  ],
+  "boton_nueva": [
+    0.5,
+    0.4878
+  ],
+  "boton_casa": [
+    0.5,
+    0.4878
+  ],
+  "boton_cerrar": [
+    0.5,
+    0.4878
+  ],
+  "boton_si": [
+    0.5,
+    0.4878
+  ],
   "boton_aceitera": [
     0.5,
     0.4878

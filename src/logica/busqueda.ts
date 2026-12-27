@@ -33,7 +33,8 @@ export function camino<E, A>(
       const siguiente: Nodo = { estado, accion, padre: nodo };
       if (resuelto(estado)) {
         const pasos: A[] = [];
-        for (let n: Nodo | null = siguiente; n?.accion; n = n.padre) pasos.unshift(n.accion);
+        // El nodo inicial es el único sin padre y no lleva acción.
+        for (let n = siguiente; n.padre; n = n.padre) pasos.unshift(n.accion as A);
         return pasos;
       }
       cola.push(siguiente);

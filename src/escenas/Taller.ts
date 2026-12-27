@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import { sacudir } from '../graficos/efectos';
 import { ORDEN_CAMPANAS } from '../datos/aventura';
 import { Criatura } from '../graficos/Criatura';
 import { elegir } from '../graficos/Eleccion';
@@ -198,7 +199,7 @@ export class Taller extends Exploracion {
     await this.esperar(350);
     this.carcoma.mostrar('chirriar');
     sonido.efecto('despertar');
-    this.cameras.main.shake(500, 0.006);
+    sacudir(this, 500, 0.006);
     this.afinador.recibirGolpe();
     await this.esperar(1000);
     this.carcoma.mostrar('oculto');

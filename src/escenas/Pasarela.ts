@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import type { Dibujo } from '../datos/aventura';
+import { sacudir } from '../graficos/efectos';
 import { lampara, polvo } from '../graficos/escenario';
 import { pieza } from '../graficos/piezas';
 import { BALANZA_INICIAL, moverBalanza, type EstadoBalanza } from '../logica/balanza';
@@ -198,7 +199,7 @@ export class Pasarela extends Exploracion {
       },
       'Bounce.out',
     );
-    this.cameras.main.shake(140, 0.004);
+    sacudir(this, 140, 0.004);
   }
 
   /** Desde el plato pasa a la pasarela de arriba y sale por la derecha. */

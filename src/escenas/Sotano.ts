@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
 import { lampara, polvo } from '../graficos/escenario';
 import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
@@ -249,7 +250,7 @@ export class Sotano extends Exploracion {
       const luz = resplandor(this, PALANCA.x + i * PALANCA.paso, 232, 100, 0x9fe08a);
       this.tweens.add({ targets: luz, alpha: 0, duration: 1300, onComplete: () => luz.destroy() });
     }
-    this.cameras.main.shake(700, 0.003);
+    sacudir(this, 700, 0.003);
     await this.esperar(1300);
     await this.repartirVapor();
   }
@@ -261,7 +262,7 @@ export class Sotano extends Exploracion {
     this.progresar(decidir(this.partida, 'vapor', elegido));
     await this.esperar(800);
     sonido.efecto('fragua');
-    this.cameras.main.shake(900, 0.004);
+    sacudir(this, 900, 0.004);
     await this.esperar(500);
     if (elegido === 'organo') {
       sonido.efecto('porton');

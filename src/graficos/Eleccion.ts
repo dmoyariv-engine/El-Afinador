@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { DECISIONES, type Decision, type Opcion } from '../datos/aventura';
-import { ALTO, ANCHO, DENSIDAD, pieza, type NombrePieza } from './piezas';
+import { ALTO, ANCHO, borde, DENSIDAD, pieza, type NombrePieza } from './piezas';
 import { zonaTactil } from './zona';
 
 /** Una viñeta por opción: enseña lo que pasará, sin texto. */
@@ -12,9 +12,11 @@ export async function elegir<D extends Decision>(
   const opciones: readonly Opcion<D>[] = DECISIONES[decision];
   const paso = opciones.length > 2 ? 412 : 536;
   const tamano = opciones.length > 2 ? 0.94 : 1.15;
-  const lugar = (i: number): number => ANCHO / 2 + (i - (opciones.length - 1) / 2) * paso;
+  const lugar = (i: number): number => borde(scene) + ANCHO / 2 + (i - (opciones.length - 1) / 2) * paso;
 
-  const sombra = scene.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.72).setAlpha(0);
+  const sombra = scene.add
+    .rectangle(borde(scene) + ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.72)
+    .setAlpha(0);
   scene.tweens.add({ targets: sombra, alpha: 1, duration: 300 });
   const vinetas = opciones.map((opcion, i) => {
     const nombre = `vineta_${decision}_${opcion}` as NombrePieza;

@@ -1,4 +1,5 @@
 import { sonido } from '../audio/sonido';
+import { sacudir } from '../graficos/efectos';
 import { DECISIONES } from '../datos/aventura';
 import { montarCamara, NIDO, REGISTRO, type DecoradoCamara } from '../graficos/camara';
 import { elegir } from '../graficos/Eleccion';
@@ -74,7 +75,7 @@ export class Camara extends Exploracion {
     if (!toca(this.partida, 'guardiana')) return;
     this.guardiana.mostrar('chirriar');
     sonido.gesto('chirriar');
-    this.cameras.main.shake(400, 0.005);
+    sacudir(this, 400, 0.005);
     this.afinador.recibirGolpe();
     await this.esperar(900);
     this.guardiana.mostrar('oculto');
@@ -233,7 +234,7 @@ export class Camara extends Exploracion {
     sonido.efecto('valvula');
     this.tweens.add({ targets: registro, scale: 1.5 / DENSIDAD, duration: 260, ease: 'Back.out' });
     await this.esperar(350);
-    this.cameras.main.shake(1500, 0.006);
+    sacudir(this, 1500, 0.006);
     sonido.efecto('victoria');
     for (let i = 0; i < 4; i++) {
       const luz = resplandor(this, 500 + i * 130, 200, 260, i % 2 ? COLOR.crema : COLOR.luz);

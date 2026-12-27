@@ -1,10 +1,26 @@
 import * as Phaser from 'phaser';
 import type { Respuesta } from '../datos/gestos';
 import type { Util } from '../datos/objetos';
-import { cambiarPieza, pieza } from './piezas';
+import { cambiarPieza, fijar, pieza } from './piezas';
 import { zonaTactil } from './zona';
 
-export type Icono = Respuesta | Util | 'escuchar' | 'jugar' | 'repetir' | 'mapa' | 'sonido' | 'mudo';
+export type Icono =
+  | Respuesta
+  | Util
+  | 'escuchar'
+  | 'esperar'
+  | 'jugar'
+  | 'mapa'
+  | 'pausa'
+  | 'ajustes'
+  | 'recuerdos'
+  | 'nueva'
+  | 'casa'
+  | 'cerrar'
+  | 'si'
+  | 'mas'
+  | 'menos'
+  | 'saltar';
 
 interface Opciones {
   readonly icono: Icono;
@@ -17,6 +33,7 @@ interface Opciones {
 /** Botón táctil redondo. Actúa al levantar el dedo dentro de él. */
 export class Boton extends Phaser.GameObjects.Container {
   private readonly placa: Phaser.GameObjects.Image;
+  private readonly zona: Phaser.GameObjects.Zone;
   private activo = true;
 
   constructor(scene: Phaser.Scene, x: number, y: number, opciones: Opciones) {
@@ -29,6 +46,7 @@ export class Boton extends Phaser.GameObjects.Container {
     scene.add.existing(this);
 
     const zona = zonaTactil(scene, x, y, lado);
+    this.zona = zona;
     this.once(Phaser.GameObjects.Events.DESTROY, () => zona.destroy());
     let apoyado = false;
     const soltar = (): void => {
@@ -50,6 +68,26 @@ export class Boton extends Phaser.GameObjects.Container {
 
   cambiarIcono(icono: Icono): void {
     cambiarPieza(this.placa, `boton_${icono}`);
+  }
+
+  /** Un botón oculto tampoco se puede tocar. */
+  override setVisible(visible: boolean): this {
+    this.zona?.setVisible(visible);
+    if (this.zona?.input) this.zona.input.enabled = visible;
+    return super.setVisible(visible);
+  }
+
+  /** La zona táctil va siempre a la misma altura que el dibujo. */
+  override setDepth(valor: number): this {
+    this.zona.setDepth(valor);
+    return super.setDepth(valor);
+  }
+
+  /** Se queda en su sitio de la pantalla aunque la cámara se mueva. */
+  fijar(): this {
+    fijar(this);
+    fijar(this.zona);
+    return this;
   }
 
   activar(activo: boolean): void {

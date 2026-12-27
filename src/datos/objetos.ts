@@ -10,7 +10,7 @@ export type Util = Herramienta | Objeto;
 
 /** Hecho en el que se gasta cada objeto. El que lo consigue se llama igual que él. */
 export const SE_GASTA_EN: Record<Objeto, Hecho> = {
-  aceitera: 'palanca',
+  aceitera: 'junta',
   ascua: 'caldera',
   manivela: 'puerta',
   huevo: 'consuelo',

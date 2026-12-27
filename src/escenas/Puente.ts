@@ -1,4 +1,5 @@
 import { sonido } from '../audio/sonido';
+import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
 import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
 import { DENSIDAD, pieza } from '../graficos/piezas';
@@ -82,7 +83,7 @@ export class Puente extends Exploracion {
     await this.esperar(430);
     zancuda.mostrar('embestir');
     sonido.efecto('despertar');
-    this.cameras.main.shake(450, 0.008);
+    sacudir(this, 450, 0.008);
     this.afinador.recibirGolpe();
     await this.esperar(1100);
     zancuda.mostrar('oculto');

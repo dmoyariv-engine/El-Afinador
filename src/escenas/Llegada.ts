@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import { sacudir } from '../graficos/efectos';
 import { ORDEN_TUBOS, type Tubo } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
 import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
@@ -154,7 +155,7 @@ export class Llegada extends Exploracion {
     await this.esperar(900);
     await this.moverPostigos(-0.5, 1, 110);
     sonido.efecto('golpeSeco');
-    this.cameras.main.shake(90, 0.002);
+    sacudir(this, 90, 0.002);
     this.vecina.setVisible(false);
   }
 
@@ -262,7 +263,7 @@ export class Llegada extends Exploracion {
     sonido.efecto('victoria');
     await this.esperar(500);
     sonido.efecto('porton');
-    this.cameras.main.shake(900, 0.003);
+    sacudir(this, 900, 0.003);
     this.tweens.addCounter({
       from: 0,
       to: 1,

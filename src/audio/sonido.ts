@@ -46,6 +46,11 @@ const campana = (desde: number): readonly Tono[] => [
 const MELODIA: readonly (number | null)[] = [
   392, 523.25, 659.25, 523.25, 783.99, null, 659.25, 587.33, 523.25, null, 440, 523.25, 392, null,
 ];
+
+/** La nana de la Maestra: la misma melodía, despacio y en menor. */
+const NANA: readonly (number | null)[] = [
+  392, null, 466.16, 392, 311.13, null, 349.23, 392, 261.63, null, 293.66, 311.13, 261.63, null,
+];
 const COMPAS_MS = 620;
 /** Silencio entre una vuelta de la melodía y la siguiente. */
 const DESCANSO = 12;
@@ -122,25 +127,56 @@ const EFECTOS = {
   })),
   mural: acorde([392, 523.25, 659.25, 523.25, 784], 0.16, 0.5),
   victoria: acorde([261.63, 329.63, 392, 523.25], 0.14, 1.4),
+  // La quinta del lobo: dos notas casi iguales que baten entre sí, muy abajo.
+  aullido: [
+    { onda: 'sawtooth', desde: 98, hasta: 174, duracion: 1.4, volumen: 0.07 },
+    { onda: 'sawtooth', desde: 101, hasta: 181, duracion: 1.4, volumen: 0.07 },
+    { onda: 'sawtooth', desde: 174, hasta: 82, retraso: 1.4, duracion: 1.8, volumen: 0.07 },
+    { onda: 'sawtooth', desde: 181, hasta: 84, retraso: 1.4, duracion: 1.8, volumen: 0.07 },
+  ],
+  latido: [0, 0.26].map((retraso) => ({ desde: 58, hasta: 42, retraso, duracion: 0.2, volumen: 0.3 })),
+  apagon: [{ onda: 'triangle', desde: 520, hasta: 90, duracion: 0.35, volumen: 0.12 }],
+  corcho: [{ onda: 'triangle', desde: 240, hasta: 760, duracion: 0.09, volumen: 0.22 }],
+  tijera: [0, 0.16, 0.32].map((retraso) => ({
+    onda: 'sawtooth' as const,
+    desde: 2300,
+    hasta: 1500,
+    retraso,
+    duracion: 0.07,
+    volumen: 0.03,
+  })),
+  capsula: [
+    { onda: 'sawtooth', desde: 120, hasta: 900, duracion: 0.9, volumen: 0.05 },
+    { onda: 'triangle', desde: 180, hasta: 1300, duracion: 0.9, volumen: 0.08 },
+  ],
+  pasoGigante: [
+    { onda: 'square', desde: 62, hasta: 34, duracion: 0.3, volumen: 0.2 },
+    { desde: 90, hasta: 40, duracion: 0.4, volumen: 0.3 },
+  ],
+  tictac: [
+    { onda: 'square', desde: 900, hasta: 700, duracion: 0.03, volumen: 0.05 },
+    { onda: 'square', desde: 640, hasta: 500, retraso: 0.5, duracion: 0.03, volumen: 0.05 },
+  ],
+  farol: acorde([1046.5, 1568], 0.05, 0.3),
   derrota: [{ onda: 'triangle', desde: 260, hasta: 65, duracion: 1.2, volumen: 0.25 }],
 } as const satisfies Record<string, readonly Tono[]>;
 
 /** Sonido sintetizado con Web Audio. El navegador solo lo permite tras un toque. */
 class Sonido {
   private contexto: AudioContext | null = null;
-  private salida: GainNode | null = null;
-  private apagado = false;
+  private salidas: { readonly musica: GainNode; readonly efectos: GainNode } | null = null;
+  private volumenes = { musica: 1, efectos: 1 };
   private compas = 0;
   private reloj: ReturnType<typeof setInterval> | null = null;
   private afinacion = 0;
+  private cantando: OscillatorNode[] = [];
 
-  get silenciado(): boolean {
-    return this.apagado;
-  }
-
-  silenciar(si: boolean): void {
-    this.apagado = si;
-    if (this.salida) this.salida.gain.value = si ? 0 : 1;
+  /** De 0 a 1 cada uno. */
+  volumen(volumenes: { readonly musica: number; readonly efectos: number }): void {
+    this.volumenes = { ...volumenes };
+    if (!this.salidas) return;
+    this.salidas.musica.gain.value = volumenes.musica;
+    this.salidas.efectos.gain.value = volumenes.efectos;
   }
 
   /**
@@ -164,23 +200,47 @@ class Sonido {
     const orden = ((this.compas * 5) % MELODIA.length) / MELODIA.length;
     if (!nota || document.hidden || orden > 0.35 + this.afinacion * 0.65) return;
     const desvio = 1 + (orden - 0.5) * 0.09 * (1 - this.afinacion);
-    this.tocar([
-      { onda: 'triangle', desde: nota * desvio, duracion: 1.3, volumen: 0.035 },
-      { desde: (nota / 2) * desvio, duracion: 1.6, volumen: 0.03 },
-    ]);
+    this.tocar(
+      [
+        { onda: 'triangle', desde: nota * desvio, duracion: 1.3, volumen: 0.035 },
+        { desde: (nota / 2) * desvio, duracion: 1.6, volumen: 0.03 },
+      ],
+      'musica',
+    );
   }
 
-  /** La melodía entera y afinada, con acompañamiento, para los finales. */
-  concierto(): void {
-    MELODIA.forEach((nota, i) => {
-      if (!nota) return;
-      const retraso = i * 0.42;
-      this.tocar([
-        { onda: 'triangle', desde: nota, retraso, duracion: 0.75, volumen: 0.14 },
-        { desde: nota / 2, retraso, duracion: 0.85, volumen: 0.1 },
-        { desde: nota * 1.5, retraso: retraso + 0.21, duracion: 0.35, volumen: 0.03 },
-      ]);
-    });
+  /** La melodía entera y afinada, con acompañamiento, para las cinemáticas. */
+  concierto(vueltas = 1): void {
+    this.cantar(MELODIA, 0.42, vueltas);
+  }
+
+  nana(): void {
+    this.cantar(NANA, 0.62, 1);
+  }
+
+  /** Corta lo que quede por sonar de una melodía. */
+  callar(): void {
+    for (const oscilador of this.cantando) oscilador.stop();
+    this.cantando = [];
+  }
+
+  private cantar(notas: readonly (number | null)[], paso: number, vueltas: number): void {
+    this.callar();
+    for (let i = 0; i < notas.length * vueltas; i++) {
+      const nota = notas[i % notas.length];
+      if (!nota) continue;
+      const retraso = i * paso;
+      this.cantando.push(
+        ...this.tocar(
+          [
+            { onda: 'triangle', desde: nota, retraso, duracion: paso * 1.8, volumen: 0.14 },
+            { desde: nota / 2, retraso, duracion: paso * 2, volumen: 0.1 },
+            { desde: nota * 1.5, retraso: retraso + paso / 2, duracion: paso, volumen: 0.03 },
+          ],
+          'musica',
+        ),
+      );
+    }
   }
 
   /** Activa el audio con el primer toque y lo recupera si el sistema lo interrumpe (llamada, bloqueo). */
@@ -189,9 +249,14 @@ class Sonido {
       if (document.hidden) return;
       if (!this.contexto) {
         this.contexto = new AudioContext();
-        this.salida = this.contexto.createGain();
-        this.salida.connect(this.contexto.destination);
-        this.silenciar(this.apagado);
+        const { contexto } = this;
+        const salida = (): GainNode => {
+          const ganancia = contexto.createGain();
+          ganancia.connect(contexto.destination);
+          return ganancia;
+        };
+        this.salidas = { musica: salida(), efectos: salida() };
+        this.volumen(this.volumenes);
       }
       if (this.contexto.state !== 'running') void this.contexto.resume().catch(() => undefined);
     };
@@ -215,10 +280,13 @@ class Sonido {
     this.tocar(EFECTOS[efecto]);
   }
 
-  private tocar(tonos: readonly Tono[]): void {
-    const { contexto, salida } = this;
-    if (!contexto || !salida || contexto.state !== 'running') return;
-    for (const tono of tonos) {
+  private tocar(
+    tonos: readonly Tono[],
+    por: 'musica' | 'efectos' = 'efectos',
+  ): readonly OscillatorNode[] {
+    const { contexto, salidas } = this;
+    if (!contexto || !salidas || contexto.state !== 'running') return [];
+    return tonos.map((tono) => {
       const inicio = contexto.currentTime + (tono.retraso ?? 0);
       const fin = inicio + tono.duracion;
       const oscilador = contexto.createOscillator();
@@ -229,10 +297,11 @@ class Sonido {
       ganancia.gain.setValueAtTime(0, inicio);
       ganancia.gain.linearRampToValueAtTime(tono.volumen ?? 0.2, inicio + 0.02);
       ganancia.gain.linearRampToValueAtTime(0, fin);
-      oscilador.connect(ganancia).connect(salida);
+      oscilador.connect(ganancia).connect(salidas[por]);
       oscilador.start(inicio);
       oscilador.stop(fin);
-    }
+      return oscilador;
+    });
   }
 }
 
