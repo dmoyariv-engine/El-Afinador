@@ -47,3 +47,6 @@ const vinetaZAcompana=()=>marco(()=>{const g=c.createLinearGradient(0,-140,0,90)
  c.save();c.translate(-66,110);c.scale(-.66,.66);zancudaFija('afinada',[0,-192,.06],[-128,-20,60,150]);c.restore();
  c.save();c.translate(104,112);c.scale(1.05,1.05);sombra(0,2,30,5,.5);for(const x of[-6,10]){c.save();c.translate(x,-26);c.rotate(x<0?.45:-.4);pierna();c.restore()}c.save();cuerpoAfinador();c.restore();c.save();c.translate(-10,-74);bufanda();c.restore();c.translate(0,-85);cabezaAfinador();c.restore();
  for(const[x,y]of[[20,-96],[62,-108],[146,-74]]){linea([[x,y],[x+7,y-3],[x+8,y-26],[x+19,y-20]],2.8,1,'#3a1c0c');pieza(eli(x+1,y,7,5.4,.4,-.3),{base:'#3a1c0c',tex:[],borde:0,tinta:1.2})}});
+
+// Pesas de hierro. Los agujeros dicen cuánto pesan. Origen en la base.
+const pesa=n=>()=>{const k=n==3?1.14:.94;c.scale(k,k);pieza(eli(0,-66,14,14,.7),{base:'#5a5648',tex:[['oxido',1]],vol:.6,borde:3,tinta:2.3});pieza(eli(0,-66,6.5,6.5,.4),{base:'#1a1008',tex:[],borde:0,tinta:1.7});pieza(tiembla(sm([[-36,0],[-26,-46],[-14,-56],[14,-56],[26,-46],[36,0],[0,3]],true,4),1),{base:'#6f6a58',tex:[['oxido',1],['mancha',.8],'grano'],vol:.8,trama:.4,borde:5,tinta:2.6});for(let i=0;i<n;i++)pieza(eli((i-(n-1)/2)*17,-22,6,6.5,.4),{base:'#e8cf90',tex:[],vol:.4,borde:1,tinta:2})};

@@ -54,3 +54,8 @@ const vinetaAcompana=()=>marco(()=>{const g=c.createLinearGradient(0,-140,0,90);
 // Viñeta de pensamiento. Origen en la punta, junto a la cabeza del afinador.
 function pensamiento(){const f={base:'#ecd9a6',tex:[['mancha',.4],'grano'],vol:.25,trama:.12,borde:5,tinta:2.4};pieza(eli(4,-8,6,5,.4),f);pieza(eli(16,-26,10,8,.6),f);const p=[];for(let i=0;i<13;i++){const t=i/13*6.283,k=i%2?1.05:.95;p.push([30+Math.cos(t)*142*k,-104+Math.sin(t)*66*k])}pieza(tiembla(sm(p,true,4),1.4),f)}
 function salida(){trazo([[-34,0],[14,0]],9,false);relleno(tiembla(lin([[8,-26],[44,0],[8,26]]),.8))}
+
+// Rayas de altura en la pared, con una casi borrada por año. Origen a ras de suelo.
+function marcas(){linea([[-22,0],[-22,-150]],2.6,.8,'#e8d6a8');for(let i=0;i<6;i++){const y=-46-i*18;linea([[-26,y],[4+i%2*4,y+rr(-2,2)]],3,.95,'#f0e0b4');linea([[12,y-5],[13,y+5]],2,.7,'#f0e0b4')}pieza(eli(26,-138,6,6,.5),{base:'#a5321f',tex:[],borde:1,tinta:1.4})}
+// Tela roja clavada sobre medio mural. Origen en el centro del borde de arriba.
+function muralTela(){pieza(tiembla(sm([[-150,-4],[-50,-10],[60,-6],[152,-10],[158,70],[140,112],[112,88],[74,120],[30,92],[-20,118],[-66,90],[-110,114],[-152,84]],true,5),1.8),{base:'#a5321f',tex:[['mancha',.9],['cuero',.4],'grano'],vol:.6,trama:.5,sep:5,borde:7,tinta:2.6});for(const x of[-110,-50,14,70,124])linea([[x,0],[x+9,50],[x-3,96]],2.2,.65);for(const x of[-140,0,142])remache(x,-1,4)}

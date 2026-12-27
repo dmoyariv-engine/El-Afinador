@@ -211,6 +211,14 @@
     0,
     0
   ],
+  "marcas": [
+    0.47368,
+    0.95238
+  ],
+  "mural_tela": [
+    0.49708,
+    0.13333
+  ],
   "cajon": [
     0.5,
     0.5
@@ -347,6 +355,14 @@
     0.5,
     0.90323
   ],
+  "pesa_2": [
+    0.5,
+    0.89362
+  ],
+  "pesa_3": [
+    0.5,
+    0.89286
+  ],
   "fondo_puente": [
     0,
     0
@@ -463,6 +479,18 @@
     0.5,
     0.01156
   ],
+  "cano_recta": [
+    0.5,
+    0.5
+  ],
+  "cano_codo": [
+    0.5,
+    0.5
+  ],
+  "cano_costra": [
+    0.5,
+    0.5
+  ],
   "vineta_vapor_casas": [
     0.49282,
     0.49102
@@ -559,26 +587,6 @@
     0.49282,
     0.49102
   ],
-  "fondo_final": [
-    0,
-    0
-  ],
-  "ventana_luz": [
-    0.5,
-    0.5
-  ],
-  "final_concierto": [
-    0.5,
-    0.5
-  ],
-  "final_banda": [
-    0.5,
-    0.5
-  ],
-  "final_silencio": [
-    0.5,
-    0.5
-  ],
   "fondo_zancos": [
     0,
     0
@@ -647,6 +655,306 @@
     0.5,
     0.5
   ],
+  "fondo_calle": [
+    0,
+    0
+  ],
+  "fondo_calle_lejos": [
+    0,
+    0
+  ],
+  "calle_luces": [
+    0,
+    0
+  ],
+  "rejilla": [
+    0.5,
+    0.5
+  ],
+  "tapon": [
+    0.5,
+    0.875
+  ],
+  "farola_poste": [
+    0.5,
+    0.97264
+  ],
+  "farolillo_si": [
+    0.5,
+    0.23611
+  ],
+  "farolillo_no": [
+    0.5,
+    0.08108
+  ],
+  "cesta": [
+    0.5,
+    0.93805
+  ],
+  "toldo": [
+    0.5,
+    0.93333
+  ],
+  "corcho": [
+    0.5,
+    0.91935
+  ],
+  "corcho_dentro": [
+    0.5,
+    0.91935
+  ],
+  "fondo_tejados": [
+    0,
+    0
+  ],
+  "torre_ojos": [
+    0.5,
+    0.5
+  ],
+  "lata": [
+    0.5,
+    0.95238
+  ],
+  "chimenea": [
+    0.81081,
+    0.95775
+  ],
+  "veleta": [
+    0.5,
+    0.84135
+  ],
+  "palote": [
+    0.5,
+    0.5
+  ],
+  "fondo_nave": [
+    0,
+    0
+  ],
+  "fondo_ciudad": [
+    0,
+    0
+  ],
+  "ciudad_luces_a": [
+    0,
+    0
+  ],
+  "ciudad_luces_b": [
+    0,
+    0
+  ],
+  "ciudad_luces_c": [
+    0,
+    0
+  ],
+  "fondo_plaza": [
+    0,
+    0
+  ],
+  "plaza_luces": [
+    0,
+    0
+  ],
+  "fondo_correo": [
+    0,
+    0
+  ],
+  "fondo_mesa": [
+    0,
+    0
+  ],
+  "fondo_abismo": [
+    0,
+    0
+  ],
+  "ojo_lobo": [
+    0.5,
+    0.5
+  ],
+  "ojo_pelaje": [
+    0.5,
+    0.5
+  ],
+  "ojo_parpado": [
+    0.49356,
+    0.12295
+  ],
+  "capsula": [
+    0.5,
+    0.9537
+  ],
+  "capsula_llena": [
+    0.5,
+    0.9537
+  ],
+  "hilo": [
+    0.41818,
+    0.91379
+  ],
+  "afinador_sentado": [
+    0.55882,
+    0.96774
+  ],
+  "afinador_mira": [
+    0.6,
+    0.96774
+  ],
+  "maestra": [
+    0.46377,
+    0.9542
+  ],
+  "maestra_corta": [
+    0.46377,
+    0.9542
+  ],
+  "nino": [
+    0.57692,
+    0.90196
+  ],
+  "nino_bufanda": [
+    0.57692,
+    0.90196
+  ],
+  "panel": [
+    0.5,
+    0.5
+  ],
+  "texto_ajustes": [
+    0.5,
+    0.5
+  ],
+  "texto_pausa": [
+    0.5,
+    0.5
+  ],
+  "texto_musica": [
+    0.03846,
+    0.5
+  ],
+  "texto_efectos": [
+    0.03846,
+    0.5
+  ],
+  "texto_vibracion": [
+    0.03509,
+    0.5
+  ],
+  "texto_movimiento": [
+    0.02367,
+    0.5
+  ],
+  "texto_si": [
+    0.09091,
+    0.5
+  ],
+  "texto_no": [
+    0.09091,
+    0.5
+  ],
+  "texto_continuar": [
+    0.5,
+    0.5
+  ],
+  "texto_salir": [
+    0.5,
+    0.5
+  ],
+  "texto_jugar": [
+    0.5,
+    0.5
+  ],
+  "texto_nueva": [
+    0.5,
+    0.5
+  ],
+  "texto_recuerdos": [
+    0.5,
+    0.5
+  ],
+  "texto_ajustes_pie": [
+    0.5,
+    0.5
+  ],
+  "texto_borrar": [
+    0.5,
+    0.5
+  ],
+  "texto_recuerdos_titulo": [
+    0.5,
+    0.5
+  ],
+  "recuerdo_tapado": [
+    0.5,
+    0.5
+  ],
+  "recuerdo_origen": [
+    0.5,
+    0.5
+  ],
+  "recuerdo_despertar": [
+    0.5,
+    0.5
+  ],
+  "recuerdo_marcha": [
+    0.5,
+    0.5
+  ],
+  "recuerdo_ojo": [
+    0.5,
+    0.5
+  ],
+  "mini_llegada": [
+    0.5,
+    0.5
+  ],
+  "mini_calle": [
+    0.5,
+    0.5
+  ],
+  "mini_taller": [
+    0.5,
+    0.5
+  ],
+  "mini_galeria": [
+    0.5,
+    0.5
+  ],
+  "mini_sotano": [
+    0.5,
+    0.5
+  ],
+  "mini_tejados": [
+    0.5,
+    0.5
+  ],
+  "mini_desvan": [
+    0.5,
+    0.5
+  ],
+  "mini_pasarela": [
+    0.5,
+    0.5
+  ],
+  "mini_puente": [
+    0.5,
+    0.5
+  ],
+  "mini_camara": [
+    0.5,
+    0.5
+  ],
+  "boton_mas": [
+    0.5,
+    0.4878
+  ],
+  "boton_menos": [
+    0.5,
+    0.4878
+  ],
+  "boton_saltar": [
+    0.5,
+    0.4878
+  ],
   "boton_esperar": [
     0.5,
     0.4878
@@ -699,14 +1007,6 @@
     0.5,
     0.4878
   ],
-  "boton_sonido": [
-    0.5,
-    0.4878
-  ],
-  "boton_mudo": [
-    0.5,
-    0.4878
-  ],
   "boton_diapason": [
     0.5,
     0.4878
@@ -738,10 +1038,6 @@
   "boton_jugar": [
     0.5,
     0.49123
-  ],
-  "boton_repetir": [
-    0.5,
-    0.4878
   ],
   "liston": [
     0.5,

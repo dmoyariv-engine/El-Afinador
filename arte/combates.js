@@ -20,7 +20,7 @@ function tablaLuz(){c.filter=`blur(${5*S}px)`;c.fillStyle='rgba(255,226,150,.85)
 function pisada(){c.save();c.filter=`blur(${5*S}px)`;c.fillStyle='rgba(10,5,2,.8)';c.beginPath();c.ellipse(0,0,46,17,0,0,7);c.fill();c.restore();for(const[w,col,al]of[[8,'#1a0f07',.9],[4.4,'#e8733a',1]]){for(let i=0;i<8;i++){const a=i/8*6.283+.08,p=[];for(let k=0;k<=5;k++){const t=a+k/5*.58;p.push([Math.cos(t)*54,Math.sin(t)*21])}tinta(p,w,false,al,col,1)}}
  relleno(tiembla(lin([[-15,-13],[15,-13],[0,9]]),.4))}
 // Tramo largo de zanco. Origen arriba.
-function zanco(){linea([[0,0],[3,75],[-3,150],[3,225],[0,300]],11,1,'#1a0f07');linea([[0,0],[3,75],[-3,150],[3,225],[0,300]],6.4,1,'#8f7a52');for(const y of[70,150,232])pieza(rec(-7,y,14,9,.6),{base:'#8b6a35',tex:[['oxido',.9]],borde:1,tinta:1.7});pieza(eli(0,0,10,10,.5),{base:'#a5823f',tex:[['oxido',.6]],vol:.7,borde:2,tinta:2})}
+function zanco(){pieza(rec(-5,0,10,300,.8),{base:'#8f7a52',tex:[['veta',.6],['oxido',.5],'grano'],cil:.9,borde:2,tinta:2.2});for(const y of[70,150,232])pieza(rec(-8,y,16,10,.6),{base:'#8b6a35',tex:[['oxido',.9]],borde:1,tinta:1.7});pieza(eli(0,0,10,10,.5),{base:'#a5823f',tex:[['oxido',.6]],vol:.7,borde:2,tinta:2})}
 function zancoPie(){pieza(tiembla(sm([[-32,5],[-30,-12],[-10,-24],[14,-21],[27,-6],[26,7]],true,4),.7),{base:'#5a3b24',tex:['mancha','grano'],vol:.7,borde:4,tinta:2.3})}
 // Mariposa que tensa la pata. Origen en su eje.
 const mariposa=on=>()=>{for(const s of[-1,1])pieza(tiembla(sm([[s*6,-4],[s*20,-26],[s*36,-22],[s*36,-4],[s*20,5],[s*6,5]],true,3),.6),{base:on?'#f0bd4e':'#7d6a45',tex:on?[['mancha',.3],'grano']:[['oxido',1],'grano'],vol:.8,trama:.3,borde:3,tinta:2.3});pieza(eli(0,0,13,13,.5),{base:on?'#ffdf94':'#8f6d35',tex:[['oxido',on?.2:.9]],vol:.8,borde:3,tinta:2.3});linea([[-7,0],[7,0]],2.4)};
@@ -60,7 +60,6 @@ Object.assign(IC,{
  pausa(){for(const x of[-14,14])relleno(rec(x-7,-26,14,52,.7))},
  ajustes(){const p=[];for(let i=0;i<32;i++){const t=i/32*6.283,r=i%4<2?34:25;p.push([Math.cos(t)*r,Math.sin(t)*r])}relleno(tiembla(lin(p,true,3),.4));pieza(eli(0,0,11,11,.4),{base:'#3a2815',tex:[],borde:2,tinta:2})},
  recuerdos(){relleno(tiembla(lin([[-34,-26],[34,-26],[34,26],[-34,26]]),.7));for(const y of[-19,19])for(let i=0;i<4;i++){c.fillStyle='#3a2815';c.fillRect(-29+i*16,y-4,9,8)}c.fillStyle='#a5321f';c.fill(P(lin([[-8,-10],[-8,10],[11,0]])))},
- nueva(){relleno(tiembla(sm([[0,-34],[16,-10],[17,12],[0,24],[-17,12],[-16,-10]],true,3),.5));trazo([[-9,-1],[-2,6],[5,-2],[11,5]],3.2,false);trazo([[-30,34],[30,34]],5,false)},
  casa(){relleno(tiembla(lin([[-34,-2],[0,-34],[34,-2]]),.6));relleno(rec(-22,-2,44,32,.6));c.fillStyle='#3a2815';c.fillRect(-7,8,14,22)},
  cerrar(){trazo([[-20,-20],[20,20]],8,false);trazo([[20,-20],[-20,20]],8,false)},
  si(){trazo([[-24,0],[-7,18],[26,-20]],8,false)},
