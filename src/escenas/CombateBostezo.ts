@@ -121,11 +121,16 @@ export class CombateBostezo extends Duelo {
       escala: 0.7,
       alPulsar: () => void this.jugar({ tipo: 'esperar' }),
     });
-    // Abajo a la derecha: arriba taparían el tercer pulmón.
+    // Abajo a la derecha y en dos filas: en otro sitio taparían el tercer pulmón o la última tabla.
     const { herramientas } = this.estado;
-    this.ponerUtiles(herramientas, 1222 - (herramientas.length - 1) * 118, 600, (herramienta) => {
-      void this.jugar({ tipo: 'usar', herramienta });
-    });
+    const x = 1222 - (Math.min(herramientas.length, 2) - 1) * 118;
+    this.ponerUtiles(
+      herramientas,
+      x,
+      548,
+      (herramienta) => void this.jugar({ tipo: 'usar', herramienta }),
+      2,
+    );
   }
 
   override update(): void {

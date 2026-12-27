@@ -79,16 +79,17 @@ export abstract class Duelo extends Phaser.Scene {
     this.temple.poner(total);
   }
 
-  /** Un botón por herramienta. Las repetidas se gastan una a una. */
+  /** Un botón por herramienta, en filas. Las repetidas se gastan una a una. */
   protected ponerUtiles(
     herramientas: readonly Herramienta[],
     x: number,
     y: number,
     alPulsar: (herramienta: Herramienta) => void,
+    porFila = Infinity,
   ): void {
     this.utiles = herramientas.map((herramienta, i) => ({
       herramienta,
-      boton: new Boton(this, x + i * 118, y, {
+      boton: new Boton(this, x + (i % porFila) * 118, y + Math.floor(i / porFila) * 114, {
         icono: herramienta,
         lado: 112,
         escala: 0.7,

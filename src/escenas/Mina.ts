@@ -123,8 +123,16 @@ export class Mina extends Exploracion {
     );
     this.boca = pieza(this, 0, 0, 'salida').setScale(0.9 / DENSIDAD);
 
-    SALAS.forEach(({ x, y }, i) => {
-      this.objeto({ x, y, ancho: 112, alto: 112, desde: null, alUsar: () => this.tocarSala(i) });
+    SALAS.forEach(({ x, y, que }, i) => {
+      this.objeto({
+        x,
+        y,
+        ancho: 112,
+        alto: 112,
+        desde: null,
+        alUsar: () => this.tocarSala(i),
+        // El afinador se queda justo delante del faro y lo taparía.
+      }).setDepth(que === 'faro' ? 0.5 : 0);
     });
     for (const [i, { que }] of SALAS.entries()) {
       if (que !== 'gancho') continue;
@@ -502,11 +510,12 @@ export class Mina extends Exploracion {
 
   private async salirPor(sala: number): Promise<void> {
     if (sala === SALA.plaza) {
-      await this.viajar('plaza', 'dentro', 590);
+      // Un poco apartado del agujero, para que se pueda volver a tocar.
+      await this.viajar('plaza', 'dentro', 450);
       return;
     }
     if (sala === SALA.sotano && hayPaso(this.partida, 'sotano', 'mina')) {
-      await this.viajar('sotano', 'dentro', 700);
+      await this.viajar('sotano', 'dentro', 620);
       return;
     }
     if (sala === SALA.garganta && hayPaso(this.partida, 'mina', 'garganta')) {

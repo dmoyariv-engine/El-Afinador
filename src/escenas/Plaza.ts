@@ -45,6 +45,7 @@ export class Plaza extends Exploracion {
   private panza!: Imagen;
   private vagones!: readonly Phaser.GameObjects.Container[];
   private zonasVagones!: readonly Phaser.GameObjects.Zone[];
+  private zonasGrietas: readonly Phaser.GameObjects.Zone[] = [];
   private losas!: readonly Imagen[];
   private puestas!: readonly Imagen[];
   private libres!: readonly Imagen[];
@@ -191,16 +192,17 @@ export class Plaza extends Exploracion {
     this.dormir();
     this.pintar();
 
-    PLAZA.grietas.forEach((grieta, i) => {
+    // Por delante del afinador, que anda siempre encima de la vía.
+    this.zonasGrietas = PLAZA.grietas.map((grieta, i) => {
       const x = VIA.x + enGrieta(grieta);
-      this.objeto({
+      return this.objeto({
         x,
         y: VIA.y + 46,
         ancho: 104,
         alto: 100,
         desde: () => (Math.abs(this.afinador.x - x) < 150 ? null : x - 60),
         alUsar: () => this.acunar(grieta, i),
-      });
+      }).setDepth(hecho(partida, 'carros') ? 0 : 0.5);
     });
     this.zonasVagones = this.vagones.map((vagon, i) =>
       this.objeto({
@@ -210,7 +212,7 @@ export class Plaza extends Exploracion {
         alto: 112,
         desde: () => this.vagones[i]!.x + VIA.x - 90,
         alUsar: () => this.tocarVagon(i),
-      }),
+      }).setDepth(0.5),
     );
     this.objeto({
       x: NARIZ.x,
@@ -220,7 +222,7 @@ export class Plaza extends Exploracion {
       // Las palmadas se oyen desde toda la barriga.
       desde: () => (Math.abs(this.afinador.x - NARIZ.x) < 800 ? null : NARIZ.x - 700),
       alUsar: () => this.darPalmada(),
-    });
+    }).setDepth(0.5);
   }
 
   /** Despierto, o es el pulmón del órgano con las casas a la espalda, o ya no está. */
@@ -427,6 +429,7 @@ export class Plaza extends Exploracion {
   /** Las dos losas tiran de las cuerdas y la solapa de la puerta se recoge. */
   private async abrirPuerta(): Promise<void> {
     this.progresar(completar(this.partida, 'carros'));
+    for (const zona of this.zonasGrietas) zona.setDepth(0);
     for (const losa of PLAZA.losas) {
       this.destellar(VIA.x + enVia(losa), VIA.y + 20, 120);
       this.onda(VIA.x + enVia(losa), VIA.y + 10);
