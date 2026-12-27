@@ -184,17 +184,14 @@ export function puedeLlevarA(estado: EstadoEnjambre, a: number): boolean {
 /** Vuela bajo, o un poco más arriba si ahí ya hay algo colgado. */
 export function posada({ datos, sitio }: EstadoEnjambre): Punto {
   const libre = [2, 1, 0].find(
-    (fila) =>
-      ![...datos.lamparas, ...datos.cueros].some((algo) => igual(algo, [sitio, fila])),
+    (fila) => ![...datos.lamparas, ...datos.cueros].some((algo) => igual(algo, [sitio, fila])),
   );
   return [sitio, libre ?? 2];
 }
 
 export function puedeAlumbrar(estado: EstadoEnjambre): boolean {
   return (
-    estado.resultado === 'enCurso' &&
-    !estado.guardiana &&
-    estado.companeros.includes('guardiana')
+    estado.resultado === 'enCurso' && !estado.guardiana && estado.companeros.includes('guardiana')
   );
 }
 
@@ -236,9 +233,7 @@ export function moverEnjambre(estado: EstadoEnjambre, accion: AccionEnjambre): P
     case 'llevar': {
       if (!puedeLlevarA(estado, accion.a)) return nada;
       const companeros = gastarUno(estado.companeros, 'zancuda');
-      return gastar({ ...estado, companeros, sitio: accion.a }, [
-        { tipo: 'llevado', a: accion.a },
-      ]);
+      return gastar({ ...estado, companeros, sitio: accion.a }, [{ tipo: 'llevado', a: accion.a }]);
     }
     case 'alumbrar': {
       if (!puedeAlumbrar(estado)) return nada;

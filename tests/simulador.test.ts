@@ -10,13 +10,7 @@ import {
 } from '../simulador/duelos';
 import { ESTRATEGIAS, simular } from '../simulador/simulador';
 import type { IdCompanero } from '../src/datos/companeros';
-import {
-  BOSTEZO,
-  GUARDIANA,
-  PATRON_CARCOMA,
-  POLILLAS,
-  ZANCUDA,
-} from '../src/datos/criaturas';
+import { BOSTEZO, GUARDIANA, PATRON_CARCOMA, POLILLAS, ZANCUDA } from '../src/datos/criaturas';
 import { HABILIDADES } from '../src/datos/habilidades';
 
 /** Con las que piensan bastan menos partidas: juegan casi siempre igual. */

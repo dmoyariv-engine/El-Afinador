@@ -20,7 +20,8 @@ export type Mano = 'cadera' | 'alta' | 'cara';
 export interface Partes {
   readonly figura: Phaser.GameObjects.Container;
   readonly cuello: Phaser.GameObjects.Container;
-  readonly gorro: Phaser.GameObjects.Image;
+  /** Con sus chapas. */
+  readonly gorro: Phaser.GameObjects.Container;
   /** El brazo del mazo. */
   readonly hombro: Phaser.GameObjects.Container;
   /** El otro brazo. */
@@ -47,7 +48,13 @@ export interface Cuerpo {
   esperar(ms: number): Promise<void>;
   poner(cara: Cara, mano?: Mano): void;
   /** Suelta una pieza que se aleja y se desvanece. Coordenadas desde las botas. */
-  soltar(nombre: NombrePieza, x: number, y: number, hacia: readonly [number, number], tamano?: number): void;
+  soltar(
+    nombre: NombrePieza,
+    x: number,
+    y: number,
+    hacia: readonly [number, number],
+    tamano?: number,
+  ): void;
   sonar(efecto: Efecto): void;
 }
 
@@ -310,6 +317,55 @@ export const ADEMANES = {
     yo.sonar('toque');
     yo.poner('feliz');
     await yo.esperar(420);
+  },
+  /** Pega la oreja a algo. */
+  async escucha(yo) {
+    yo.poner('parpado', 'cara');
+    void yo.llevar('cuello', { x: 9, angle: 17 }, 240);
+    await yo.llevar('figura', { x: 8, angle: 9 }, 240);
+    await yo.esperar(900);
+  },
+  /** Ni respira. */
+  async estatua(yo) {
+    yo.poner('asombro', 'alta');
+    void yo.llevar('hombro', { angle: -34 }, 110, 'Back.out');
+    await yo.llevar('figura', { angle: -7, scaleY: 1.04 }, 110, 'Back.out');
+    await yo.esperar(1500);
+    yo.poner('sopla');
+    await yo.llevar('figura', { angle: 0, scaleY: 1 }, 260);
+  },
+  /** Chasca los dedos y salta una chispa. */
+  async chispazo(yo) {
+    yo.poner('atras', 'alta');
+    await yo.llevar('mano', { angle: -30 }, 150);
+    yo.sonar('chispa');
+    void yo.llevar('mano', { angle: 24 }, 90, 'Quad.in');
+    for (const [dx, dy] of [
+      [-26, -52],
+      [6, -70],
+      [34, -44],
+    ] as const) {
+      yo.soltar('destello', -8, -112, [dx, dy], 0.4);
+    }
+    yo.poner('feliz', 'alta');
+    await yo.esperar(520);
+  },
+  /** Se llena de aire y no lo suelta. */
+  async aguanta(yo) {
+    yo.poner('sopla', 'cara');
+    await yo.llevar('cuello', { scaleX: 1.16, scaleY: 1.12 }, 260, 'Back.out');
+    await yo.menear('cuello', { angle: 3 }, 60, 14);
+    yo.poner('harto');
+    yo.soltar('vapor', 22, -96, [70, -14], 1);
+    yo.sonar('suspiro');
+    await yo.llevar('cuello', { scaleX: 1, scaleY: 1 }, 220);
+  },
+  /** Se encoge de hombros: por ahí no hay nada que hacer. */
+  async ni(yo) {
+    yo.poner('harto');
+    await yo.menear('figura', { y: -5, scaleY: 1.05 }, 130, 2);
+    await yo.menear('cuello', { angle: 10 }, 110, 2);
+    await yo.esperar(150);
   },
   async asombro(yo) {
     yo.poner('asombro');

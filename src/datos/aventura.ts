@@ -1,3 +1,4 @@
+import type { Habilidad } from './habilidades';
 import type { Herramienta } from './herramientas';
 import type { Objeto } from './objetos';
 
@@ -210,6 +211,7 @@ export type Dibujo =
   | Rumbo
   | Herramienta
   | Objeto
+  | Habilidad
   | Signo
   | 'valvula'
   | 'ondas1'
@@ -241,7 +243,7 @@ export type Dibujo =
   | 'carro'
   | 'cuna'
   | 'cuero'
-  | 'vela';
+  | 'cubo';
 
 /** Pistas de cada cosa, de menos a más clara. */
 export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = {
@@ -249,7 +251,11 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   fieltro: [['largo'], ['fieltro', 'largo']],
   tubos: [['pajaro'], ORDEN_TUBOS],
   corchos: [['corcho']],
-  cesta: [['rejilla', 'cesta'], ['corcho', 'rejilla'], ['farola', 'rejilla']],
+  cesta: [
+    ['rejilla', 'cesta'],
+    ['corcho', 'rejilla'],
+    ['farola', 'rejilla'],
+  ],
   cajon: [['cajon']],
   carcoma: [['carcoma']],
   aceitera: [['cajon']],
@@ -265,7 +271,10 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   campanas: [['mural', 'campana'], ['torre', 'campana'], ORDEN_CAMPANAS],
   manivela: [['manivela']],
   huevo: [['fuelle', 'nido']],
-  balanza: [['fuelle', 'barril'], ['pesa', 'plato']],
+  balanza: [
+    ['fuelle', 'barril'],
+    ['pesa', 'plato'],
+  ],
   zancuda: [['zancuda']],
   puerta: [['manivela', 'reja']],
   consuelo: [['huevo', 'guardiana']],

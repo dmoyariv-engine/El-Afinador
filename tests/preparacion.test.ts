@@ -166,11 +166,7 @@ describe('contra Bostezo', () => {
   });
 
   it('la Guardiana y las polillas llegan a donde él no llega', () => {
-    const estado = jugar(
-      enLaBoca,
-      { tipo: 'aletear', pulmon: 2 },
-      { tipo: 'enviar', cual: 2 },
-    );
+    const estado = jugar(enLaBoca, { tipo: 'aletear', pulmon: 2 }, { tipo: 'enviar', cual: 2 });
     expect(estado.pulmones[2]).toBe(1);
     expect(estado.abiertas[2]).toBe(true);
     expect(estado.companeros).toEqual(['carcoma', 'zancuda']);
@@ -188,7 +184,9 @@ describe('llevar compañía acorta los combates, y ninguno la necesita', () => {
   const pasos = (
     planear: (preparacion: { companeros: readonly IdCompanero[] }) => readonly unknown[] | null,
   ): readonly number[] =>
-    [[], ...COMPANEROS.map((quien) => [quien])].map((companeros) => planear({ companeros })!.length);
+    [[], ...COMPANEROS.map((quien) => [quien])].map(
+      (companeros) => planear({ companeros })!.length,
+    );
   const mejora = ([solo, ...conAlguien]: readonly number[]): void => {
     for (const largo of conAlguien) expect(largo).toBeLessThanOrEqual(solo!);
     expect(Math.min(...conAlguien)).toBeLessThan(solo!);
@@ -197,7 +195,10 @@ describe('llevar compañía acorta los combates, y ninguno la necesita', () => {
   it('contra la Guardiana', () => {
     mejora(
       pasos((con) =>
-        planAcecho(iniciarAcecho(GUARDIANA, con), (e) => [...accionesAcecho(e), ...recursosAcecho(e)]),
+        planAcecho(iniciarAcecho(GUARDIANA, con), (e) => [
+          ...accionesAcecho(e),
+          ...recursosAcecho(e),
+        ]),
       ),
     );
   });

@@ -65,9 +65,7 @@ function valorar<E extends Estado, A>(duelo: Duelo<E, A>, estado: E, hasta: numb
   if (estado.resultado === 'derrota') return -1000;
   if (estado.turno >= hasta) return duelo.avance(estado) + estado.temple * 6;
   return Math.max(
-    ...duelo
-      .acciones(estado)
-      .map((accion) => valorar(duelo, duelo.aplicar(estado, accion), hasta)),
+    ...duelo.acciones(estado).map((accion) => valorar(duelo, duelo.aplicar(estado, accion), hasta)),
   );
 }
 

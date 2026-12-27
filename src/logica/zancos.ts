@@ -126,9 +126,7 @@ export function puedeMover(estado: EstadoZancos, a: number): boolean {
 
 export function puedeTocarPata(estado: EstadoZancos, pata: number): boolean {
   const { tabla } = estado.patas[pata]!;
-  return (
-    estado.resultado === 'enCurso' && tabla !== null && Math.abs(tabla - estado.sitio) === 1
-  );
+  return estado.resultado === 'enCurso' && tabla !== null && Math.abs(tabla - estado.sitio) === 1;
 }
 
 export function puedeUsarEnZancos(estado: EstadoZancos, herramienta: Herramienta): boolean {
@@ -186,7 +184,10 @@ function tocarPata(estado: EstadoZancos, cual: number): PasoZancos {
   const tensada: EstadoZancos = { ...estado, patas, orden: [...estado.orden, cual] };
   const eventos: EventoZancos[] = [{ tipo: 'tensada', pata: cual }];
   if (tensada.orden.length === patas.length) {
-    return { estado: { ...tensada, resultado: 'victoria' }, eventos: [...eventos, { tipo: 'victoria' }] };
+    return {
+      estado: { ...tensada, resultado: 'victoria' },
+      eventos: [...eventos, { tipo: 'victoria' }],
+    };
   }
   return gastar(tensada, eventos);
 }

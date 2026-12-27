@@ -64,6 +64,15 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   parche: [0.85, ['parche', 0, 0]],
   retal: [0.85, ['retal', 0, 0]],
   rueda: [0.9, ['rueda', 0, 0]],
+  aceite: [1, ['aceite', 0, 2]],
+  hierro: [0.9, ['hierro', 0, 24]],
+  pano: [0.75, ['pano', 0, 0]],
+  cubo: [0.85, ['cubo', 0, -32]],
+  oreja: [0.5, ['boton_oreja', 0, 0]],
+  zancada: [0.5, ['boton_zancada', 0, 0]],
+  quieto: [0.5, ['boton_quieto', 0, 0]],
+  chispa: [0.5, ['boton_chispa', 0, 0]],
+  aguante: [0.5, ['boton_aguante', 0, 0]],
 };
 
 const CENTRO = { x: 30, y: -104 };

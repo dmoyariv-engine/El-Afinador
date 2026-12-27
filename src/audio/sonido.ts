@@ -44,12 +44,38 @@ const campana = (desde: number): readonly Tono[] => [
 
 /** La melodía del mural: es la que el barrio tocaba y la que vuelve al afinarlo. */
 const MELODIA: readonly (number | null)[] = [
-  392, 523.25, 659.25, 523.25, 783.99, null, 659.25, 587.33, 523.25, null, 440, 523.25, 392, null,
+  392,
+  523.25,
+  659.25,
+  523.25,
+  783.99,
+  null,
+  659.25,
+  587.33,
+  523.25,
+  null,
+  440,
+  523.25,
+  392,
+  null,
 ];
 
 /** La nana de la Maestra: la misma melodía, despacio y en menor. */
 const NANA: readonly (number | null)[] = [
-  392, null, 466.16, 392, 311.13, null, 349.23, 392, 261.63, null, 293.66, 311.13, 261.63, null,
+  392,
+  null,
+  466.16,
+  392,
+  311.13,
+  null,
+  349.23,
+  392,
+  261.63,
+  null,
+  293.66,
+  311.13,
+  261.63,
+  null,
 ];
 const COMPAS_MS = 620;
 /** Silencio entre una vuelta de la melodía y la siguiente. */
@@ -140,7 +166,13 @@ const EFECTOS = {
     { onda: 'triangle', desde: 399, hasta: 712, duracion: 0.5, volumen: 0.09 },
     { onda: 'triangle', desde: 698, hasta: 349, retraso: 0.5, duracion: 0.6, volumen: 0.09 },
   ],
-  latido: [0, 0.26].map((retraso) => ({ desde: 58, hasta: 42, retraso, duracion: 0.2, volumen: 0.3 })),
+  latido: [0, 0.26].map((retraso) => ({
+    desde: 58,
+    hasta: 42,
+    retraso,
+    duracion: 0.2,
+    volumen: 0.3,
+  })),
   apagon: [{ onda: 'triangle', desde: 520, hasta: 90, duracion: 0.35, volumen: 0.12 }],
   corcho: [{ onda: 'triangle', desde: 240, hasta: 760, duracion: 0.09, volumen: 0.22 }],
   tijera: [0, 0.16, 0.32].map((retraso) => ({
@@ -231,6 +263,27 @@ const EFECTOS = {
     volumen: 0.035,
   })),
   tintineo: acorde([1975.5, 2637], 0.06, 0.4),
+  // Aprender algo, llamar a un compañero y lo que se hace con ello.
+  aprender: [523.25, 659.25, 783.99, 1046.5, 1318.5].map((desde, i) => ({
+    onda: 'triangle' as const,
+    desde,
+    retraso: i * 0.11,
+    duracion: i === 4 ? 1.3 : 0.3,
+    volumen: 0.11,
+  })),
+  llamada: [
+    { onda: 'triangle', desde: 880, hasta: 1174, duracion: 0.12, volumen: 0.09 },
+    { onda: 'triangle', desde: 1174, hasta: 1568, retraso: 0.13, duracion: 0.16, volumen: 0.09 },
+  ],
+  zancada: [{ onda: 'triangle', desde: 210, hasta: 640, duracion: 0.3, volumen: 0.12 }],
+  chispa: [0, 0.05, 0.11].map((retraso, i) => ({
+    onda: 'sawtooth' as const,
+    desde: 2600 - i * 500,
+    hasta: 700,
+    retraso,
+    duracion: 0.08,
+    volumen: 0.05,
+  })),
   crujido: [{ onda: 'sawtooth', desde: 170, hasta: 240, duracion: 0.22, volumen: 0.02 }],
 } as const satisfies Record<string, readonly Tono[]>;
 

@@ -1,12 +1,12 @@
 import * as Phaser from 'phaser';
 import type { Respuesta } from '../datos/gestos';
-import type { Util } from '../datos/objetos';
+import type { Recurso } from '../datos/objetos';
 import { cambiarPieza, fijar, pieza } from './piezas';
 import { zonaTactil } from './zona';
 
 export type Icono =
   | Respuesta
-  | Util
+  | Recurso
   | 'escuchar'
   | 'palmada'
   | 'bostezar'

@@ -13,8 +13,11 @@ import {
   type Pantalla,
   type Rumbo,
 } from '../datos/aventura';
+import type { IdCompanero } from '../datos/companeros';
+import { HABILIDADES, SE_APRENDE_DE, type Habilidad } from '../datos/habilidades';
 import type { Herramienta } from '../datos/herramientas';
-import { OBJETOS, SE_GASTA_EN, type Objeto } from '../datos/objetos';
+import { HALLAZGOS, OBJETOS, SE_GASTA_EN, type Hallazgo, type Objeto } from '../datos/objetos';
+import type { Preparacion } from './preparacion';
 
 type Decisiones = { readonly [D in Decision]: Opcion<D> | null };
 
@@ -23,11 +26,25 @@ export interface Partida extends Decisiones {
   readonly hechos: readonly Hecho[];
   /** Pantallas en las que ya se ha estado: son las que enseña el mapa. */
   readonly visitadas: readonly Pantalla[];
+  /** Lo que ha aprendido de las criaturas afinadas. */
+  readonly habilidades: readonly Habilidad[];
+  /** Lo encontrado que no hacía falta, pero sirve para algo. */
+  readonly hallazgos: readonly Hallazgo[];
 }
 
-const VERSION = 3;
+const VERSION = 4;
+/** Partidas de antes de que hubiera habilidades: les falta esa parte, pero lo demás vale. */
+const VERSION_SIN_HABILIDADES = 3;
 /** Lo que no hace falta para terminar. */
 const OPCIONALES: readonly Hecho[] = ['huevo', 'consuelo', 'retal', 'remiendo'];
+/** Lo que no hace falta porque un compañero lo suple. */
+const SUPLIDO: { readonly [H in Hecho]?: (partida: Partida) => boolean } = {
+  // Carcoma ablanda el óxido con su calor, y Zancuda mueve el eje pedaleando.
+  aceitera: (p) => p.carcoma === 'acompana',
+  rueda: (p) => p.zancuda === 'acompana',
+  // Si Zancuda ya viaja con el afinador, no hay reja que abrir.
+  manivela: (p) => p.zancuda === 'acompana',
+};
 
 export function nuevaPartida(): Partida {
   return {
@@ -40,6 +57,8 @@ export function nuevaPartida(): Partida {
     nido: null,
     polillas: null,
     bostezo: null,
+    habilidades: [],
+    hallazgos: [],
   };
 }
 
@@ -56,7 +75,7 @@ const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   cesta: (p) => hecho(p, 'corchos'),
   cajon: (p) => hecho(p, 'cesta'),
   carcoma: (p) => hecho(p, 'cajon'),
-  aceitera: (p) => p.carcoma !== null,
+  aceitera: (p) => p.carcoma !== null && !hecho(p, 'junta'),
   // Solo hay fuego que llevarse si Carcoma se ha quedado soplando la fragua.
   ascua: (p) => p.carcoma === 'seQueda',
   // Con el diapasón se despierta a la farola que no lo era.
@@ -66,7 +85,7 @@ const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   jaula: (p) => hecho(p, 'valvulas'),
   // Carcoma enciende la caldera soplando; sin ella hay que traer un ascua.
   caldera: (p) => p.carcoma === 'acompana' || hecho(p, 'ascua'),
-  junta: (p) => hecho(p, 'aceitera'),
+  junta: (p) => hecho(p, 'aceitera') || p.carcoma === 'acompana',
   presion: (p) => hecho(p, 'caldera') && hecho(p, 'junta'),
   vapor: (p) => hecho(p, 'presion'),
   // Sin vapor las campanas están mudas, aunque se llegue antes al desván por los tejados.
@@ -95,8 +114,8 @@ const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   remiendo: (p) => hecho(p, 'retal'),
   fuelles: (p) => hecho(p, 'parche'),
   // Sin el farol encendido, en la mina no se ve nada.
-  rueda: (p) => hecho(p, 'llama'),
-  eje: (p) => hecho(p, 'rueda') && hecho(p, 'carros'),
+  rueda: (p) => hecho(p, 'llama') && !hecho(p, 'eje'),
+  eje: (p) => (hecho(p, 'rueda') || p.zancuda === 'acompana') && hecho(p, 'carros'),
   ritmo: (p) => hecho(p, 'fuelles') && hecho(p, 'eje'),
   galerias: (p) => hecho(p, 'llama'),
   polillas: (p) => hecho(p, 'galerias'),
@@ -106,6 +125,17 @@ const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   boca: (p) => hecho(p, 'ritmo') && hecho(p, 'nivel') && p.polillas !== null,
   bostezo: (p) => hecho(p, 'boca'),
   aliento: (p) => p.bostezo !== null,
+};
+
+const REQUISITOS_HALLAZGO: Record<Hallazgo, (partida: Partida) => boolean> = {
+  // Se oye hueca la pared del taller.
+  aceite: (p) => sabe(p, 'oreja'),
+  // Si Carcoma se queda, en la fragua del barrio se puede forjar.
+  hierro: (p) => p.carcoma === 'seQueda',
+  // Al colgar el nido en una campana sobró tela.
+  pano: (p) => p.nido === 'campana',
+  // Alguien la dejó en un saliente al que solo se llega de una zancada.
+  vela: (p) => sabe(p, 'zancada'),
 };
 
 /** Las decisiones sobre una criatura llevan su nombre, igual que el hecho de haberla afinado. */
@@ -121,6 +151,50 @@ const DECISION_TRAS: Partial<Record<Hecho, Decision>> = {
 /** Aún no ha ocurrido y ya puede ocurrir. */
 export function toca(partida: Partida, cual: Hecho): boolean {
   return !hecho(partida, cual) && REQUISITOS[cual](partida);
+}
+
+/** Se puede encontrar, y aún queda algo que hacer con ello. */
+export function tocaHallar(partida: Partida, cual: Hallazgo): boolean {
+  return (
+    !partida.hallazgos.includes(cual) &&
+    !hecho(partida, SE_GASTA_EN[cual]) &&
+    REQUISITOS_HALLAZGO[cual](partida)
+  );
+}
+
+export function hallar(partida: Partida, cual: Hallazgo): Partida {
+  return tocaHallar(partida, cual)
+    ? { ...partida, hallazgos: [...partida.hallazgos, cual] }
+    : partida;
+}
+
+export function sabe(partida: Partida, habilidad: Habilidad): boolean {
+  return partida.habilidades.includes(habilidad);
+}
+
+/** Lo que ya puede aprender de una criatura afinada. */
+export function porAprender(partida: Partida): readonly Habilidad[] {
+  return HABILIDADES.filter(
+    (habilidad) => hecho(partida, SE_APRENDE_DE[habilidad]) && !sabe(partida, habilidad),
+  );
+}
+
+export function aprender(partida: Partida, habilidad: Habilidad): Partida {
+  return porAprender(partida).includes(habilidad)
+    ? { ...partida, habilidades: [...partida.habilidades, habilidad] }
+    : partida;
+}
+
+/** Quiénes viajan con el afinador. */
+export function viajan(partida: Partida): readonly IdCompanero[] {
+  const { carcoma, zancuda, nido, polillas } = partida;
+  return [
+    ...(carcoma === 'acompana' ? (['carcoma'] as const) : []),
+    ...(zancuda === 'acompana' ? (['zancuda'] as const) : []),
+    // La Guardiana no se separa de su nido hasta que se abre el registro.
+    ...(nido === 'viaje' && hecho(partida, 'registro') ? (['guardiana'] as const) : []),
+    ...(polillas === 'acompana' ? (['polillas'] as const) : []),
+  ];
 }
 
 export function tocaDecidir(partida: Partida, decision: Decision): boolean {
@@ -249,14 +323,20 @@ export function herramientas(partida: Partida): readonly Herramienta[] {
 
 /** Objetos encontrados que aún no se han gastado. */
 export function objetos(partida: Partida): readonly Objeto[] {
-  return OBJETOS.filter(
-    (objeto) =>
-      hecho(partida, objeto) &&
-      !hecho(partida, SE_GASTA_EN[objeto]) &&
-      // Afinada la Guardiana, el huevo vuelve con ella; sin puente, la manivela no abre nada.
-      !(objeto === 'huevo' && hecho(partida, 'guardiana')) &&
-      !(objeto === 'manivela' && partida.zancuda === 'acompana'),
-  );
+  return [
+    ...OBJETOS.filter(
+      (objeto) =>
+        hecho(partida, objeto) &&
+        // Afinada la Guardiana, el huevo vuelve con ella; sin puente, la manivela no abre nada.
+        !(objeto === 'huevo' && hecho(partida, 'guardiana')) &&
+        !(objeto === 'manivela' && partida.zancuda === 'acompana'),
+    ),
+    ...partida.hallazgos,
+  ].filter((objeto) => !hecho(partida, SE_GASTA_EN[objeto]));
+}
+
+export function tiene(partida: Partida, objeto: Objeto): boolean {
+  return objetos(partida).includes(objeto);
 }
 
 /** Cuando solo falta despertar a Bostezo, los vecinos dejan sus puestos y esperan en la garganta. */
@@ -269,11 +349,7 @@ export function pendientes(partida: Partida): readonly (Hecho | Decision)[] {
   return [
     ...(Object.keys(DECISIONES) as Decision[]).filter((d) => tocaDecidir(partida, d)),
     ...HECHOS.filter(
-      (cual) =>
-        toca(partida, cual) &&
-        !OPCIONALES.includes(cual) &&
-        // Si Zancuda ya viaja con el afinador, no hay reja que abrir.
-        !(cual === 'manivela' && partida.zancuda === 'acompana'),
+      (cual) => toca(partida, cual) && !OPCIONALES.includes(cual) && !SUPLIDO[cual]?.(partida),
     ),
   ];
 }
@@ -282,32 +358,75 @@ export function pendientes(partida: Partida): readonly (Hecho | Decision)[] {
 export function lugarDe(partida: Partida, cual: Hecho | Decision): Pantalla {
   // Si Carcoma viaja con el afinador, el remiendo se le cose allí mismo.
   if (cual === 'remiendo' && partida.carcoma === 'acompana') return 'curtiduria';
+  // Y ella misma le enciende el farol donde estén.
+  if (cual === 'llama' && partida.carcoma === 'acompana') return partida.pantalla;
   return LUGAR_DE[cual];
+}
+
+/** Las otras maneras de hacerlo que abren lo decidido y lo aprendido en esta partida. */
+export function otraManera(
+  partida: Partida,
+  cual: Hecho | Decision,
+): readonly (readonly Dibujo[])[] {
+  const con = viajan(partida);
+  const dibujos: { readonly [C in Hecho | Decision]?: readonly (readonly Dibujo[] | false)[] } = {
+    galeria: [sabe(partida, 'oreja') && ['oreja', 'corto']],
+    junta: [con.includes('carcoma') && ['carcoma', 'cano']],
+    campanas: [partida.vapor === 'organo' && sabe(partida, 'oreja') && ['oreja', 'campana']],
+    huevo: [con.includes('zancuda') && ['zancuda', 'nido']],
+    balanza: [
+      con.includes('carcoma') && ['carcoma', 'plato'],
+      tiene(partida, 'hierro') && ['hierro', 'plato'],
+      tocaHallar(partida, 'hierro') && ['fuego', 'hierro'],
+    ],
+    cuerda: [
+      con.includes('guardiana') && ['guardiana', 'lampara'],
+      tiene(partida, 'aceite') && ['aceite', 'lampara'],
+      tocaHallar(partida, 'aceite') && ['oreja', 'mural'],
+    ],
+    carros: [
+      con.includes('carcoma') && ['carcoma', 'carro'],
+      tiene(partida, 'hierro') && ['hierro', 'carro'],
+      tocaHallar(partida, 'hierro') && ['fuego', 'hierro'],
+    ],
+    tapon: [sabe(partida, 'quieto') && ['quieto', 'corcho']],
+    parche: [tiene(partida, 'pano') && ['pano', 'cuero']],
+    llama: [con.includes('carcoma') && ['farol', 'carcoma']],
+    eje: [con.includes('zancuda') && ['zancuda', 'rueda']],
+    galerias: [
+      sabe(partida, 'zancada') && ['zancada', 'vela'],
+      con.includes('guardiana') && ['guardiana', 'farol'],
+    ],
+    nivel: [partida.zancuda === 'seQueda' && ['cubo', 'cano']],
+    boca: [
+      sabe(partida, 'chispa') && ['chispa', 'bostezo'],
+      con.includes('polillas') && ['polillas', 'bostezo'],
+    ],
+  };
+  return (dibujos[cual] ?? []).filter((dibujo) => dibujo !== false);
 }
 
 /** Dibujos de la pista. Cada vez que se pide es más clara; si hay varios caminos, los va alternando. */
 export function pista(partida: Partida, vecesPedida: number): readonly Dibujo[] {
   const { pantalla } = partida;
-  const aqui = [
-    ...pendientes(partida),
-    ...OPCIONALES.filter((cual) => toca(partida, cual)),
-  ].filter((cual) => lugarDe(partida, cual) === pantalla);
-  const suyas = aqui.flatMap((cual) => PISTAS[cual]);
+  const aqui = [...pendientes(partida), ...OPCIONALES.filter((cual) => toca(partida, cual))].filter(
+    (cual) => lugarDe(partida, cual) === pantalla,
+  );
+  const suyas = aqui.flatMap((cual) => [...PISTAS[cual], ...otraManera(partida, cual)]);
   if (suyas.length) return suyas[Math.min(vecesPedida, suyas.length - 1)]!;
 
   const caminos = rutas(partida, pantalla);
   const lejos = pendientes(partida)
     .filter((cual) => caminos.has(lugarDe(partida, cual)))
-    .sort((a, b) => caminos.get(lugarDe(partida, a))!.pasos - caminos.get(lugarDe(partida, b))!.pasos);
+    .sort(
+      (a, b) => caminos.get(lugarDe(partida, a))!.pasos - caminos.get(lugarDe(partida, b))!.pasos,
+    );
   const cual = lejos[vecesPedida % Math.max(lejos.length, 1)];
   if (!cual) return [];
   return [caminos.get(lugarDe(partida, cual))!.rumbo!, PISTAS[cual][0]!.at(-1)!];
 }
 
-export interface Ayudas {
-  readonly herramientas: readonly Herramienta[];
-  readonly templeExtra: number;
-  readonly golpeParado: boolean;
+export interface Ayudas extends Required<Preparacion> {
   readonly calma: boolean;
 }
 
@@ -316,19 +435,20 @@ export function ayudas(partida: Partida): Ayudas {
   return {
     herramientas: [
       ...herramientas(partida),
-      // Carcoma sopla una vez más, y con el órgano despierto todo resuena mejor.
-      ...(partida.carcoma === 'acompana' || hecho(partida, 'remiendo')
-        ? (['fuelle'] as const)
-        : []),
+      // Desde su fragua, Carcoma remendada le forja otro fuelle; con el órgano despierto todo resuena más.
+      ...(partida.carcoma === 'seQueda' && hecho(partida, 'remiendo') ? (['fuelle'] as const) : []),
       ...(partida.vapor === 'organo' ? (['diapason'] as const) : []),
     ],
     // Con algo caliente en el cuerpo y el faro encendido se aguanta más.
     templeExtra: (partida.vapor === 'casas' ? 1 : 0) + (partida.polillas === 'seQueda' ? 1 : 0),
-    // Una vez por combate, alguien se cruza delante: Zancuda, el enjambre o Carcoma remendada.
-    golpeParado:
-      partida.zancuda === 'acompana' ||
-      partida.polillas === 'acompana' ||
-      (partida.carcoma === 'acompana' && hecho(partida, 'remiendo')),
+    // Quien tiene su historia resuelta acude dos veces.
+    companeros: viajan(partida).flatMap((quien) =>
+      (quien === 'carcoma' && hecho(partida, 'remiendo')) ||
+      (quien === 'guardiana' && hecho(partida, 'consuelo'))
+        ? [quien, quien]
+        : [quien],
+    ),
+    habilidades: partida.habilidades,
     // Con su huevo de vuelta, la Guardiana no pierde los nervios a mitad del combate.
     calma: hecho(partida, 'consuelo'),
   };
@@ -362,8 +482,17 @@ export function leer(texto: string | null): Partida | null {
   }
   const hechos = datos?.['hechos'];
   // Las partidas de la demo no sirven: el barrio ha cambiado por completo.
-  if (!datos || datos['version'] !== VERSION || !Array.isArray(hechos)) return null;
-  return reconstruir(datos, hechos);
+  if (!datos || !Array.isArray(hechos)) return null;
+  if (datos['version'] !== VERSION && datos['version'] !== VERSION_SIN_HABILIDADES) return null;
+  const partida = reconstruir(datos, hechos);
+  if (!partida || datos['version'] === VERSION) return partida;
+  // Lo que ya había vivido lo da por aprendido; lo último se lo enseñan al volver.
+  return porAprender(partida).slice(0, -1).reduce(aprender, partida);
+}
+
+/** De un dato guardado, solo lo que se reconoce. */
+function lista<T>(dato: unknown, posibles: readonly T[]): readonly T[] {
+  return Array.isArray(dato) ? posibles.filter((posible) => dato.includes(posible)) : [];
 }
 
 /** Repite la partida paso a paso: así nunca se acepta un estado al que no se puede llegar. */
@@ -379,6 +508,16 @@ function reconstruir(datos: Record<string, unknown>, hechos: readonly unknown[])
     const opcion = DECISIONES[decision].find((o) => o === datos[decision]);
     if (opcion) partida = decidir(partida, decision, opcion);
   }
+  for (const habilidad of lista(datos['habilidades'], HABILIDADES)) {
+    partida = aprender(partida, habilidad);
+  }
+  // Lo gastado ya no se puede volver a encontrar, pero estar en la lista no estorba.
+  partida = {
+    ...partida,
+    hallazgos: lista(datos['hallazgos'], HALLAZGOS).filter((cual) =>
+      REQUISITOS_HALLAZGO[cual](partida),
+    ),
+  };
   const visitadas: readonly unknown[] = Array.isArray(datos['visitadas']) ? datos['visitadas'] : [];
   for (const pantalla of PANTALLAS) {
     if (visitadas.includes(pantalla)) partida = irA(partida, pantalla);

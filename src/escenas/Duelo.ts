@@ -3,14 +3,17 @@ import { sonido } from '../audio/sonido';
 import type { Pantalla } from '../datos/aventura';
 import type { IdCriatura } from '../datos/criaturas';
 import type { Herramienta } from '../datos/herramientas';
+import type { Recurso } from '../datos/objetos';
 import type { Ademan } from '../graficos/ademanes';
-import type { Afinador } from '../graficos/Afinador';
+import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
+import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
 import { cargarFondos, COLOR, DENSIDAD, encuadrar, pieza } from '../graficos/piezas';
+import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
-import { afinacion, completar, type Partida } from '../logica/partida';
+import { afinacion, completar, hecho, sabe, type Partida } from '../logica/partida';
 import { guardarPartida } from '../movil/guardado';
 import { ESCENA } from './nombres';
 import { ponerPausa } from './Pausa';
@@ -32,8 +35,33 @@ export const DUELO: Record<IdCriatura, string> = {
 const PENSANDO: readonly Ademan[] = ['gorro', 'mazo', 'rascarse', 'mirar'];
 const PIENSA_TRAS = 7000;
 const TIC = 500;
+/** Tamaño de los compañeros cuando entran a echar una mano. */
+const TAMANO_COMPANERO = 0.42;
+const FUERA = -110;
 
-/** Lo común a todos los combates: temple, acciones, herramientas, ayuda y salida. */
+interface Casilla {
+  readonly recurso: Recurso;
+  readonly boton: Boton;
+  /** Un punto por uso, si empieza con más de uno. */
+  readonly puntos: readonly Phaser.GameObjects.Arc[];
+}
+
+interface Rejilla {
+  readonly paso?: number;
+  readonly porFila?: number;
+  readonly escala?: number;
+}
+
+/** Sitio que se puede elegir para una orden. */
+export interface Destino<T> {
+  readonly x: number;
+  readonly y: number;
+  readonly ancho: number;
+  readonly alto: number;
+  readonly valor: T;
+}
+
+/** Lo común a todos los combates: temple, acciones, herramientas, compañeros, ayuda y salida. */
 export abstract class Duelo extends Phaser.Scene {
   protected partida!: Partida;
   protected afinador!: Afinador;
@@ -41,7 +69,14 @@ export abstract class Duelo extends Phaser.Scene {
   protected temple!: Marcador;
   protected acciones!: Marcador;
   protected ocupado = true;
-  private utiles: readonly { readonly boton: Boton; readonly herramienta: Herramienta }[] = [];
+  /** Carcoma, sentada en medio del tablero. */
+  protected plantada: Criatura | null = null;
+  /** Compañeros que están ahora en escena: hay que moverlos en cada fotograma. */
+  protected readonly invitados = new Set<{ actualizar(delta: number): void }>();
+  private casillas: Casilla[] = [];
+  private destinos: readonly Phaser.GameObjects.GameObject[] = [];
+  /** De qué botón son los destinos que se están ofreciendo. */
+  private pidiendo: Recurso | null = null;
 
   constructor(
     private readonly criatura: IdCriatura,
@@ -53,7 +88,11 @@ export abstract class Duelo extends Phaser.Scene {
 
   init({ partida }: DatosDuelo): void {
     this.partida = partida;
-    this.utiles = [];
+    this.casillas = [];
+    this.destinos = [];
+    this.pidiendo = null;
+    this.plantada = null;
+    this.invitados.clear();
     this.ocupado = true;
   }
 
@@ -71,6 +110,22 @@ export abstract class Duelo extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 20, 16, 13);
     void this.empezar();
     this.entretener();
+  }
+
+  override update(_tiempo: number, delta: number): void {
+    for (const invitado of this.invitados) invitado.actualizar(delta);
+  }
+
+  /** Con las chapas de lo que ha aprendido. */
+  protected ponerAfinador(x: number, y: number): Afinador {
+    return new Afinador(this, x, y)
+      .setScale(0.92)
+      .llevarDiapason()
+      .prender(this.partida.habilidades);
+  }
+
+  protected sabe(habilidad: Parameters<typeof sabe>[1]): boolean {
+    return sabe(this.partida, habilidad);
   }
 
   /** Si se tarda en decidir, el afinador se entretiene. Cualquier jugada lo interrumpe. */
@@ -104,36 +159,183 @@ export abstract class Duelo extends Phaser.Scene {
     this.temple.poner(total);
   }
 
-  /** Un botón por herramienta, en filas. Las repetidas se gastan una a una. */
-  protected ponerUtiles(
-    herramientas: readonly Herramienta[],
+  /** Un botón por cada cosa distinta que se puede usar o a quien se puede llamar. */
+  protected ponerRecursos(
+    recursos: readonly Recurso[],
     x: number,
     y: number,
-    alPulsar: (herramienta: Herramienta) => void,
-    porFila = Infinity,
+    alPulsar: (recurso: Recurso) => void,
+    { paso = 118, porFila = Infinity, escala = 0.7 }: Rejilla = {},
   ): void {
-    this.utiles = herramientas.map((herramienta, i) => ({
-      herramienta,
-      boton: new Boton(this, x + (i % porFila) * 118, y + Math.floor(i / porFila) * 114, {
-        icono: herramienta,
-        lado: 112,
-        escala: 0.7,
-        alPulsar: () => alPulsar(herramienta),
-      }),
-    }));
+    [...new Set(recursos)].forEach((recurso, i) => {
+      const px = x + (i % porFila) * paso;
+      const py = y + Math.floor(i / porFila) * (paso - 4);
+      const usos = recursos.filter((otro) => otro === recurso).length;
+      const boton = new Boton(this, px, py, {
+        icono: recurso,
+        lado: Math.min(112, paso - 4),
+        escala,
+        alPulsar: () => {
+          if (!this.ocupado) alPulsar(recurso);
+        },
+      });
+      const puntos = Array.from({ length: usos > 1 ? usos : 0 }, (_, n) =>
+        this.add
+          .circle(px + (n - (usos - 1) / 2) * 20, py - 74 * escala, 7, 0xffe2a0)
+          .setStrokeStyle(3, 0x2a180c),
+      );
+      this.casillas.push({ recurso, boton, puntos });
+    });
   }
 
-  /** Enciende tantos botones como usos quedan, y solo si ahora se pueden usar. */
-  protected activarUtiles(
-    quedan: readonly Herramienta[],
-    puede: (herramienta: Herramienta) => boolean,
+  /** Esconde lo que ya se ha gastado y apaga lo que ahora no se puede usar. */
+  protected activarRecursos(
+    quedan: readonly Recurso[],
+    puede: (recurso: Recurso) => boolean,
   ): void {
-    const sobran = [...quedan];
-    for (const { boton, herramienta } of this.utiles) {
-      const sitio = sobran.indexOf(herramienta);
-      if (sitio >= 0) sobran.splice(sitio, 1);
-      boton.setVisible(sitio >= 0).activar(sitio >= 0 && puede(herramienta));
+    for (const { recurso, boton, puntos } of this.casillas) {
+      const usos = quedan.filter((otro) => otro === recurso).length;
+      boton.setVisible(usos > 0).activar(usos > 0 && puede(recurso));
+      puntos.forEach((punto, i) => punto.setVisible(usos > 0).setAlpha(i < usos ? 1 : 0.25));
     }
+  }
+
+  /** Enciende los sitios posibles de una orden. Volver a tocar su botón la deja sin efecto. */
+  protected elegirDestino<T>(
+    recurso: Recurso,
+    destinos: readonly Destino<T>[],
+    alElegir: (valor: T) => void,
+  ): void {
+    const otra = this.pidiendo !== recurso;
+    this.cerrarDestinos();
+    if (!otra) return;
+    this.mano.señalar(null);
+    this.pidiendo = recurso;
+    this.destinos = destinos.flatMap(({ x, y, ancho, alto, valor }) => {
+      const luz = pieza(this, x, y, 'onda_elegir').setDepth(3);
+      this.tweens.add({
+        targets: luz,
+        scale: 1.25 / DENSIDAD,
+        duration: 420,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.inOut',
+      });
+      const zona = zonaTactil(this, x, y, ancho, alto).setDepth(3);
+      zona.on(Phaser.Input.Events.POINTER_UP, () => {
+        this.cerrarDestinos();
+        alElegir(valor);
+      });
+      return [luz, zona];
+    });
+  }
+
+  protected cerrarDestinos(): void {
+    for (const cosa of this.destinos) {
+      this.tweens.killTweensOf(cosa);
+      cosa.destroy();
+    }
+    this.destinos = [];
+    this.pidiendo = null;
+  }
+
+  /** Camina al sitio de al lado, o llega de una zancada a uno más lejano. */
+  protected async desplazar(x: number, ms: number, deUnaZancada = false): Promise<void> {
+    const { afinador } = this;
+    afinador.mirarA(x);
+    this.tweens.add({ targets: afinador, x, duration: ms });
+    if (deUnaZancada) {
+      sonido.efecto('zancada');
+      this.tweens.add({
+        targets: afinador,
+        y: afinador.y - 90,
+        duration: ms / 2,
+        yoyo: true,
+        ease: 'Quad.out',
+      });
+    } else afinador.andar();
+    await this.esperar(ms + 10);
+    afinador.parar();
+  }
+
+  /** Carcoma entra a saltitos y se sienta en un sitio del tablero, por detrás del afinador. */
+  protected async sentarCarcoma(x: number, y: number, desde = FUERA): Promise<void> {
+    this.plantada ??= this.vestirCarcoma(desde, y);
+    const { plantada } = this;
+    this.children.moveBelow(plantada, this.afinador);
+    plantada.scaleX = TAMANO_COMPANERO * (plantada.x < x ? -1 : 1);
+    const ms = Math.max(380, Math.min(900, Math.abs(x - plantada.x) * 1.4));
+    this.tweens.add({ targets: plantada, x, duration: ms, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: plantada, y: y - 34, duration: ms / 6, yoyo: true, repeat: 2 });
+    await this.esperar(ms + 20);
+    plantada.y = y;
+    plantada.mostrar('inflarse');
+    sonido.gesto('inflarse');
+    this.onda(x, y - 60, COLOR.crema);
+    await this.esperar(420);
+  }
+
+  protected vestirCarcoma(x: number, y: number): Criatura {
+    const carcoma = new Criatura(this, x, y, 'afinada').setScale(TAMANO_COMPANERO);
+    this.invitados.add(carcoma);
+    return hecho(this.partida, 'remiendo') ? carcoma.remendar() : carcoma;
+  }
+
+  /** Se cansa y se va por donde vino. */
+  protected async levantarCarcoma(hasta = FUERA, y?: number): Promise<void> {
+    const { plantada } = this;
+    if (!plantada) return;
+    plantada.mostrar('afinada');
+    plantada.scaleX = TAMANO_COMPANERO * Math.sign(plantada.x - hasta);
+    this.tweens.add({
+      targets: plantada,
+      x: hasta,
+      y: y ?? plantada.y,
+      duration: 620,
+      ease: 'Sine.in',
+    });
+    await this.esperar(640);
+    if (hasta !== FUERA) return;
+    this.plantada = null;
+    this.invitados.delete(plantada);
+    plantada.destroy();
+  }
+
+  /** Zancuda pasa de una zancada, lo levanta y lo deja en otro sitio. */
+  protected async llevarEnZancos(x: number): Promise<void> {
+    const { afinador } = this;
+    const suelo = afinador.y;
+    const zancuda = new Zancuda(this, FUERA, suelo, 'afinada').setScale(-0.62, 0.62);
+    this.children.moveBelow(zancuda, afinador);
+    this.invitados.add(zancuda);
+    this.tweens.add({ targets: zancuda, x: afinador.x, duration: 480, ease: 'Sine.inOut' });
+    sonido.efecto('golpeSeco');
+    await this.esperar(500);
+    this.tweens.add({ targets: afinador, y: suelo - 150, duration: 240, ease: 'Back.out' });
+    await this.esperar(250);
+    sonido.efecto('zancada');
+    this.tweens.add({ targets: [zancuda, afinador], x, duration: 460, ease: 'Sine.inOut' });
+    await this.esperar(480);
+    this.tweens.add({ targets: afinador, y: suelo, duration: 240, ease: 'Quad.in' });
+    this.tweens.add({
+      targets: zancuda,
+      x: x < 640 ? FUERA : 1390,
+      scaleX: x < 640 ? 0.62 : -0.62,
+      duration: 560,
+      ease: 'Sine.in',
+      onComplete: () => {
+        this.invitados.delete(zancuda);
+        zancuda.destroy();
+      },
+    });
+    await this.esperar(260);
+  }
+
+  /** Se queda tan quieto que nada repara en él. */
+  protected async hacerEstatua(): Promise<void> {
+    void this.afinador.hacer('estatua');
+    sonido.efecto('golpeSeco');
+    await this.esperar(420);
   }
 
   /** Tocar al afinador enseña la siguiente jugada. */

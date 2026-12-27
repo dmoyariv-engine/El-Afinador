@@ -3,17 +3,21 @@ import {
   BARRIOS,
   DECISIONES,
   HECHOS,
+  LUGAR_DE,
   ORDEN_TUBOS,
   PANTALLAS,
   type Decision,
   type Hecho,
 } from '../src/datos/aventura';
+import { HALLAZGOS } from '../src/datos/objetos';
 import {
   afinacion,
+  aprender,
   ayudas,
   completar,
   decidir,
   guardar,
+  hallar,
   hecho,
   hayPaso,
   herramientas,
@@ -22,12 +26,18 @@ import {
   lugarDe,
   nuevaPartida,
   objetos,
+  otraManera,
   pendientes,
   pista,
+  porAprender,
   puedeEntrar,
+  sabe,
+  tiene,
   toca,
   tocaDecidir,
+  tocaHallar,
   vecinas,
+  viajan,
   type Partida,
 } from '../src/logica/partida';
 
@@ -77,7 +87,10 @@ const PARTIDAS = todas(nuevaPartida(), 'registro');
 const CERRADAS = PARTIDAS.filter((p) => hecho(p, 'registro'));
 /** Segundo barrio. Del primero solo le importa si Carcoma viaja con el afinador. */
 const FUELLES = (['seQueda', 'acompana'] as const).flatMap((carcoma) =>
-  todas(CERRADAS.find((p) => p.carcoma === carcoma)!, 'aliento'),
+  todas(
+    CERRADAS.find((p) => p.carcoma === carcoma)!,
+    'aliento',
+  ),
 );
 
 describe('mapa', () => {
@@ -155,7 +168,8 @@ describe('partida', () => {
       const quedan = pendientes(partida);
       expect(quedan.length === 0).toBe(hecho(partida, 'aliento'));
       // Y a lo pendiente siempre se puede ir.
-      for (const cual of quedan) expect(puedeEntrar(partida, lugarDe(partida, cual)), cual).toBe(true);
+      for (const cual of quedan)
+        expect(puedeEntrar(partida, lugarDe(partida, cual)), cual).toBe(true);
     }
   });
 
@@ -279,13 +293,15 @@ describe('guardado', () => {
 });
 
 describe('lo que cambia según lo hecho', () => {
-  it('el remiendo se le cose a Carcoma donde esté, y le da otro soplido', () => {
+  it('el remiendo se le cose a Carcoma donde esté: acude dos veces, o manda otro fuelle', () => {
     for (const partida of FUELLES.filter((p) => hecho(p, 'remiendo'))) {
       expect(lugarDe(partida, 'remiendo')).toBe(
         partida.carcoma === 'acompana' ? 'curtiduria' : 'taller',
       );
-      expect(ayudas(partida).herramientas.filter((h) => h === 'fuelle')).toHaveLength(2);
-      if (partida.carcoma === 'acompana') expect(ayudas(partida).golpeParado).toBe(true);
+      const acompana = partida.carcoma === 'acompana';
+      const { herramientas, companeros } = ayudas(partida);
+      expect(herramientas.filter((h) => h === 'fuelle')).toHaveLength(acompana ? 1 : 2);
+      expect(companeros.filter((quien) => quien === 'carcoma')).toHaveLength(acompana ? 2 : 0);
     }
   });
 
@@ -296,5 +312,96 @@ describe('lo que cambia según lo hecho', () => {
       expect(afinacion(irA(todo, pantallas[0]!))).toBeGreaterThan(0.8);
     }
     expect(afinacion(irA(CERRADAS[0]!, 'pozo'))).toBe(0);
+  });
+});
+
+describe('lo aprendido y lo encontrado', () => {
+  const aprenderTodo = (partida: Partida): Partida =>
+    porAprender(partida).reduce(aprender, partida);
+
+  it('cada criatura afinada enseña una habilidad, y solo una vez', () => {
+    const partida = porDecidir();
+    expect(porAprender(nuevaPartida())).toEqual([]);
+    expect(aprender(nuevaPartida(), 'oreja')).toEqual(nuevaPartida());
+    expect(porAprender(partida)).toEqual(['oreja']);
+    const conOreja = aprender(partida, 'oreja');
+    expect(sabe(conOreja, 'oreja')).toBe(true);
+    expect(porAprender(conOreja)).toEqual([]);
+    expect(ayudas(conOreja).habilidades).toEqual(['oreja']);
+  });
+
+  it('lo aprendido y lo encontrado se guarda', () => {
+    for (const partida of FUELLES) {
+      const lista = aprenderTodo(partida);
+      const todo = HALLAZGOS.reduce(hallar, lista);
+      expect(leer(guardar(todo))).toEqual(todo);
+    }
+  });
+
+  it('una partida de antes da por aprendido todo menos lo último, que se lo enseñan al volver', () => {
+    const { habilidades: _, hallazgos: __, ...vieja } = CERRADAS[0]!;
+    const leida = leer(JSON.stringify({ version: 3, ...vieja }))!;
+    expect(leida.habilidades).toEqual(['oreja', 'zancada']);
+    expect(porAprender(leida)).toEqual(['quieto']);
+    expect(leida.hallazgos).toEqual([]);
+  });
+
+  it('un hallazgo sale solo con su decisión o su habilidad, y mientras sirva', () => {
+    for (const cruda of [...PARTIDAS, ...FUELLES]) {
+      const partida = aprenderTodo(cruda);
+      expect(tocaHallar(partida, 'hierro')).toBe(
+        partida.carcoma === 'seQueda' && !hecho(partida, 'carros'),
+      );
+      expect(tocaHallar(partida, 'pano')).toBe(
+        partida.nido === 'campana' && !hecho(partida, 'parche'),
+      );
+      expect(tocaHallar(cruda, 'aceite')).toBe(false);
+      for (const cual of HALLAZGOS) {
+        const con = hallar(partida, cual);
+        expect(tiene(con, cual)).toBe(tocaHallar(partida, cual));
+        expect(tocaHallar(con, cual)).toBe(false);
+      }
+    }
+  });
+
+  it('quien viaja es quien se decidió que viajara', () => {
+    for (const partida of FUELLES) {
+      const con = viajan(partida);
+      expect(con.includes('carcoma')).toBe(partida.carcoma === 'acompana');
+      expect(con.includes('zancuda')).toBe(partida.zancuda === 'acompana');
+      expect(con.includes('guardiana')).toBe(partida.nido === 'viaje');
+      expect(con.includes('polillas')).toBe(partida.polillas === 'acompana');
+    }
+  });
+
+  it('en todas las partidas hay algún puzle que se puede resolver de otra manera', () => {
+    const cuantas = CERRADAS.map((cruda) => {
+      let partida = irA(aprenderTodo(cruda), 'pozo');
+      const formas = new Set<Hecho>();
+      for (;;) {
+        const sigue = pendientes(partida).filter((cual): cual is Hecho => cual in LUGAR_DE);
+        for (const cual of sigue) if (otraManera(partida, cual).length) formas.add(cual);
+        const hechas = HECHOS.filter((cual) => sigue.includes(cual));
+        const decision = tocaDecidir(partida, 'polillas')
+          ? decidir(partida, 'polillas', 'acompana')
+          : tocaDecidir(partida, 'bostezo')
+            ? decidir(partida, 'bostezo', DECISIONES.bostezo[0])
+            : partida;
+        const siguiente = aprenderTodo(hechas.reduce(completar, decision));
+        if (siguiente === partida) break;
+        partida = siguiente;
+      }
+      return formas.size;
+    });
+    expect(Math.min(...cuantas)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('un compañero suple lo que ya no hace falta buscar', () => {
+    const con = enGaleria('acompana');
+    expect(pendientes(con)).not.toContain('aceitera');
+    expect(toca(con, 'junta')).toBe(true);
+    const sin = enGaleria('seQueda');
+    expect(pendientes(sin)).toContain('aceitera');
+    expect(toca(sin, 'junta')).toBe(false);
   });
 });

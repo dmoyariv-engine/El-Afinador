@@ -84,7 +84,12 @@ describe('el vuelo', () => {
   });
 
   it('con el temple a 0 termina y no admite más acciones', () => {
-    let estado: EstadoEnjambre = { ...inicio, temple: 1, encendidas: [], nubes: [[2, 1], null, null] };
+    let estado: EstadoEnjambre = {
+      ...inicio,
+      temple: 1,
+      encendidas: [],
+      nubes: [[2, 1], null, null],
+    };
     estado = jugar(estado, ESPERAR);
     expect(estado).toMatchObject({ resultado: 'derrota', temple: 0 });
     expect(jugar(estado, ESPERAR)).toBe(estado);

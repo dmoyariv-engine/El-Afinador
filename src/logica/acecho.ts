@@ -305,7 +305,12 @@ function mirar(estado: EstadoAcecho, previos: readonly EventoAcecho[]): PasoAcec
     aOscuras: false,
     aSalvo: false,
   };
-  if (mirada && !estado.aSalvo && !escondido(nuevo) && nuevo.datos.zonas[mirada].includes(nuevo.puesto)) {
+  if (
+    mirada &&
+    !estado.aSalvo &&
+    !escondido(nuevo) &&
+    nuevo.datos.zonas[mirada].includes(nuevo.puesto)
+  ) {
     const llevada = telaEnMano(nuevo);
     const tela = llevada < 0 ? null : llevada;
     const a = columnaCercana(nuevo);

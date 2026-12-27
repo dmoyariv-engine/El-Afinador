@@ -190,10 +190,9 @@ export function moverPulmones(estado: EstadoPulmones, accion: AccionPulmones): P
       return gastar({ ...estado, chispa: false, contenido: true }, [{ tipo: 'contiene' }]);
     case 'plantar':
       if (!puedeLlamarEnPulmones(estado, 'carcoma')) return nada;
-      return gastar(
-        { ...despedir(estado, 'carcoma'), plantada: plantar(estado.sitio) },
-        [{ tipo: 'plantada', en: estado.sitio }],
-      );
+      return gastar({ ...despedir(estado, 'carcoma'), plantada: plantar(estado.sitio) }, [
+        { tipo: 'plantada', en: estado.sitio },
+      ]);
     case 'llevar':
       if (!puedeLlamarEnPulmones(estado, 'zancuda') || accion.a === estado.sitio) return nada;
       return gastar({ ...despedir(estado, 'zancuda'), sitio: accion.a, aSalvo: true }, [
@@ -239,7 +238,10 @@ const despedir = (estado: EstadoPulmones, quien: IdCompanero): EstadoPulmones =>
 function gastar(estado: EstadoPulmones, eventos: readonly EventoPulmones[]): PasoPulmones {
   const nuevo = { ...estado, acciones: estado.acciones - 1 };
   if (lleno(nuevo)) {
-    return { estado: { ...nuevo, resultado: 'victoria' }, eventos: [...eventos, { tipo: 'victoria' }] };
+    return {
+      estado: { ...nuevo, resultado: 'victoria' },
+      eventos: [...eventos, { tipo: 'victoria' }],
+    };
   }
   return nuevo.acciones > 0 ? { estado: nuevo, eventos } : respirar(nuevo, eventos);
 }
@@ -268,7 +270,9 @@ function respirar(estado: EstadoPulmones, previos: readonly EventoPulmones[]): P
   // Por la compuerta 0 entra y sale el aire de la calle, que no se acaba.
   const pasan = abiertas.flatMap((abierta, i) => {
     const origen = dentro ? i - 1 : i;
-    return abierta && estado.plantada?.sitio !== i && (origen < 0 || estado.pulmones[origen]! > 0) ? [i] : [];
+    return abierta && estado.plantada?.sitio !== i && (origen < 0 || estado.pulmones[origen]! > 0)
+      ? [i]
+      : [];
   });
   const pulmones = [...estado.pulmones];
   for (const i of pasan) {

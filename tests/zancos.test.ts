@@ -90,7 +90,8 @@ describe('golpes', () => {
         (tabla, i) => tabla !== null && !estado.patas[i]!.tensada && puedeMover(estado, tabla),
       );
       const a = pisadas(estado)[riesgo];
-      estado = a === undefined || a === null ? jugar(estado, ESPERAR) : jugar(estado, mover(a), ESPERAR);
+      estado =
+        a === undefined || a === null ? jugar(estado, ESPERAR) : jugar(estado, mover(a), ESPERAR);
     }
     expect(estado).toMatchObject({ resultado: 'derrota', temple: 0 });
     expect(jugar(estado, ESPERAR)).toBe(estado);
