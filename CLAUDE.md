@@ -1,7 +1,7 @@
 # El Afinador
 
 Aventura gráfica 2D con combate por turnos. Desde el 27/12/2026 se construye el juego completo, por bloques.
-Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso. `docs/JUEGO.md` es el diseño del juego completo y `docs/GUION.md` describe pantalla a pantalla lo ya construido.
+Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso. `docs/JUEGO.md` es el diseño del juego completo. `docs/GUION.md` (primer barrio) y `docs/GUION-FUELLES.md` (segundo) describen pantalla a pantalla lo ya construido.
 
 ## Mundo
 Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se desafina y sus habitantes enloquecen. El protagonista es un afinador diminuto con una caja de herramientas. A los enemigos no se les mata: se les afina.
@@ -49,6 +49,21 @@ Comunes: 5 de temple, 2 acciones por turno y máximo -1 de temple por turno. Con
 - Con dos telas en el nido se pone nerviosa y mira más al centro. No lo hace si se le devolvió el huevo.
 - Victoria: las tres telas en el nido.
 
+**4. Polillas, rutas** (`logica/enjambre.ts`)
+- Tres nubes vuelan a la vez una casilla por turno, también en diagonal, hacia la lámpara encendida más cercana y, a igual distancia, a la última que se encendió. Se ve hacia dónde irán. Sin luces van al cuero más cercano.
+- Acciones: moverse a la columna de al lado, y encender o apagar la lámpara de su columna. Se puede esperar.
+- La lámpara a la que llega una nube se apaga. Si es el farol grande, la nube se queda dentro.
+- Si una nube pasa por un cuero: -1 de temple y vuelve a su sitio.
+- Diapasón: ese turno no pasan por el cuero. Fuelle: ese turno no vuelan.
+- Victoria: las tres nubes en el farol grande.
+
+**5. Bostezo, presión** (`logica/pulmones.ts`)
+- Tres pulmones en fila, cada uno con su válvula. Al terminar el turno respira, y por cada válvula abierta pasa una bocanada: hacia dentro al inspirar y hacia fuera al espirar. Se ven sus tres próximas respiraciones.
+- Acciones: moverse a la válvula de al lado, y abrir o cerrar la que tiene delante. Se puede esperar.
+- Un pulmón que rebosa tose y se vacía: -1 de temple. Si pasa aire por la válvula del afinador, lo arrastra: -1 de temple.
+- Diapasón: ese turno no respira. Fuelle: una bocanada más en el pulmón de al lado.
+- Victoria: los tres pulmones llenos.
+
 ## Arquitectura
 Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 
@@ -63,7 +78,7 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 | `simulador/` | Estrategias y partidas simuladas |
 | `arte/` | Código que dibuja las imágenes del juego. No se incluye en el build |
 
-Cada combate es una función: con un estado y una acción devuelve el estado nuevo y la lista de eventos, que la escena representa en orden. Los puzles (`soplo`, `aire`, `canerias`, `balanza`) siguen el mismo modelo. `logica/busqueda.ts` encuentra la solución más corta: sirve para las pistas y para probar que siempre se puede ganar.
+Cada combate es una función: con un estado y una acción devuelve el estado nuevo y la lista de eventos, que la escena representa en orden. Los puzles (`soplo`, `aire`, `canerias`, `balanza`, `pozo`, `carros`, `cuero`, `ritmo`, `columnas`, `mina`, `contagio`) siguen el mismo modelo. `logica/busqueda.ts` encuentra la solución más corta: sirve para las pistas y para probar que siempre se puede ganar.
 
 La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las zonas visitadas y las decisiones. Los requisitos de cada hecho y de cada paso del mapa están en `logica/partida.ts`, y los tests recorren todos los estados para que ninguno deje sin salida. Un requisito no puede dejar de cumplirse por una decisión posterior. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION`.
 
@@ -77,6 +92,7 @@ La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las 
 ## Móvil
 - Primero táctil y horizontal. En vertical, icono de girar y juego en pausa.
 - Zonas táctiles de al menos 48x48 px CSS tras escalar: usar `Boton`, `zonaTactil` u `objeto`. Nada depende de pasar el cursor.
+- Tocar al afinador pide una pista. Si un objeto puede quedar debajo de él o de su caja, darle `setDepth(0.5)` o dejar al afinador apartado.
 - El lienzo vive dentro de las zonas seguras. El audio se activa con el primer toque.
 - Objetivo: 60 fps en un móvil de gama media.
 

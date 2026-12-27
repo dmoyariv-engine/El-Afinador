@@ -1,6 +1,6 @@
 # Guion del bloque 1: Barrio de la Madera
 
-Lo que hay construido, pantalla a pantalla, con sus soluciones. El diseño del juego entero está en [JUEGO.md](JUEGO.md).
+Lo que hay construido en el primer barrio, pantalla a pantalla, con sus soluciones. El segundo está en [GUION-FUELLES.md](GUION-FUELLES.md) y el diseño del juego entero, en [JUEGO.md](JUEGO.md).
 
 ## Cómo se juega
 - **Tocar el suelo:** el afinador camina hasta allí. En las pantallas anchas, la cámara lo sigue.
@@ -97,7 +97,7 @@ Una balanza con un barril de corcho y dos pesas. El plato del afinador sube si e
 Vacío hasta que Zancuda despierta. **Combate 2: Zancuda.** Después, tercera decisión.
 
 ### 10. Cámara del registro
-**Combate 3: la Guardiana.** Después se ve el nido y se decide dónde estará a salvo. Al tirar del registro termina el bloque.
+**Combate 3: la Guardiana.** Después se ve el nido y se decide dónde estará a salvo. Al tirar del registro se abre un agujero en el suelo: es la entrada a Los Fuelles.
 
 ## Los tres combates
 
