@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import { elegirAdeman, type Ademan } from '../graficos/ademanes';
 import { Afinador } from '../graficos/Afinador';
 import { Boton, type Icono } from '../graficos/Boton';
 import {
@@ -24,6 +25,9 @@ import { abrirPausa } from './Pausa';
 
 const PIE = 104;
 const RECUERDOS_POR_FILA = 3;
+/** Cada cuánto hace algo el afinador mientras se elige. */
+const ENTRE_ADEMANES = 5200;
+
 /** Tamaño de cada recuerdo en el álbum. */
 const RECUERDO = 0.82;
 
@@ -53,7 +57,16 @@ export class Inicio extends Phaser.Scene {
       repeat: -1,
       ease: 'Sine.inOut',
     });
-    new Afinador(this, 236, 640).setScale(1.5);
+    const afinador = new Afinador(this, 236, 640).setScale(1.5);
+    let ultimo: Ademan | null = null;
+    this.time.addEvent({
+      delay: ENTRE_ADEMANES,
+      loop: true,
+      callback: () => {
+        ultimo = elegirAdeman(0, ultimo, true);
+        void afinador.hacer(ultimo);
+      },
+    });
 
     if (guardada) {
       this.poner(640, 404, 'jugar', 'texto_continuar', 1, () => this.seguir(guardada));
