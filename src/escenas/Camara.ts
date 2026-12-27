@@ -31,9 +31,10 @@ export class Camara extends Exploracion {
     this.decorado = montarCamara(this, this.partida);
     const afinada = hecho(this.partida, 'guardiana');
     const terminada = hecho(this.partida, 'registro');
-    this.entrada = terminada ? AGUJERO.x + 110 : 250;
-    // La primera vez se abre delante del jugador, al volver de la cinemática.
-    const recienAbierto = terminada && this.vuelveA !== null && !hecho(this.partida, 'cuerda');
+    // Apartado del agujero, para que ni él ni su caja lo tapen.
+    this.entrada = terminada ? AGUJERO.x - 180 : 250;
+    // Se abre delante del jugador, y también de quien acabó el barrio cuando aún no había nada debajo.
+    const recienAbierto = terminada && !this.partida.visitadas.includes('pozo');
     this.agujero = pieza(this, AGUJERO.x, AGUJERO.y, 'trampilla')
       .setScale(1.1 / DENSIDAD)
       .setVisible(terminada && !recienAbierto);
