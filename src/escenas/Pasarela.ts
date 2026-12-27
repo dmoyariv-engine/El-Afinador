@@ -108,7 +108,7 @@ export class Pasarela extends Exploracion {
         alto: 96,
         desde: () => this.desdePesa(i),
         alUsar: () => this.tocarPesa(i),
-        con: { fuelle: () => this.tocarPesa(i) },
+        con: { fuelle: () => this.soplarPesa(i) },
       }),
     }));
     this.colocar();
@@ -147,13 +147,23 @@ export class Pasarela extends Exploracion {
     if (!accion) return null;
     if (accion.tipo === 'coger') return this.pesas[accion.pesa]!.imagen;
     if (accion.tipo === 'soplar') {
-      return this.enMano === 'fuelle' ? this.barril : this.afinador.sitioCaja;
+      if (this.enMano !== 'fuelle') return this.afinador.sitioCaja;
+      return { x: this.barril.x, y: this.barril.y - 50 };
     }
     if (accion.tipo === 'bajar') return { x: ORILLAS.izquierda, y: CAMINO };
     if (accion.tipo === 'dejar' && accion.en === 'suelo') {
       return EN_EL_SUELO[this.balanza.pesas.indexOf('mano')]!;
     }
     return this.platos[accion.tipo === 'dejar' ? (accion.en as Lado) : 'izquierda'];
+  }
+
+  /** En el plato casi tapa el barril: con el fuelle en la mano, tocarlo a él también es soplar. */
+  protected override pedirPista(): void {
+    if (this.balanza.afinador !== 'plato' || this.enMano !== 'fuelle') {
+      super.pedirPista();
+      return;
+    }
+    if (this.atender()) void this.actuar(() => this.soplarBarril());
   }
 
   /** Si está en el plato, primero baja de un salto. */
@@ -233,6 +243,12 @@ export class Pasarela extends Exploracion {
     if (sitio === 'mano') return null;
     if (sitio !== 'suelo') return this.sitioPara(sitio);
     return Math.min(EN_EL_SUELO[i]!.x + 40, ORILLAS.derecha);
+  }
+
+  /** Con el fuelle en la mano, la pesa que tapa el barril no estorba: se sopla a lo que hay en el plato. */
+  private async soplarPesa(i: number): Promise<void> {
+    const juntos = this.balanza.pesas[i] === this.balanza.barril;
+    return juntos && !this.resuelta ? this.soplarBarril() : this.tocarPesa(i);
   }
 
   private async tocarPesa(i: number): Promise<void> {

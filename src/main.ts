@@ -18,7 +18,12 @@ import { Sotano } from './escenas/Sotano';
 import { Taller } from './escenas/Taller';
 import { Tejados } from './escenas/Tejados';
 import { ALTO, ANCHO, DENSIDAD } from './graficos/piezas';
-import { bloquearGestosDelNavegador, pausarEnVertical, seguirTamano } from './movil/pantalla';
+import {
+  acompasar,
+  bloquearGestosDelNavegador,
+  pausarEnVertical,
+  seguirTamano,
+} from './movil/pantalla';
 import './estilos.css';
 
 const contenedor = document.querySelector<HTMLElement>('#juego');
@@ -58,5 +63,8 @@ const juego = new Phaser.Game({
   ],
 });
 
+acompasar(juego);
 seguirTamano(juego, contenedor);
 juego.events.once(Phaser.Core.Events.READY, () => pausarEnVertical(juego));
+// Solo en desarrollo: las pruebas en navegador necesitan llegar a la escena.
+if (import.meta.env.DEV) Object.assign(window, { juego });

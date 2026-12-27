@@ -19,7 +19,8 @@ type Imagen = Phaser.GameObjects.Image;
 
 const HOGAR = { x: 420, y: 488 };
 const MONTACARGAS = { x: 1174, y: 494 };
-const LLAVE = { x: 1000, y: 540 };
+/** En primer término: así el afinador no la tapa al pasar. */
+const LLAVE = { x: 1000, y: 694 };
 /** Centro del primer hueco del tablero y lado de cada uno. */
 const TABLERO = { x: 625, y: 150, lado: 100 };
 /** Desde más cerca que esto llega a girar un tramo sin moverse. */
@@ -65,7 +66,10 @@ export class Sotano extends Exploracion {
     for (const x of [500, 820]) lampara(this, x, -60, this.partida.carcoma === 'seQueda');
     this.montarFuego();
     this.montarTablero();
-    this.llave = pieza(this, LLAVE.x, LLAVE.y, 'palanca').setAngle(vapor ? 24 : -24);
+    this.llave = pieza(this, LLAVE.x, LLAVE.y, 'palanca')
+      .setScale(1.25 / DENSIDAD)
+      .setAngle(vapor ? 24 : -24)
+      .setDepth(1);
     pieza(this, MONTACARGAS.x, MONTACARGAS.y, 'montacargas');
     if (vapor === 'organo') this.despertarMontacargas();
     this.vinetas = { casas: this.montarVineta('casas'), organo: this.montarVineta('organo') };

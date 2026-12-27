@@ -23,7 +23,7 @@ function fondoSotano(){c.fillStyle='#4a3a26';c.fillRect(0,0,W,H);
  for(const x of[72,122])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[72,122])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=38)pieza(rec(64,y,68,9,1),{base:'#9a7040',tex:[['vetaH',1],'grano'],borde:2,tinta:1.9});
  halo(98,0,170,'#ffe0a0',.55);
  // base de la llave de paso
- pieza(rec(956,540,88,26,1.4),{base:'#5a4022',tex:[['vetaH',1]],vol:.3,borde:5,tinta:2.3});pieza(rec(982,536,36,9,.8),{base:'#120a05',tex:[],borde:0,tinta:1.8});
+ pieza(rec(946,690,108,26,1.4),{base:'#5a4022',tex:[['vetaH',1]],vol:.3,borde:5,tinta:2.3});pieza(rec(978,687,44,9,.8),{base:'#120a05',tex:[],borde:0,tinta:1.8});
  // hueco del montacargas
  pieza(rec(1086,176,176,330,2),{base:'#5a4022',tex:[['veta',1],['mancha',.8],'grano'],vol:.3,trama:.4,borde:6,tinta:2.7});pieza(rec(1106,196,136,300,1.4),{base:'#120a05',tex:[],borde:0,tinta:2.4});for(const x of[1122,1226])linea([[x,196],[x,496]],3,1,'#4a3a20',false);
  penumbra()}

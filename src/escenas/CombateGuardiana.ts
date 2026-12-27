@@ -107,7 +107,11 @@ export class CombateGuardiana extends Duelo {
     BOCAS.forEach(({ x, y }, i) => {
       zonaTactil(this, x, y, 104, 120).on(Phaser.Input.Events.POINTER_UP, () => this.tocarTubo(i));
     });
-    this.ayuda = this.ponerAyuda(74, 90, () => this.senalarPlan());
+    this.ayuda = this.ponerAyuda(74, 90, () => {
+      // Si está encima de una tela, tocarlo es recogerla.
+      if (puedeTela(this.estado)) void this.jugar({ tipo: 'tela' });
+      else this.senalarPlan();
+    });
     this.pasar = new Boton(this, 1212, 400, {
       icono: 'esperar',
       lado: 112,

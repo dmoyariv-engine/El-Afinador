@@ -512,7 +512,8 @@ export abstract class Exploracion extends Phaser.Scene {
     return new Promise((seguir) => this.time.delayedCall(ms, seguir));
   }
 
-  private atender(): boolean {
+  /** Deja paso a un toque, salvo que esté ocurriendo algo. */
+  protected atender(): boolean {
     if (this.ocupado) return false;
     this.quieto = 0;
     this.mano.señalar(null);
@@ -521,7 +522,8 @@ export abstract class Exploracion extends Phaser.Scene {
     return true;
   }
 
-  private pedirPista(): void {
+  /** Lo que pasa al tocar al afinador. */
+  protected pedirPista(): void {
     if (!this.atender()) return;
     void this.caminar(this.afinador.x);
     sonido.efecto('boton');

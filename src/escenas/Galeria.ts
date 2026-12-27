@@ -24,7 +24,7 @@ const VALVULA = BASE - 120;
 const ONDAS_Y = BASE - 215;
 /** Un tubo no pasa nunca de tres ondas. */
 const MAX_ONDAS = 3;
-const JAULA = { x: 1062, arriba: -40, abajo: 236 };
+const JAULA = { x: 1012, arriba: 6, abajo: 236 };
 const SALIDA = 1200;
 const TRAMPILLA = { x: 880, y: 668 };
 const ESCALA_X = 206;
@@ -85,7 +85,7 @@ export class Galeria extends Exploracion {
       y: JAULA.abajo + 80,
       ancho: 120,
       alto: 170,
-      desde: 1000,
+      desde: 930,
       alUsar: () => this.tocarJaula(),
     });
   }

@@ -34,6 +34,7 @@ export interface DatosCine {
 
 const GUIONES: Record<Recuerdo, Guion> = { origen, despertar, marcha, ojo };
 const BANDA = 58;
+const SOBRA = 80;
 
 /** Cinemáticas: planos dibujados con las mismas piezas del juego, sin texto. Se pueden saltar. */
 export class Cine extends Phaser.Scene {
@@ -62,12 +63,16 @@ export class Cine extends Phaser.Scene {
     encuadrar(this);
     this.capa = this.add.container(0, 0);
     // Franjas de cine: así se distingue de lo que se juega.
-    for (const [y, desde] of [
-      [BANDA / 2, -BANDA],
-      [ALTO - BANDA / 2, ALTO + BANDA],
+    for (const [y, origen] of [
+      [BANDA, 1],
+      [ALTO - BANDA, 0],
     ] as const) {
-      const banda = this.add.rectangle(ANCHO / 2, y, ANCHO + 8, BANDA, 0x0d0805).setDepth(8);
-      this.tweens.add({ targets: banda, y: { from: desde, to: y }, duration: 500 });
+      // Sobresalen de la pantalla para que al temblar no asome nada.
+      const banda = this.add
+        .rectangle(ANCHO / 2, y, ANCHO + SOBRA, BANDA + SOBRA, 0x0d0805)
+        .setOrigin(0.5, origen)
+        .setDepth(8);
+      this.tweens.add({ targets: banda, y: { from: origen ? 0 : ALTO, to: y }, duration: 500 });
     }
     new Boton(this, 1222, 58, {
       icono: 'saltar',

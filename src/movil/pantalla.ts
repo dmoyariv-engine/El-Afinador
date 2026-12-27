@@ -26,3 +26,14 @@ export function pausarEnVertical(juego: Phaser.Game): void {
 export function seguirTamano(juego: Phaser.Game, contenedor: HTMLElement): void {
   new ResizeObserver(() => juego.scale.refresh()).observe(contenedor);
 }
+
+const PARON = 500;
+const TRAS_PARON = 33;
+
+/**
+ * Phaser suaviza el paso del tiempo para las esperas, pero no para las animaciones: en un móvil lento o al
+ * volver de otra aplicación se descompasan. Aquí las dos cuentan el tiempo real y se saltan los parones.
+ */
+export function acompasar(juego: Phaser.Game): void {
+  juego.loop.smoothDelta = (delta) => (delta > PARON ? TRAS_PARON : delta);
+}
