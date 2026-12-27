@@ -1,6 +1,16 @@
-import type { DatosGuardiana, Zona } from '../datos/criaturas';
+import type { IdCompanero } from '../datos/companeros';
+import { ZONAS, type DatosGuardiana, type Zona } from '../datos/criaturas';
+import type { Habilidad } from '../datos/habilidades';
 import type { Herramienta } from '../datos/herramientas';
 import { camino, type Busqueda } from './busqueda';
+import {
+  alcance,
+  cansar,
+  gastarUno,
+  plantar,
+  type Plantada,
+  type Preparacion,
+} from './preparacion';
 
 /**
  * Combate 3: hay que devolver a su nido los trozos de tela sin que la Guardiana lo vea.
@@ -29,7 +39,12 @@ export interface EstadoAcecho {
   readonly calma: boolean;
   readonly temple: number;
   readonly herramientas: readonly Herramienta[];
-  readonly golpeParado: boolean;
+  readonly habilidades: readonly Habilidad[];
+  readonly companeros: readonly IdCompanero[];
+  /** Puesto en el que se ha plantado Carcoma: detrás de ella tampoco se le ve. */
+  readonly plantada: Plantada | null;
+  /** Zancuda lo tiene en alto: en este turno no lo ve nadie. */
+  readonly aSalvo: boolean;
   readonly resultado: 'enCurso' | 'victoria' | 'derrota';
 }
 
@@ -41,6 +56,10 @@ export type AccionAcecho =
   /** El diapasón hace sonar la cámara en la zona que se elija. */
   | { readonly tipo: 'diapason'; readonly zona: Zona }
   | { readonly tipo: 'fuelle' }
+  /** Carcoma se planta donde está el afinador. */
+  | { readonly tipo: 'plantar' }
+  /** Zancuda lo lleva por encima de todo a otro puesto. */
+  | { readonly tipo: 'llevar'; readonly a: number }
   | { readonly tipo: 'esperar' };
 
 export type EventoAcecho =
@@ -49,11 +68,13 @@ export type EventoAcecho =
   | { readonly tipo: 'devuelta'; readonly tela: number }
   | { readonly tipo: 'ruido'; readonly zona: Zona; readonly tubo: number | null }
   | { readonly tipo: 'aOscuras' }
+  | { readonly tipo: 'plantada'; readonly en: number }
+  | { readonly tipo: 'seLevanta' }
+  | { readonly tipo: 'llevado'; readonly a: number }
   | { readonly tipo: 'nerviosa' }
   | { readonly tipo: 'mira'; readonly zona: Zona | null }
   | { readonly tipo: 'visto'; readonly a: number; readonly tela: number | null }
   | { readonly tipo: 'templePerdido' }
-  | { readonly tipo: 'golpeParado' }
   | { readonly tipo: 'turnoTerminado' }
   | { readonly tipo: 'victoria' }
   | { readonly tipo: 'derrota' };
@@ -63,10 +84,7 @@ export interface PasoAcecho {
   readonly eventos: readonly EventoAcecho[];
 }
 
-export interface PreparacionAcecho {
-  readonly herramientas?: readonly Herramienta[];
-  readonly templeExtra?: number;
-  readonly golpeParado?: boolean;
+export interface PreparacionAcecho extends Preparacion {
   readonly calma?: boolean;
 }
 
@@ -74,8 +92,9 @@ export function iniciarAcecho(
   datos: DatosGuardiana,
   {
     herramientas = [],
+    companeros = [],
+    habilidades = [],
     templeExtra = 0,
-    golpeParado = false,
     calma = false,
   }: PreparacionAcecho = {},
 ): EstadoAcecho {
@@ -93,7 +112,10 @@ export function iniciarAcecho(
     calma,
     temple: TEMPLE_INICIAL + templeExtra,
     herramientas: [...herramientas],
-    golpeParado,
+    habilidades,
+    companeros: companeros.filter((quien) => quien === 'carcoma' || quien === 'zancuda'),
+    plantada: null,
+    aSalvo: false,
     resultado: 'enCurso',
   };
 }
@@ -115,8 +137,8 @@ export function miradaSiguiente(estado: EstadoAcecho): Zona | null {
   return vuelta[(estado.paso + 1) % vuelta.length]!;
 }
 
-export function escondido({ datos, puesto }: EstadoAcecho, en = puesto): boolean {
-  return datos.columnas.includes(en);
+export function escondido({ datos, puesto, plantada }: EstadoAcecho, en = puesto): boolean {
+  return datos.columnas.includes(en) || plantada?.sitio === en;
 }
 
 export function telaEnMano(estado: EstadoAcecho): number {
@@ -133,7 +155,8 @@ export function puedeMoverse(estado: EstadoAcecho, a: number): boolean {
     estado.resultado === 'enCurso' &&
     a >= 0 &&
     a < estado.datos.puestos &&
-    Math.abs(a - estado.puesto) === 1
+    a !== estado.puesto &&
+    Math.abs(a - estado.puesto) <= alcance(estado.habilidades)
   );
 }
 
@@ -159,6 +182,21 @@ export function puedeUsarEnAcecho(estado: EstadoAcecho, herramienta: Herramienta
     estado.resultado === 'enCurso' &&
     estado.acciones === ACCIONES_POR_TURNO &&
     estado.herramientas.includes(herramienta)
+  );
+}
+
+export function puedePlantar(estado: EstadoAcecho): boolean {
+  return (
+    estado.resultado === 'enCurso' &&
+    !escondido(estado) &&
+    !estado.plantada &&
+    estado.companeros.includes('carcoma')
+  );
+}
+
+export function puedeLlevar(estado: EstadoAcecho, a: number): boolean {
+  return (
+    estado.resultado === 'enCurso' && a !== estado.puesto && estado.companeros.includes('zancuda')
   );
 }
 
@@ -188,6 +226,27 @@ export function moverAcecho(estado: EstadoAcecho, accion: AccionAcecho): PasoAce
     case 'fuelle':
       if (!puedeUsarEnAcecho(estado, 'fuelle')) return nada;
       return gastar({ ...gastarUtil(estado, 'fuelle'), aOscuras: true }, [{ tipo: 'aOscuras' }]);
+    case 'plantar':
+      if (!puedePlantar(estado)) return nada;
+      return gastar(
+        {
+          ...estado,
+          companeros: gastarUno(estado.companeros, 'carcoma'),
+          plantada: plantar(estado.puesto),
+        },
+        [{ tipo: 'plantada', en: estado.puesto }],
+      );
+    case 'llevar':
+      if (!puedeLlevar(estado, accion.a)) return nada;
+      return gastar(
+        {
+          ...estado,
+          companeros: gastarUno(estado.companeros, 'zancuda'),
+          puesto: accion.a,
+          aSalvo: true,
+        },
+        [{ tipo: 'llevado', a: accion.a }],
+      );
     case 'esperar':
       return mirar(estado, []);
   }
@@ -198,8 +257,7 @@ function atraer(estado: EstadoAcecho, zona: Zona): EstadoAcecho {
 }
 
 function gastarUtil(estado: EstadoAcecho, herramienta: Herramienta): EstadoAcecho {
-  const sitio = estado.herramientas.indexOf(herramienta);
-  return { ...estado, herramientas: estado.herramientas.filter((_, i) => i !== sitio) };
+  return { ...estado, herramientas: gastarUno(estado.herramientas, herramienta) };
 }
 
 function gastar(estado: EstadoAcecho, eventos: readonly EventoAcecho[]): PasoAcecho {
@@ -245,25 +303,28 @@ function mirar(estado: EstadoAcecho, previos: readonly EventoAcecho[]): PasoAcec
     paso: estado.atraida || estado.aOscuras ? estado.paso : estado.paso + 1,
     atraida: estado.atraida && turnos > 0 ? { ...estado.atraida, turnos } : null,
     aOscuras: false,
+    aSalvo: false,
   };
-  if (mirada && !escondido(nuevo) && nuevo.datos.zonas[mirada].includes(nuevo.puesto)) {
+  if (mirada && !estado.aSalvo && !escondido(nuevo) && nuevo.datos.zonas[mirada].includes(nuevo.puesto)) {
     const llevada = telaEnMano(nuevo);
     const tela = llevada < 0 ? null : llevada;
     const a = columnaCercana(nuevo);
     eventos.push({ tipo: 'visto', a, tela });
-    nuevo = { ...(tela === null ? nuevo : ponerTela(nuevo, tela, 'suelo')), puesto: a };
-    if (nuevo.golpeParado) {
-      eventos.push({ tipo: 'golpeParado' });
-      nuevo = { ...nuevo, golpeParado: false };
-    } else {
-      nuevo = { ...nuevo, temple: nuevo.temple - 1 };
-      eventos.push({ tipo: 'templePerdido' });
-      if (nuevo.temple === 0) {
-        eventos.push({ tipo: 'derrota' });
-        return { estado: { ...nuevo, resultado: 'derrota' }, eventos };
-      }
+    nuevo = {
+      ...(tela === null ? nuevo : ponerTela(nuevo, tela, 'suelo')),
+      puesto: a,
+      temple: nuevo.temple - 1,
+    };
+    eventos.push({ tipo: 'templePerdido' });
+    if (nuevo.temple === 0) {
+      eventos.push({ tipo: 'derrota' });
+      return { estado: { ...nuevo, resultado: 'derrota' }, eventos };
     }
   }
+  // Mientras dura el turno sigue tapando: se levanta cuando la mirada ya ha pasado.
+  const plantada = cansar(estado.plantada);
+  if (estado.plantada && !plantada) eventos.push({ tipo: 'seLevanta' });
+  nuevo = { ...nuevo, plantada };
   return { estado: nuevo, eventos: [...eventos, { tipo: 'turnoTerminado' }] };
 }
 
@@ -273,12 +334,13 @@ function columnaCercana({ datos, puesto }: EstadoAcecho): number {
   );
 }
 
-/** Lo que se puede hacer ahora sin gastar herramientas. */
+/** Lo que se puede hacer ahora sin gastar nada de lo que solo se usa una vez. */
 export function accionesAcecho(estado: EstadoAcecho): readonly AccionAcecho[] {
   if (estado.resultado !== 'enCurso') return [];
   return [
     ...(puedeTela(estado) ? [{ tipo: 'tela' } as const] : []),
-    ...[estado.puesto - 1, estado.puesto + 1]
+    ...[-1, 1, -2, 2]
+      .map((salto) => estado.puesto + salto)
       .filter((a) => puedeMoverse(estado, a))
       .map((a) => ({ tipo: 'mover', a }) as const),
     ...(puedeGolpear(estado) ? [{ tipo: 'golpear' } as const] : []),
@@ -286,10 +348,27 @@ export function accionesAcecho(estado: EstadoAcecho): readonly AccionAcecho[] {
   ];
 }
 
+/** Lo que se puede hacer una sola vez: herramientas y compañeros. */
+export function recursosAcecho(estado: EstadoAcecho): readonly AccionAcecho[] {
+  return [
+    ...(puedeUsarEnAcecho(estado, 'diapason')
+      ? ZONAS.map((zona) => ({ tipo: 'diapason', zona }) as const)
+      : []),
+    ...(puedeUsarEnAcecho(estado, 'fuelle') ? [{ tipo: 'fuelle' } as const] : []),
+    ...(puedePlantar(estado) ? [{ tipo: 'plantar' } as const] : []),
+    ...Array.from({ length: estado.datos.puestos }, (_, a) => a)
+      .filter((a) => puedeLlevar(estado, a))
+      .map((a) => ({ tipo: 'llevar', a }) as const),
+  ];
+}
+
 /** Camino más corto hasta ganar. Si se puede, sin que lo vea. */
-export function planAcecho(estado: EstadoAcecho): readonly AccionAcecho[] | null {
+export function planAcecho(
+  estado: EstadoAcecho,
+  acciones = accionesAcecho,
+): readonly AccionAcecho[] | null {
   const busqueda: Busqueda<EstadoAcecho, AccionAcecho> = {
-    acciones: accionesAcecho,
+    acciones,
     aplicar: (e, accion) => moverAcecho(e, accion).estado,
     resuelto: ({ resultado }) => resultado === 'victoria',
     clave: (e) =>
@@ -302,10 +381,14 @@ export function planAcecho(estado: EstadoAcecho): readonly AccionAcecho[] | null
         e.atraida?.turnos,
         e.mudo,
         e.aOscuras,
-        e.golpeParado,
+        e.aSalvo,
+        e.plantada?.sitio,
+        e.plantada?.turnos,
+        e.companeros,
+        e.herramientas,
       ].join('|'),
   };
   const sinSerVisto = (antes: EstadoAcecho, despues: EstadoAcecho): boolean =>
-    despues.temple >= antes.temple && despues.golpeParado === antes.golpeParado;
+    despues.temple >= antes.temple;
   return camino(estado, { ...busqueda, vale: sinSerVisto }) ?? camino(estado, busqueda);
 }

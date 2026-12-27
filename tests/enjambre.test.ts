@@ -81,10 +81,6 @@ describe('el vuelo', () => {
   it('aunque muerdan dos nubes a la vez, solo se pierde uno de temple', () => {
     const dos: EstadoEnjambre = { ...inicio, encendidas: [], nubes: [[2, 1], [4, 2], null] };
     expect(jugar(dos, ESPERAR).temple).toBe(4);
-    expect(jugar({ ...dos, golpeParado: true }, ESPERAR)).toMatchObject({
-      temple: 5,
-      golpeParado: false,
-    });
   });
 
   it('con el temple a 0 termina y no admite más acciones', () => {

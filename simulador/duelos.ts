@@ -10,6 +10,7 @@ import {
   moverAcecho,
   planAcecho,
   type EstadoAcecho,
+  recursosAcecho,
   type PreparacionAcecho,
 } from '../src/logica/acecho';
 import {
@@ -18,15 +19,16 @@ import {
   moverEnjambre,
   planEnjambre,
   type EstadoEnjambre,
-  type PreparacionEnjambre,
+  recursosEnjambre,
 } from '../src/logica/enjambre';
+import type { Preparacion } from '../src/logica/preparacion';
 import {
   accionesPulmones,
   iniciarPulmones,
   moverPulmones,
   planPulmones,
   type EstadoPulmones,
-  type PreparacionPulmones,
+  recursosPulmones,
 } from '../src/logica/pulmones';
 import {
   accionesZancos,
@@ -34,7 +36,7 @@ import {
   moverZancos,
   planZancos,
   type EstadoZancos,
-  type PreparacionZancos,
+  recursosZancos,
 } from '../src/logica/zancos';
 import { azarConSemilla, resumir, unoDe, type Azar, type Resumen } from './azar';
 
@@ -112,14 +114,14 @@ export function simularZancos(
   datos: DatosZancuda,
   estrategia: EstrategiaDuelo,
   partidas: number,
-  preparacion: PreparacionZancos = {},
+  preparacion: Preparacion = {},
 ): Resumen {
   return simularDuelo<EstadoZancos, ReturnType<typeof accionesZancos>[number]>(
     {
       inicio: iniciarZancos(datos, preparacion),
-      acciones: accionesZancos,
+      acciones: (estado) => [...accionesZancos(estado), ...recursosZancos(estado)],
       aplicar: (estado, accion) => moverZancos(estado, accion).estado,
-      plan: planZancos,
+      plan: (estado) => planZancos(estado),
       avance: ({ orden }) => orden.length * 4,
     },
     estrategia,
@@ -136,9 +138,9 @@ export function simularAcecho(
   return simularDuelo<EstadoAcecho, ReturnType<typeof accionesAcecho>[number]>(
     {
       inicio: iniciarAcecho(datos, preparacion),
-      acciones: accionesAcecho,
+      acciones: (estado) => [...accionesAcecho(estado), ...recursosAcecho(estado)],
       aplicar: (estado, accion) => moverAcecho(estado, accion).estado,
-      plan: planAcecho,
+      plan: (estado) => planAcecho(estado),
       avance: (estado) => {
         const enNido = estado.telas.filter((sitio) => sitio === 'nido').length;
         const { nido, telas } = estado.datos;
@@ -159,14 +161,14 @@ export function simularEnjambre(
   datos: DatosPolillas,
   estrategia: EstrategiaDuelo,
   partidas: number,
-  preparacion: PreparacionEnjambre = {},
+  preparacion: Preparacion = {},
 ): Resumen {
   return simularDuelo<EstadoEnjambre, ReturnType<typeof accionesEnjambre>[number]>(
     {
       inicio: iniciarEnjambre(datos, preparacion),
-      acciones: accionesEnjambre,
+      acciones: (estado) => [...accionesEnjambre(estado), ...recursosEnjambre(estado)],
       aplicar: (estado, accion) => moverEnjambre(estado, accion).estado,
-      plan: planEnjambre,
+      plan: (estado) => planEnjambre(estado),
       avance: ({ nubes }) => {
         const [x, y] = datos.lamparas[datos.farol]!;
         return nubes.reduce(
@@ -185,14 +187,14 @@ export function simularPulmones(
   datos: DatosBostezo,
   estrategia: EstrategiaDuelo,
   partidas: number,
-  preparacion: PreparacionPulmones = {},
+  preparacion: Preparacion = {},
 ): Resumen {
   return simularDuelo<EstadoPulmones, ReturnType<typeof accionesPulmones>[number]>(
     {
       inicio: iniciarPulmones(datos, preparacion),
-      acciones: accionesPulmones,
+      acciones: (estado) => [...accionesPulmones(estado), ...recursosPulmones(estado)],
       aplicar: (estado, accion) => moverPulmones(estado, accion).estado,
-      plan: planPulmones,
+      plan: (estado) => planPulmones(estado),
       // Vale más el aire que ha llegado más adentro.
       avance: ({ pulmones }) => pulmones.reduce((suma, aire, i) => suma + aire * (i + 1) * 2, 0),
     },

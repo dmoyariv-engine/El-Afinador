@@ -1,6 +1,8 @@
-import type { Herramienta } from '../datos/herramientas';
+import type { IdCompanero } from '../datos/companeros';
 import type { DatosZancuda } from '../datos/criaturas';
+import { HERRAMIENTAS, type Herramienta } from '../datos/herramientas';
 import { camino, type Busqueda } from './busqueda';
+import { cansar, gastarUno, plantar, type Plantada, type Preparacion } from './preparacion';
 
 /**
  * Combate 2: el afinador está debajo de Zancuda. Se ve dónde va a pisar cada pata; hay que tensarlas
@@ -34,8 +36,10 @@ export interface EstadoZancos {
   readonly previstos: number;
   /** El fuelle la sujeta: en este turno no dará el paso. */
   readonly sujeta: boolean;
-  /** Un compañero aún puede parar una pisada. */
-  readonly golpeParado: boolean;
+  /** Compañeros a los que aún se puede llamar. */
+  readonly companeros: readonly IdCompanero[];
+  /** Tabla en la que se ha plantado Carcoma: ahí no puede pisar nadie. */
+  readonly plantada: Plantada | null;
   readonly resultado: 'enCurso' | 'victoria' | 'derrota';
 }
 
@@ -44,6 +48,8 @@ export type AccionZancos =
   /** Tensa una pata suelta, o afloja una que ya estaba tensada. */
   | { readonly tipo: 'tocarPata'; readonly pata: number }
   | { readonly tipo: 'usar'; readonly herramienta: Herramienta }
+  /** Carcoma se planta en la tabla del afinador. */
+  | { readonly tipo: 'plantar' }
   | { readonly tipo: 'esperar' };
 
 export type EventoZancos =
@@ -52,10 +58,11 @@ export type EventoZancos =
   | { readonly tipo: 'aflojada'; readonly pata: number }
   | { readonly tipo: 'previsto' }
   | { readonly tipo: 'sujeta' }
+  | { readonly tipo: 'plantada'; readonly en: number }
+  | { readonly tipo: 'seLevanta' }
   | { readonly tipo: 'paso' }
   | { readonly tipo: 'pisado'; readonly pata: number; readonly a: number }
   | { readonly tipo: 'templePerdido' }
-  | { readonly tipo: 'golpeParado' }
   | { readonly tipo: 'turnoTerminado' }
   | { readonly tipo: 'victoria' }
   | { readonly tipo: 'derrota' };
@@ -65,15 +72,9 @@ export interface PasoZancos {
   readonly eventos: readonly EventoZancos[];
 }
 
-export interface PreparacionZancos {
-  readonly herramientas?: readonly Herramienta[];
-  readonly templeExtra?: number;
-  readonly golpeParado?: boolean;
-}
-
 export function iniciarZancos(
   datos: DatosZancuda,
-  { herramientas = [], templeExtra = 0, golpeParado = false }: PreparacionZancos = {},
+  { herramientas = [], companeros = [], templeExtra = 0 }: Preparacion = {},
 ): EstadoZancos {
   return {
     datos,
@@ -87,7 +88,8 @@ export function iniciarZancos(
     herramientas: [...herramientas],
     previstos: 0,
     sujeta: false,
-    golpeParado,
+    companeros: companeros.filter((companero) => companero === 'carcoma'),
+    plantada: null,
     resultado: 'enCurso',
   };
 }
@@ -101,6 +103,8 @@ export function pataEn(patas: readonly Pata[], tabla: number): number {
 export function pisadas(estado: EstadoZancos, dentroDe = 1): readonly (number | null)[] {
   const { danza } = estado.datos;
   const ocupadas = estado.patas.filter((p) => p.tensada).map((p) => p.tabla);
+  const { plantada } = estado;
+  if (plantada && plantada.turnos >= dentroDe) ocupadas.push(plantada.sitio);
   const avance = estado.sujeta ? dentroDe - 1 : dentroDe;
   return estado.patas.map((pata, i) => {
     if (pata.tensada) return pata.tabla;
@@ -135,6 +139,12 @@ export function puedeUsarEnZancos(estado: EstadoZancos, herramienta: Herramienta
   );
 }
 
+export function puedePlantarEnZancos(estado: EstadoZancos): boolean {
+  return (
+    estado.resultado === 'enCurso' && !estado.plantada && estado.companeros.includes('carcoma')
+  );
+}
+
 /** Aplica una acción sin modificar el estado recibido. Una acción no permitida no cambia nada. */
 export function moverZancos(estado: EstadoZancos, accion: AccionZancos): PasoZancos {
   if (estado.resultado !== 'enCurso') return { estado, eventos: [] };
@@ -146,6 +156,16 @@ export function moverZancos(estado: EstadoZancos, accion: AccionZancos): PasoZan
       return tocarPata(estado, accion.pata);
     case 'usar':
       return usar(estado, accion.herramienta);
+    case 'plantar':
+      if (!puedePlantarEnZancos(estado)) return { estado, eventos: [] };
+      return gastar(
+        {
+          ...estado,
+          companeros: gastarUno(estado.companeros, 'carcoma'),
+          plantada: plantar(estado.sitio),
+        },
+        [{ tipo: 'plantada', en: estado.sitio }],
+      );
     case 'esperar':
       return pisar(estado, []);
   }
@@ -181,8 +201,10 @@ function soltar(estado: EstadoZancos, cual: number): EstadoZancos {
 
 function usar(anterior: EstadoZancos, herramienta: Herramienta): PasoZancos {
   if (!puedeUsarEnZancos(anterior, herramienta)) return { estado: anterior, eventos: [] };
-  const sitio = anterior.herramientas.indexOf(herramienta);
-  const estado = { ...anterior, herramientas: anterior.herramientas.filter((_, i) => i !== sitio) };
+  const estado = {
+    ...anterior,
+    herramientas: gastarUno(anterior.herramientas, herramienta),
+  };
   if (herramienta === 'diapason') {
     return gastar({ ...estado, previstos: TURNOS_DIAPASON }, [{ tipo: 'previsto' }]);
   }
@@ -201,30 +223,26 @@ function pisar(estado: EstadoZancos, previos: readonly EventoZancos[]): PasoZanc
     acciones: ACCIONES_POR_TURNO,
     sujeta: false,
     previstos: Math.max(0, estado.previstos - 1),
+    plantada: cansar(estado.plantada),
     patas: estado.patas.map((pata, i) => ({ ...pata, tabla: caen[i]! })),
   };
   const encima = nuevo.patas.findIndex((pata) => !pata.tensada && pata.tabla === nuevo.sitio);
   if (encima >= 0) {
     const a = huecoCercano(nuevo);
     eventos.push({ tipo: 'pisado', pata: encima, a });
-    nuevo = { ...nuevo, sitio: a };
-    if (nuevo.golpeParado) {
-      eventos.push({ tipo: 'golpeParado' });
-      nuevo = { ...nuevo, golpeParado: false };
-    } else {
-      const ultima = nuevo.orden.at(-1);
-      nuevo = { ...nuevo, temple: nuevo.temple - 1 };
-      eventos.push({ tipo: 'templePerdido' });
-      if (nuevo.temple === 0) {
-        eventos.push({ tipo: 'derrota' });
-        return { estado: { ...nuevo, resultado: 'derrota' }, eventos };
-      }
-      if (ultima !== undefined) {
-        nuevo = soltar(nuevo, ultima);
-        eventos.push({ tipo: 'aflojada', pata: ultima });
-      }
+    const ultima = nuevo.orden.at(-1);
+    nuevo = { ...nuevo, sitio: a, temple: nuevo.temple - 1 };
+    eventos.push({ tipo: 'templePerdido' });
+    if (nuevo.temple === 0) {
+      eventos.push({ tipo: 'derrota' });
+      return { estado: { ...nuevo, resultado: 'derrota' }, eventos };
+    }
+    if (ultima !== undefined) {
+      nuevo = soltar(nuevo, ultima);
+      eventos.push({ tipo: 'aflojada', pata: ultima });
     }
   }
+  if (estado.plantada && !nuevo.plantada) eventos.push({ tipo: 'seLevanta' });
   return { estado: nuevo, eventos: [...eventos, { tipo: 'turnoTerminado' }] };
 }
 
@@ -238,7 +256,7 @@ function huecoCercano({ datos, patas, sitio }: EstadoZancos): number {
   return sitio;
 }
 
-/** Lo que se puede hacer ahora sin gastar herramientas. */
+/** Lo que se puede hacer ahora sin gastar nada de lo que solo se usa una vez. */
 export function accionesZancos(estado: EstadoZancos): readonly AccionZancos[] {
   if (estado.resultado !== 'enCurso') return [];
   return [
@@ -252,10 +270,23 @@ export function accionesZancos(estado: EstadoZancos): readonly AccionZancos[] {
   ];
 }
 
+/** Lo que se puede hacer una sola vez: herramientas y compañeros. */
+export function recursosZancos(estado: EstadoZancos): readonly AccionZancos[] {
+  return [
+    ...HERRAMIENTAS.filter((herramienta) => puedeUsarEnZancos(estado, herramienta)).map(
+      (herramienta) => ({ tipo: 'usar', herramienta }) as const,
+    ),
+    ...(puedePlantarEnZancos(estado) ? [{ tipo: 'plantar' } as const] : []),
+  ];
+}
+
 /** Camino más corto hasta ganar. Si se puede, sin recibir ningún golpe. */
-export function planZancos(estado: EstadoZancos): readonly AccionZancos[] | null {
+export function planZancos(
+  estado: EstadoZancos,
+  acciones = accionesZancos,
+): readonly AccionZancos[] | null {
   const busqueda: Busqueda<EstadoZancos, AccionZancos> = {
-    acciones: accionesZancos,
+    acciones,
     aplicar: (e, accion) => moverZancos(e, accion).estado,
     resuelto: ({ resultado }) => resultado === 'victoria',
     clave: (e) =>
@@ -264,7 +295,10 @@ export function planZancos(estado: EstadoZancos): readonly AccionZancos[] | null
         e.acciones,
         e.sitio,
         e.sujeta,
-        e.golpeParado,
+        e.plantada?.sitio,
+        e.plantada?.turnos,
+        e.companeros,
+        e.herramientas,
         e.orden,
         e.patas.map(({ tabla }) => tabla),
       ].join('|'),
