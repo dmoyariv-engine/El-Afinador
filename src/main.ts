@@ -12,6 +12,7 @@ import { Curtiduria } from './escenas/Curtiduria';
 import { Desvan } from './escenas/Desvan';
 import { Entonadores } from './escenas/Entonadores';
 import { Galeria } from './escenas/Galeria';
+import { Garganta } from './escenas/Garganta';
 import { Inicio } from './escenas/Inicio';
 import { Llegada } from './escenas/Llegada';
 import { Mina } from './escenas/Mina';
@@ -73,6 +74,7 @@ const juego = new Phaser.Game({
     Curtiduria,
     Entonadores,
     Mina,
+    Garganta,
     Columnas,
     CombateCarcoma,
     CombateZancuda,
