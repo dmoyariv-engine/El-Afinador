@@ -1,8 +1,8 @@
 # Estado
 
-**Fase actual:** bloque 1 del juego completo: menú, cinemática inicial y acto I. La demo está publicada en https://dmoyariv-engine.github.io/El-Afinador/.
+**Fase actual:** bloque 1 del juego completo: menú, cinemáticas y acto I. Está terminado en el PR 8, sin fusionar. En https://dmoyariv-engine.github.io/El-Afinador/ sigue publicada la demo.
 
-**Siguiente paso:** que David valide el diseño de `docs/JUEGO.md`.
+**Siguiente paso:** que David pruebe el bloque 1 y diga si lo aprueba. Hasta entonces no se fusiona ni se empieza el bloque 2.
 
 ## Encargo del juego completo (David, 27/12/2026)
 La demo le gusta («Está bien como demo»), pero los puzles son algo simples y el combate es idéntico en todos los casos. Pide:
@@ -14,61 +14,49 @@ La demo le gusta («Está bien como demo»), pero los puzles son algo simples y 
 - Un mapa más extenso y enrevesado, que dé la sensación de una ciudad dentro de un instrumento.
 - Cinemáticas que transformen el escenario al conseguir objetos o llegar a ciertos puntos.
 
+Ese día aprobó `docs/JUEGO.md` como guía del juego completo.
+
 ## Qué hay hecho
-- **Aventura:** ocho pantallas, cinco puzles, tres combates, cuatro decisiones y tres finales. `datos/aventura.ts` define hechos, decisiones, mapa y pistas. `logica/partida.ts` dice qué puede ocurrir, qué pasos están abiertos, qué lleva la caja y qué final toca.
-- **Puzles:** `logica/secuencia.ts` (tubos, válvulas y campanas), `logica/balanza.ts` y `logica/caldera.ts`.
-- **Pantallas:** `escenas/Exploracion.ts` reúne lo común: caminar, tocar, pedir pistas, caja, mapa y compañeros. Un objeto declara en `con` qué pasa al tocarlo con algo en la mano.
-- **Combate 3:** el patrón se invierte al llegar a dos campanas. `ayudas(partida)` traduce las decisiones a ventajas.
-- **Finales:** `escenas/Final.ts` monta la misma plaza según las decisiones. Al llegar se borra la partida y se anota el final visto.
-- **Sonido:** la melodía del mural suena de fondo, incompleta y desafinada, y se arregla al avanzar. El inicio tiene un botón para silenciar.
-- **Guardado:** en localStorage, tras cada hecho y cada cambio de pantalla. Las partidas de las fases 2 y 3 siguen valiendo.
+- **Aventura:** diez pantallas, dos de ellas más anchas que el móvil, siete puzles, tres combates y cuatro decisiones. `docs/GUION.md` lo describe con sus soluciones.
+- **Combates:** cada uno con sus reglas: memoria (`logica/combate.ts`), posición (`logica/zancos.ts`) y sigilo (`logica/acecho.ts`).
+- **Cinemáticas:** cuatro, en `escenas/cines/`. Se pueden saltar y volver a ver en el menú.
+- **Menú:** continuar, partida nueva, recuerdos, ajustes, pantalla completa y pausa desde cualquier pantalla.
+- **Pistas:** al tocar al afinador. Salen del buscador de soluciones (`logica/busqueda.ts`), así que valen desde cualquier estado del puzle o del combate.
+- **Sonido:** la melodía suena incompleta y desafinada, y se arregla al avanzar.
+- **Guardado:** en localStorage, en cada paso. Las partidas de la demo ya no sirven, porque el barrio ha cambiado por completo.
 
 ## Decisiones
-Aprobadas por David el 26/12/2026:
-- Tras fallar, el gesto queda a la vista y acertar en el segundo intento suma +1 a la cadena.
-- Patrón del combate 1: Inflarse, Aflojarse, Chirriar. Los cuatro botones se ven desde el principio. Embestir se reserva para el combate 2.
-- Perder el combate 1 devuelve al taller. Carcoma sigue tapando la salida y se la toca para repetir.
-- La dirección artística se adelanta a la fase 1, con Machinarium como referencia de tono. David comparó la muestra dibujada por código con una ilustración por IA y eligió la dibujada por código.
-- El combate se enseña sin texto. Una mano señala qué tocar en la primera vuelta y en el primer turno sin escuchar, hasta la primera victoria. Una fila de medallones muestra el patrón en orden y destapa cada gesto al verlo, así que ya no hace falta memorizar.
+De David:
+- 26/12/2026: tras fallar en el combate 1, el gesto queda a la vista y acertar en el segundo intento suma.
+- 26/12/2026: la dirección artística es la dibujada por código, con Machinarium como referencia de tono.
+- 26/12/2026: el combate se enseña sin texto, con una mano que señala y medallones con el patrón.
+- 27/12/2026: `docs/JUEGO.md`, con ocho combates de reglas distintas.
 
-- El guion, sus reglas de herramientas, patrón invertido, medallones y compañeros, y el orden de fases.
+De Claude, fáciles de cambiar:
+- Los combates 2 y 3 no tienen nada oculto: se ve lo que va a pasar y hay que planear. Tocar al afinador enseña la siguiente jugada.
+- Las decisiones sobre Carcoma y el vapor dan un uso más de una herramienta o una clavija más.
+- Al terminar el bloque se vuelve al menú, y «Continuar» deja seguir paseando por el barrio arreglado.
+- El mapa se puede usar desde que se afina a Carcoma.
 
-Tomadas por Claude el 26/12/2026, con el encargo de David de seguir sin preguntarle hasta la versión final:
-- Mapa abierto con la galería como cruce, objetos entre zonas y cuatro decisiones. `docs/GUION.md` lo detalla.
-- Tres finales en vez de dos: el silencio da peso a la última decisión.
-- Las ayudas de cada decisión no son necesarias: todos los combates se ganan sin ellas.
-- Cuando algo deja de servir por una decisión, desaparece de la caja. Así no queda ningún objeto inútil.
-- El huevo es lo único opcional.
+## Simulador
+Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple en los tres combates, sin ayudas.
 
-De implementación, fáciles de cambiar:
-- Un gesto oído con el diapasón conserva la cadena, pero no suma, como al escuchar. Si se aplaza con el fuelle ese segundo gesto, después cuenta con normalidad.
-- Carcoma, si acompaña, enseña el primer gesto del combate 2 sin que cuente como escuchar.
-- En el combate 2, Usar escenario deja caer un saco de contrapeso.
-- Pedir una segunda pista en el puzle 1 muestra la solución, para que nadie se quede atascado.
-- Tras 14 segundos sin tocar nada, el afinador piensa una viñeta vacía que invita a preguntarle.
-- No hay botón de pasar turno: un turno sin acierto es el que agota sus acciones fallando.
-- No se puede escuchar un gesto que ya está a la vista, para no gastar un uso en balde.
-- La guía del combate 1 no bloquea los demás botones y acompaña hasta ganarlo.
-- El botón de cada respuesta lleva el color del gesto que afina, para enseñar la relación sin texto.
-
-## Simulador (1.000 partidas por estrategia)
-Objetivo: menos del 15 % al azar y más del 90 % escuchando y memorizando. Se cumple en los tres combates, sin ayudas y con todas las combinaciones de ayudas.
-
-| Estrategia, sin ayudas | Carcoma | Zancuda | Guardiana |
+| Estrategia | Carcoma | Zancuda | Guardiana |
 | --- | --- | --- | --- |
-| Al azar | 10,2 % | 2,6 % | 2,7 % |
-| Al azar, con escuchar y herramientas | 7,4 % | 1,0 % | 1,0 % |
-| Escuchar, memorizar y responder | 100 % | 100 % | 100 % |
-| Lo mismo, usando herramientas | 100 % | 100 % | 100 % |
-| Tanteo: no escuchar nunca y memorizar lo que revela cada respuesta | 100 % | 100 % | 100 % |
+| Al azar | 10,2 % | 0 % | 0 % |
+| Jugando bien | 100 % (escucha y memoriza) | 99 % (piensa dos turnos) | 100 % (piensa dos turnos) |
+| Siguiendo las pistas | — | 100 % | 100 % |
+| Sin escuchar nunca | 100 % | — | — |
+
+Al azar y en Carcoma son 1.000 partidas; pensando dos turnos, 100.
 
 ## Comprobado
-- Tests: desde cualquier estado alcanzable se puede llegar a un final, y las 24 combinaciones de decisiones terminan.
-- Chromium con tamaño de móvil (844x390 y 568x320): los tres finales y las dos opciones de Carcoma, vapor y Zancuda, sin errores.
+- 123 tests: desde cualquier estado alcanzable se puede terminar el bloque, y todos los puzles y combates tienen solución.
+- Chromium con tamaño de móvil: un robot ha jugado el bloque entero tocando la pantalla, con las dos opciones de Carcoma, vapor y Zancuda y las tres del nido, sin errores. Menús, combates y cinemáticas, revisados a la vista a 844x390 y 568x320.
 
-## Ajustes posibles
-- **Escuchar es prescindible.** El tanteo gana siempre, con unos 2 de temple de sobra en los combates 2 y 3.
+## Asuntos abiertos
+- **Escuchar es prescindible en el combate 1.** Se gana siempre memorizando lo que revela cada respuesta. Las reglas son del encargo original: solo se cambian si David quiere.
 
 ## Sin comprobar
-- Sonido, 60 fps, zonas seguras y bloqueo del zoom en un teléfono real.
-- La duración de 15-20 minutos con jugadores.
+- Sonido, 60 fps, zonas seguras y pantalla completa en un teléfono real.
+- Cuánto dura el bloque con jugadores.

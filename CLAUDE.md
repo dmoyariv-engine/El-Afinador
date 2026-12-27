@@ -1,6 +1,6 @@
 # El Afinador
 
-Aventura gráfica 2D con combate por turnos. La demo está terminada; desde el 27/12/2026 se construye el juego completo, por bloques.
+Aventura gráfica 2D con combate por turnos. Desde el 27/12/2026 se construye el juego completo, por bloques.
 Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso. `docs/JUEGO.md` es el diseño del juego completo y `docs/GUION.md` describe pantalla a pantalla lo ya construido.
 
 ## Mundo
@@ -23,41 +23,54 @@ Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se 
 - Mantener `docs/ESTADO.md` al día en cada pull request.
 
 ## Reglas de combate
-- La criatura repite en bucle un patrón de 3-4 gestos, uno por turno.
+Comunes: 5 de temple, 2 acciones por turno y máximo -1 de temple por turno. Con 0 de temple se vuelve a la pantalla anterior sin perder progreso. Cada herramienta tiene un uso por combate y solo al empezar el turno. Las decisiones dan ayudas pequeñas (`ayudas` en `logica/partida.ts`). Todo combate se puede ganar sin ellas. El sonido nunca es el único canal.
+
+**1. Carcoma, memoria** (`logica/combate.ts`)
+- Repite en bucle un patrón de 3 gestos, uno por turno. El gesto está oculto hasta que el jugador responde o escucha.
 - Inflarse → Golpear. Aflojarse → Tensar. Chirriar → Silenciar. Embestir → Usar escenario.
-- El gesto está oculto hasta que el jugador responde o escucha.
-- 2 acciones por turno. Escuchar cuesta 1 y revela el gesto. Usos por combate: longitud del patrón + 1.
-- Acierto sin haber escuchado ese turno: +1 a la cadena. Tras escuchar: conserva la cadena, pero no suma.
-- Respuesta incorrecta: cadena a 0 y -1 de temple. Si queda una acción, se puede reintentar.
-- Turno terminado sin acierto: cadena a 0 y -1 de temple. Máximo -1 de temple por turno.
-- Un acierto termina el turno. Victoria: cadena igual a la longitud del patrón.
-- Herramientas, un uso por combate y solo al empezar el turno. Diapasón: gasta 1 acción, revela el gesto actual y el siguiente, y cuenta como escuchar en los dos. Fuelle: aplaza el gesto actual y termina el turno, sin daño y sin tocar la cadena.
-- La Guardiana invierte el patrón una vez, al llegar a cadena 2: retrocede desde el último gesto acertado. No lo hace si se le devolvió el huevo.
-- Las decisiones dan ayudas pequeñas (`ayudas` en `logica/partida.ts`). Todo combate se puede ganar sin ellas.
-- Temple inicial: 5. Al llegar a 0, se vuelve a la pantalla anterior sin perder progreso.
-- Cada gesto se distingue por silueta, color y sonido. El sonido nunca es el único canal.
+- Escuchar cuesta 1 y revela el gesto. Usos por combate: longitud del patrón + 1.
+- Acierto sin haber escuchado ese turno: +1 a la cadena. Tras escuchar: conserva la cadena, pero no suma. Un acierto termina el turno.
+- Respuesta incorrecta: cadena a 0 y -1 de temple. Si queda una acción, se puede reintentar. Turno sin acierto: lo mismo.
+- Victoria: cadena igual a la longitud del patrón.
+
+**2. Zancuda, posición** (`logica/zancos.ts`)
+- Siete tablas. Se ve dónde apoya cada pata y dónde va a pisar al terminar el turno.
+- Acciones: moverse a la tabla de al lado, o tensar o aflojar una pata que esté en la tabla de al lado. Se puede esperar.
+- Una pata tensada se queda en su tabla y corta el paso. Si a otra le toca pisar ahí, se queda en el aire.
+- Si una pata cae encima: -1 de temple, empujón a la tabla libre más cercana y se suelta la última tensada.
+- Diapasón: enseña dos pasos por delante durante tres turnos. Fuelle: en ese turno no da el paso.
+- Victoria: las cuatro patas tensadas.
+
+**3. Guardiana, sigilo** (`logica/acecho.ts`)
+- Siete puestos, con el nido en el centro y dos columnas que esconden. Se ve hacia dónde mirará al terminar el turno.
+- Acciones: moverse, coger o dejar una tela, y golpear el tubo de una columna, que atrae la mirada al otro lado dos turnos. El mismo tubo no suena dos veces seguidas.
+- Si lo ve: -1 de temple, vuelve a la columna más cercana y suelta la tela, que regresa a su sitio.
+- Diapasón: hace ruido en la zona que se elija. Fuelle: apaga el farol ese turno.
+- Con dos telas en el nido se pone nerviosa y mira más al centro. No lo hace si se le devolvió el huevo.
+- Victoria: las tres telas en el nido.
 
 ## Arquitectura
 Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/datos/` | Gestos, criaturas, objetos, mapa, decisiones, puzles y pistas |
+| `src/datos/` | Gestos, criaturas, objetos, mapa, decisiones y pistas |
 | `src/logica/` | Reglas puras. Solo importa de `logica/` y `datos/` (lo vigila `tests/arquitectura.test.ts`) |
-| `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas. Las de la aventura extienden `Exploracion` |
-| `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`) y su animación. Sustituibles sin tocar la lógica |
+| `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas. Las de la aventura extienden `Exploracion` y los combates, `Duelo`. `Cine` proyecta los guiones de `cines/` |
+| `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`), su sitio en las hojas (`hojas.json`) y su animación. Sustituibles sin tocar la lógica |
 | `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos |
-| `src/movil/` | Giro, zonas táctiles, bloqueo de gestos del navegador y guardado |
+| `src/movil/` | Giro, pantalla completa, zonas táctiles, bloqueo de gestos del navegador, ajustes y guardado |
 | `simulador/` | Estrategias y partidas simuladas |
 | `arte/` | Código que dibuja las imágenes del juego. No se incluye en el build |
 
-El combate es una función: `aplicarAccion(estado, accion)` devuelve el estado nuevo y la lista de eventos. La escena representa los eventos en orden.
+Cada combate es una función: con un estado y una acción devuelve el estado nuevo y la lista de eventos, que la escena representa en orden. Los puzles (`soplo`, `aire`, `canerias`, `balanza`) siguen el mismo modelo. `logica/busqueda.ts` encuentra la solución más corta: sirve para las pistas y para probar que siempre se puede ganar.
 
 La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las zonas visitadas y las decisiones. Los requisitos de cada hecho y de cada paso del mapa están en `logica/partida.ts`, y los tests recorren todos los estados para que ninguno deje sin salida. Un requisito no puede dejar de cumplirse por una decisión posterior. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION`.
 
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.
-- Las imágenes salen de `arte/*.js`: cada pieza se declara en `arte/exportar.js` con su caja y su origen, que es su punto de giro. No editar a mano `src/graficos/imagenes/` ni `piezas.json`.
+- Las imágenes salen de `arte/*.js`: cada pieza se declara en `arte/exportar.js` con su caja y su origen, que es su punto de giro. No editar a mano `src/graficos/imagenes/`, `piezas.json` ni `hojas.json`.
+- Los fondos y las capas grandes (`esLamina` en `arte/exportar.js`) van sueltos y cada escena declara los suyos. Las demás piezas van juntas en `hoja_N.webp`. Colocarlas siempre con `pieza`, `cambiarPieza` y `particulas`.
 - Tras cambiar un dibujo: `node arte/generar.cjs` (necesita Playwright) y subir también las imágenes.
 - Las escenas trabajan en 1280x720; el lienzo y las imágenes tienen 1,5 píxeles por unidad (`DENSIDAD`). Toda escena llama a `encuadrar`.
 

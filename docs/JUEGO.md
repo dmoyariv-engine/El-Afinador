@@ -1,6 +1,6 @@
 # El Afinador: diseño del juego completo
 
-Propuesta del 27/12/2026, a partir del encargo de David de ese día. La demo se queda como base del primer barrio. Lo que se copió y lo que se descartó de otros juegos está en [INVESTIGACION.md](INVESTIGACION.md).
+Aprobado por David el 27/12/2026, a partir de su encargo de ese día. La demo se queda como base del primer barrio. Lo que se copió y lo que se descartó de otros juegos está en [INVESTIGACION.md](INVESTIGACION.md).
 
 ![Mapa de la ciudad](laminas/mapa.jpg)
 
