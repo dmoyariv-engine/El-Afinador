@@ -174,7 +174,8 @@ export abstract class Exploracion extends Phaser.Scene {
     );
     // De lejos, la caja es tan pequeña que solo estorbaría al dedo.
     if (this.escala < 1) this.zonaCaja.disableInteractive();
-    this.zonaAfinador = zonaTactil(this, entrada, CAMINO - 90, 96, 170).on(
+    const alto = this.escala < 1 ? 96 : 170;
+    this.zonaAfinador = zonaTactil(this, entrada, CAMINO - alto / 2, 96, alto).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.pedirPista(),
     );
@@ -213,7 +214,7 @@ export abstract class Exploracion extends Phaser.Scene {
 
   override update(_tiempo: number, delta: number): void {
     const { x, y } = this.afinador;
-    this.zonaAfinador.setPosition(x, y - 90);
+    this.zonaAfinador.setPosition(x, y - 5 - this.zonaAfinador.height / 2);
     this.zonaCaja.setPosition(this.afinador.sitioCaja.x, y - 40);
     this.companeros.forEach((criatura, i) => this.seguir(criatura, COLA + i * FILA, delta));
     this.enjambre?.rondar(x, y - 150 * this.escala, delta);
@@ -312,7 +313,7 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   /** Sube o baja a otra pantalla: por una escala, una trampilla o un montacargas. */
-  protected async trepar(haciaArriba: boolean, destino: Pantalla): Promise<void> {
+  protected async trepar(haciaArriba: boolean, destino: Pantalla, x?: number): Promise<void> {
     sonido.efecto('valvula');
     this.companerosAlPaso = false;
     this.tweens.add({
@@ -323,7 +324,7 @@ export abstract class Exploracion extends Phaser.Scene {
       ease: 'Sine.in',
     });
     await this.esperar(300);
-    await this.viajar(destino);
+    await this.viajar(destino, 'dentro', x);
   }
 
   protected async viajar(destino: Pantalla, por: Puerta = 'dentro', x?: number): Promise<void> {

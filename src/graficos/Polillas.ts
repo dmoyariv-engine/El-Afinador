@@ -63,6 +63,12 @@ export class Polillas extends Phaser.GameObjects.Container {
     this.actualizar(delta);
   }
 
+  /** Cuántas se ven. */
+  mostrar(cuantas: number): this {
+    this.todas.forEach(({ imagen }, i) => imagen.setVisible(i < cuantas));
+    return this;
+  }
+
   /** Se aprietan alrededor de algo o se dispersan. */
   ensanchar(anchura: number, ms = 300): void {
     this.scene.tweens.addCounter({

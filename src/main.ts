@@ -14,6 +14,7 @@ import { Entonadores } from './escenas/Entonadores';
 import { Galeria } from './escenas/Galeria';
 import { Inicio } from './escenas/Inicio';
 import { Llegada } from './escenas/Llegada';
+import { Mina } from './escenas/Mina';
 import { Pasarela } from './escenas/Pasarela';
 import { aplicarVolumen, Pausa } from './escenas/Pausa';
 import { Plaza } from './escenas/Plaza';
@@ -71,6 +72,7 @@ const juego = new Phaser.Game({
     Plaza,
     Curtiduria,
     Entonadores,
+    Mina,
     Columnas,
     CombateCarcoma,
     CombateZancuda,

@@ -117,7 +117,7 @@ export class Plaza extends Exploracion {
       ancho: 190,
       alto: 110,
       desde: MINA.x,
-      alUsar: () => this.trepar(false, 'mina'),
+      alUsar: () => this.trepar(false, 'mina', MINA.x),
     });
     this.objeto({
       x: BALCON.x,
