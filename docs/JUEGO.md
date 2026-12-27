@@ -75,7 +75,7 @@ Se mantiene lo que ya se conoce: por turnos, cinco clavijas de temple, sin nivel
 | **7. Eco** | Espejo | Repite lo que se hizo un turno antes. Hay que planear dos jugadas a la vez para que se afine solo |
 | **8. El Lobo** | Reparto | No se le quita el ruido: se reparte por un círculo de doce notas entre los amigos, sin pasarse con ninguno |
 
-Las herramientas, los compañeros y las decisiones siguen dando ayudas pequeñas. Todos se pueden ganar sin ellas.
+Todos se pueden ganar sin ayuda. Las herramientas, lo que el afinador aprende de cada criatura y los compañeros que lleva dan otras maneras de hacerlo: están en [SISTEMAS.md](SISTEMAS.md), igual que las soluciones distintas de cada puzle.
 
 ## El mapa
 Unas 37 pantallas, varias de ellas más anchas que el móvil: la cámara sigue al afinador y el fondo se mueve a distinta velocidad. Cada barrio es una parte real de un órgano.

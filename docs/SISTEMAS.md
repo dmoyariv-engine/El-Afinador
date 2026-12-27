@@ -11,13 +11,15 @@ El afinador aprende algo de cada criatura al afinarla, decida lo que decida sobr
 
 | Habilidad | De quién | Explorando | En los combates siguientes |
 | --- | --- | --- | --- |
-| **Oreja** | Carcoma | La pega a tubos, puertas y campanas, y oye lo que esconden | Tocar a la criatura enseña también su jugada de después |
+| **Oreja** | Carcoma | La pega a tubos, puertas y campanas, y oye lo que esconden | Un botón enseña también la jugada de después, sin gastar nada |
 | **Zancada** | Zancuda | Salta huecos y llega a sitios altos | Cada movimiento puede ser de dos sitios |
 | **Quieto** | Guardiana | Se queda como una estatua, y los tímidos se acercan | Si pasa el turno entero sin hacer nada, nada le alcanza |
-| **Chispa** | Polillas | Enciende algo de lejos y atrae las miradas | Una vez por combate, la criatura se salta su próximo movimiento |
+| **Chispa** | Polillas | Salta donde se elija y atrae las miradas | Una vez por combate, la criatura se salta su próximo movimiento |
 | **Aguante** | Bostezo | Contiene la respiración entre vapor o viento | Aguanta el primer golpe |
 
-Aguante se aprende al final del segundo barrio, así que se estrena en el tercero.
+- Aguante se aprende al final del segundo barrio, así que se estrena en el tercero.
+- Las habilidades no se gastan ni se pierden. Salen al tocar la caja de herramientas, y en las pantallas que se ven de lejos tienen su propio botón mientras sirvan.
+- Si algo cercano responde a una habilidad, el afinador se lleva la mano al gorro o a la oreja al rato de estar quieto.
 
 ## 2. Compañeros
 Se les da una orden tocándolos, o desde la caja de herramientas, y después se toca dónde. Cuando están cerca de algo en lo que pueden ayudar, lo miran y dan saltitos.
@@ -25,12 +27,13 @@ Se les da una orden tocándolos, o desde la caja de herramientas, y después se 
 | Compañero | Sabe | Explorando | En combate, una vez |
 | --- | --- | --- | --- |
 | **Carcoma** | Pesar y calentar | Hace de contrapeso, frena, enciende y ablanda el óxido | Se planta donde está el afinador: ese sitio es seguro tres turnos |
-| **Zancuda** | Llegar alto | Alcanza, sujeta y pedalea | Lleva al afinador a donde se elija, sin que nada lo toque ese turno |
-| **Guardiana** | Alumbrar | Su farol no lo tapan las polillas | Según el combate, su farol o su aleteo |
-| **Polillas** | Llegar lejos | Su polvo da sueño | Manejan algo que está lejos |
+| **Zancuda** | Llegar alto | Alcanza, sujeta y presta una rueda de su reloj | Lleva al afinador a donde se elija, sin que nada lo toque ese turno |
+| **Guardiana** | Alumbrar | Su farol no lo tapan las polillas | Contra las Polillas, abre su farol un turno. Contra Bostezo, aletea y llena un poco el pulmón que se elija |
+| **Polillas** | Llegar lejos | Su polvo da sueño | Mueven una válvula que está lejos |
 
 - Llamar a un compañero cuesta una acción. Con su historia resuelta (el remiendo de Carcoma, el huevo de la Guardiana), se le puede llamar dos veces.
 - Sustituye a las ayudas automáticas de antes (un soplido más o el primer golpe parado).
+- Todos los combates se siguen pudiendo ganar sin compañía ni habilidades. Con ellas son más cortos, y jugando al azar no se gana más del 8 %.
 
 ## 3. Puzles con varias soluciones
 La solución de siempre funciona en todos. Las demás dependen de lo decidido o de lo aprendido.
@@ -46,18 +49,33 @@ La solución de siempre funciona en todos. Las demás dependen de lo decidido o 
 | | | Carcoma se queda | En su fragua se forja una **cuña de hierro**, que también sirve de pesa |
 | Cámara | Manivela | Zancuda viaja | Sube por la claraboya |
 | Pozo | Dos lámparas | Oreja | Detrás de la pared hueca del taller hay **aceite** para todas |
-| | | La Guardiana viaja | Alumbra un piso sin atraer a las polillas |
+| | | La Guardiana viaja | Alumbra un piso sin atraer a las polillas. Dos, si recuperó su huevo |
 | | | El nido se quedó en su tubo | Su aire baja por el pozo y aparta a las polillas de la mitad de arriba |
 | Plaza | Dos cuñas | Carcoma viaja | Frena un carro |
-| | | Hay cuña de hierro | Se clava en cualquier junta |
-| Parches | Tres, de una sola manera | El nido fue a una campana | Sobró **paño rojo**: solo hay que cortar dos |
+| | | Hay cuña de hierro | Se clava en cualquier junta, aunque no haya grieta |
+| Tapón | Tocar el carro donde se esconde Corcho | Quieto | Sale él solo y lo entrega |
+| Parches | Tres, de una sola manera | El nido fue a una campana | Sobró **paño rojo**: uno de los tres, el que se quiera, sale de él |
 | Farol | Caldera del primer barrio | Carcoma | Lo enciende allí mismo, o en su fragua |
-| Eje | Rueda del nido de Pío | Zancuda viaja | Pedalea ella |
-| Aljibe | Llaves y palmadas | Zancuda hace de puente | La Aguadora ha ido por un **cubo** |
-| Mina | Dos velas | Zancada | Se salta una galería hundida |
+| Eje | Rueda del nido de Pío | Zancuda viaja | Presta la rueda grande del reloj de su barriga |
+| Entonadores | A ojo | Oreja | Se oye cuántos golpes tarda el aire de cada tubo |
+| Aljibe | Llaves y palmadas | Zancuda hace de puente | La Aguadora ha traído dos **cubos** para pasar agua de una columna a otra |
+| Mina | Dos velas | Zancada | Se salta una galería hundida. También alcanza una **vela** en un tejado del primer barrio |
 | | | El vapor fue a las casas | Los vecinos dejaron una vela encendida |
 | | | La Guardiana viaja | El farol tarda más en taparse |
 | Garganta | Girar a los vecinos | Chispa | Los que la ven se giran hacia ella |
-| | | Las polillas viajan | Quien se sienta en su polvo también bosteza |
+| | | Las polillas viajan | Se posan en un hueco: quien mire hacia su polvo también bosteza |
 
 Ninguna opción es la buena. Todas abren unas puertas y dejan otras.
+
+Con la solución de siempre y con las nuevas, en toques:
+
+| Puzle | Como siempre | Más corta con ayuda |
+| --- | --- | --- |
+| Balanza | 7 | 6 con Carcoma |
+| Plaza | 10 | 4 con Carcoma, 5 con la cuña de hierro |
+| Aljibe | 14 | 9 con los cubos |
+| Mina, de la plaza al faro | 10 | 6 con Zancada, 9 con la vela de los vecinos o con la Guardiana |
+| Garganta | 14 | 6 con Chispa, 10 con las polillas |
+| Parches | 1 manera | 13, 28 o 69 maneras, según el que salga del paño |
+
+En el pozo son siempre 7: la ayuda no lo acorta, pero deja mucho más margen para equivocarse.

@@ -9,7 +9,10 @@ Lo que hay construido en el primer barrio, pantalla a pantalla, con sus solucion
 - **Tocar al afinador:** piensa una viñeta con una pista, cada vez más clara. Si se insiste, una mano señala qué tocar. Al llegar a un sitio nuevo no señala nada: primero deja explorar.
 - **Tocar un pájaro, un reloj o la ropa tendida:** se mueve y suena. No sirve para nada más, y no hace falta.
 - **Mapa y pausa:** arriba a la derecha. El mapa lleva a cualquier zona ya visitada.
+- **Habilidades y compañeros:** están en la caja, como las herramientas. A un compañero también se le puede tocar a él y después dónde ayudar.
 - Fallar un puzle no castiga: algo gracioso ocurre y se vuelve a intentar.
+
+Las soluciones de este guion son las de siempre, que funcionan en cualquier partida. Las que dependen de lo aprendido y lo decidido están en [SISTEMAS.md](SISTEMAS.md).
 
 ## El menú
 - **Empezar** o **Continuar**, **Partida nueva** (pregunta antes de borrar), **Recuerdos** (las cinemáticas ya vistas) y **Ajustes** (música, efectos, vibración y menos movimiento).
@@ -112,6 +115,8 @@ Vacío hasta que Zancuda despierta. **Combate 2: Zancuda.** Después, tercera de
 | **Diapasón** | — | Enseña dos pasos por delante durante tres turnos | Hace ruido donde se elija |
 | **Fuelle** | — | Zancuda no da el siguiente paso | Apaga su farol un turno |
 
+Cada criatura afinada enseña una habilidad: Carcoma, **Oreja**; Zancuda, **Zancada**; la Guardiana, **Quieto**.
+
 Las reglas exactas están en `CLAUDE.md`.
 
 ## Las decisiones
@@ -119,17 +124,17 @@ Se eligen entre viñetas y no se pueden deshacer. No hay opción buena ni mala.
 
 | Decisión | Opciones | Qué cambia |
 | --- | --- | --- |
-| **Carcoma** | Se queda en la fragua | Hay fuego en la fragua. La caldera se enciende llevando un ascua |
-| | Acompaña | Enciende la caldera ella. Un uso más del fuelle en los combates 2 y 3 |
-| **Vapor** | A las casas | Los vecinos descuelgan una escala al desván. Una clavija más de temple en los combates 2 y 3 |
-| | Al órgano | Funciona el montacargas. Un uso más del diapasón en los combates 2 y 3 |
-| **Zancuda** | Se queda | Hace de puente. Para entrar en la cámara hay que traer la manivela del desván |
-| | Acompaña | Sube al afinador a la cámara por la claraboya. Para el primer golpe del combate 3 |
-| **Nido** | A una campana | Los polluelos se quedan en el barrio |
-| | Con el afinador | La Guardiana lo acompaña |
-| | En su tubo | Ese tubo no vuelve a sonar |
+| **Carcoma** | Se queda en la fragua | Hay fuego en la fragua: de allí salen un ascua para la caldera y una cuña de hierro, que sirve en la balanza y en la plaza |
+| | Acompaña | Enciende la caldera, ablanda el óxido, hace de peso y frena carros. En los combates se planta y guarda un sitio |
+| **Vapor** | A las casas | Los vecinos descuelgan una escala al desván. Una clavija más de temple en los combates. Dejan una vela en la mina |
+| | Al órgano | Funciona el montacargas. Un uso más del diapasón en los combates. Las campanas del desván zumban |
+| **Zancuda** | Se queda | Hace de puente. Para entrar en la cámara hay que traer la manivela del desván. La Aguadora cruza y lleva cubos al aljibe |
+| | Acompaña | Sube al afinador a la cámara por la claraboya. Alcanza el huevo y presta una rueda. En los combates, lleva al afinador a otro sitio |
+| **Nido** | A una campana | Los polluelos se quedan en el barrio. Sobra un paño rojo, que sirve en la Curtiduría |
+| | Con el afinador | La Guardiana lo acompaña y alumbra |
+| | En su tubo | Ese tubo no vuelve a sonar. Su aire baja por el pozo y aparta a las polillas |
 
-**Huevo:** si se le devuelve a la Guardiana antes del combate, no se pone nerviosa cuando faltan menos telas.
+**Huevo:** si se le devuelve a la Guardiana antes del combate, no se pone nerviosa cuando faltan menos telas. Si después viaja, acude dos veces en cada combate.
 
 ## Los objetos
 
@@ -141,3 +146,7 @@ Se eligen entre viñetas y no se pueden deshacer. No hay opción buena ni mala.
 | Ascua | Fragua, si Carcoma se queda | Caldera del sótano |
 | Manivela | Desván, al resolver las campanas | Reja del puente, si Zancuda se queda |
 | Huevo (opcional) | Repisa del desván | Dárselo a la Guardiana |
+| Aceite (opcional) | Detrás de la pared hueca del taller, que se oye con la Oreja | Lámparas del pozo |
+| Cuña de hierro (opcional) | Se forja en la fragua, si Carcoma se queda | Balanza de la pasarela y carros de la plaza |
+| Vela (opcional) | Primer tejado, con la Zancada | Mina de polvo |
+| Paño rojo (opcional) | Cámara, si el nido fue a una campana | Mesa de la Curtiduría |

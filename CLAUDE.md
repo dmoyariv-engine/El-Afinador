@@ -1,7 +1,7 @@
 # El Afinador
 
 Aventura gráfica 2D con combate por turnos. Desde el 27/12/2026 se construye el juego completo, por bloques.
-Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso. `docs/JUEGO.md` es el diseño del juego completo. `docs/GUION.md` (primer barrio) y `docs/GUION-FUELLES.md` (segundo) describen pantalla a pantalla lo ya construido.
+Leer `docs/ESTADO.md` antes de empezar: dice qué está hecho, qué se ha decidido y cuál es el siguiente paso. `docs/JUEGO.md` es el diseño del juego completo y `docs/SISTEMAS.md`, el de habilidades, compañeros y soluciones alternativas. `docs/GUION.md` (primer barrio) y `docs/GUION-FUELLES.md` (segundo) describen pantalla a pantalla lo ya construido.
 
 ## Mundo
 Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se desafina y sus habitantes enloquecen. El protagonista es un afinador diminuto con una caja de herramientas. A los enemigos no se les mata: se les afina.
@@ -10,7 +10,7 @@ Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se 
 1. Cada combate es un puzle.
 2. Cada herramienta sirve en combate y en exploración.
 3. Sin texto narrativo ni diálogos: gestos, sonidos y viñetas. Solo hay texto en menús y ajustes.
-4. Sin niveles, experiencia ni estadísticas.
+4. Sin niveles, experiencia ni estadísticas. Se progresa aprendiendo a hacer cosas nuevas.
 
 ## Forma de trabajo
 - David trabaja solo desde el móvil: no pedirle ejecutar comandos, abrir localhost ni editar archivos.
@@ -23,7 +23,12 @@ Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se 
 - Mantener `docs/ESTADO.md` al día en cada pull request.
 
 ## Reglas de combate
-Comunes: 5 de temple, 2 acciones por turno y máximo -1 de temple por turno. Con 0 de temple se vuelve a la pantalla anterior sin perder progreso. Cada herramienta tiene un uso por combate y solo al empezar el turno. Las decisiones dan ayudas pequeñas (`ayudas` en `logica/partida.ts`). Todo combate se puede ganar sin ellas. El sonido nunca es el único canal.
+Comunes: 5 de temple, 2 acciones por turno y máximo -1 de temple por turno. Con 0 de temple se vuelve a la pantalla anterior sin perder progreso. Cada herramienta tiene un uso por combate y solo al empezar el turno. Con qué se llega (herramientas, compañeros, habilidades y temple) lo dice `ayudas` en `logica/partida.ts`. Todo combate se puede ganar sin nada de ello. El sonido nunca es el único canal.
+
+Compañeros y habilidades, en los combates 2 a 5 (`logica/preparacion.ts`):
+- Llamar a un compañero cuesta 1 y se puede una vez por combate, o dos con su historia resuelta (remiendo, huevo). Al contrario que las herramientas, en cualquier momento del turno.
+- Carcoma se planta tres turnos en el sitio del afinador: ahí no pisa, no mira, no muerde y no pasa el aire. Zancuda lo lleva a cualquier sitio. La Guardiana abre su farol (4) o llena un pulmón (5). Las polillas mueven una válvula lejana (5).
+- Oreja: enseña un movimiento más de la criatura ese turno, sin gastar. Zancada: moverse alcanza dos sitios. Quieto: esperar sin haber hecho nada protege ese turno. Chispa (5): cuesta 1 y, una vez, la criatura no hace su próximo movimiento.
 
 **1. Carcoma, memoria** (`logica/combate.ts`)
 - Repite en bucle un patrón de 3 gestos, uno por turno. El gesto está oculto hasta que el jugador responde o escucha.
@@ -78,11 +83,15 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 | `simulador/` | Estrategias y partidas simuladas |
 | `arte/` | Código que dibuja las imágenes del juego. No se incluye en el build |
 
-Cada combate es una función: con un estado y una acción devuelve el estado nuevo y la lista de eventos, que la escena representa en orden. Los puzles (`soplo`, `aire`, `canerias`, `balanza`, `pozo`, `carros`, `cuero`, `ritmo`, `columnas`, `mina`, `contagio`) siguen el mismo modelo. `logica/busqueda.ts` encuentra la solución más corta: sirve para las pistas y para probar que siempre se puede ganar.
+Cada combate es una función: con un estado y una acción devuelve el estado nuevo y la lista de eventos, que la escena representa en orden. Los puzles (`soplo`, `aire`, `canerias`, `balanza`, `pozo`, `carros`, `cuero`, `ritmo`, `columnas`, `mina`, `contagio`) siguen el mismo modelo, y los que admiten otras soluciones reciben las ayudas al iniciarse. `logica/busqueda.ts` encuentra la solución más corta: sirve para las pistas y para probar que siempre se puede ganar.
 
 `graficos/Ambiente.ts` da vida a cada pantalla con los datos de `ambientes.ts`: lo que se mueve solo, el primer término y las curiosidades ante las que reacciona el afinador. Es adorno: no da pistas, no guarda nada y sus zonas táctiles van por debajo de las de los puzles. Los gestos están en `ademanes.ts` y `Exploracion` decide cuándo.
 
-La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las zonas visitadas y las decisiones. Los requisitos de cada hecho y de cada paso del mapa están en `logica/partida.ts`, y los tests recorren todos los estados para que ninguno deje sin salida. Un requisito no puede dejar de cumplirse por una decisión posterior. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION`.
+La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las zonas visitadas y las decisiones. Los requisitos de cada hecho y de cada paso del mapa están en `logica/partida.ts`, y los tests recorren todos los estados para que ninguno deje sin salida. Un requisito no puede dejar de cumplirse por una decisión posterior. Solo cambia con las funciones de `logica/partida.ts`. Si cambia su forma, subir `VERSION` y convertir las partidas anteriores.
+
+Los objetos opcionales son `HALLAZGOS`, no hechos: así no multiplican los estados. La solución de siempre de cada puzle tiene que funcionar sin ellos, sin compañeros y sin habilidades.
+
+En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una habilidad o un compañero, e `interesa` marca dónde pueden ayudar: el compañero lo mira y salta. `mandar` y `licenciar` mueven a un compañero, `alQuedarse` responde a Quieto y `ponerAtajo` da un botón a lo que sirve en las pantallas que se ven de lejos. Para señalar un botón fijo hay que usar su `sitio`.
 
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.
