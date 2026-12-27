@@ -256,6 +256,7 @@ const PIEZAS = {
 
   boton_mas: [[-80, -80, 80, 84], placa(60, '#54703a', 'mas')],
   boton_menos: [[-80, -80, 80, 84], placa(60, '#7a3a24', 'menos')],
+  boton_pantalla: [[-80, -80, 80, 84], placa(60, '#4d6a62', 'pantalla')],
   boton_saltar: [[-80, -80, 80, 84], placa(60, '#5d4a30', 'saltar')],
   boton_esperar: [[-80, -80, 80, 84], placa(60, '#4a5560', 'esperar')],
   boton_pausa: [[-80, -80, 80, 84], placa(60, '#3f5a66', 'pausa')],

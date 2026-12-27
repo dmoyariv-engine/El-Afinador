@@ -22,6 +22,21 @@ export function pausarEnVertical(juego: Phaser.Game): void {
   actualizar();
 }
 
+export const puedeLlenarPantalla = (): boolean =>
+  document.fullscreenEnabled && !document.fullscreenElement;
+
+/** Quita las barras del navegador y, si el móvil deja, se queda en horizontal. Solo vale dentro de un toque. */
+export function llenarPantalla(): void {
+  const orientacion = screen.orientation as ScreenOrientation & {
+    lock?: (lado: 'landscape') => Promise<void>;
+  };
+  document.documentElement
+    .requestFullscreen({ navigationUI: 'hide' })
+    .then(() => orientacion.lock?.('landscape'))
+    // Si el navegador no quiere, se sigue jugando como estaba.
+    .catch(() => undefined);
+}
+
 /** Reajusta el lienzo cuando cambia su hueco: giro, barra del navegador o zona segura. */
 export function seguirTamano(juego: Phaser.Game, contenedor: HTMLElement): void {
   new ResizeObserver(() => juego.scale.refresh()).observe(contenedor);

@@ -21,7 +21,9 @@ import { ALTO, ANCHO, DENSIDAD } from './graficos/piezas';
 import {
   acompasar,
   bloquearGestosDelNavegador,
+  llenarPantalla,
   pausarEnVertical,
+  puedeLlenarPantalla,
   seguirTamano,
 } from './movil/pantalla';
 import './estilos.css';
@@ -30,6 +32,10 @@ const contenedor = document.querySelector<HTMLElement>('#juego');
 if (!contenedor) throw new Error('Falta #juego en index.html');
 
 bloquearGestosDelNavegador();
+// En vertical, tocar el icono de girar pone el juego en horizontal si el móvil lo permite.
+document.querySelector('#girar')?.addEventListener('click', () => {
+  if (puedeLlenarPantalla()) llenarPantalla();
+});
 aplicarVolumen();
 sonido.activarConToque();
 

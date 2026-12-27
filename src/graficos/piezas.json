@@ -222,6 +222,7 @@
   "mini_camara": [0.5,0.5],
   "boton_mas": [0.5,0.4878],
   "boton_menos": [0.5,0.4878],
+  "boton_pantalla": [0.5,0.4878],
   "boton_saltar": [0.5,0.4878],
   "boton_esperar": [0.5,0.4878],
   "boton_pausa": [0.5,0.4878],

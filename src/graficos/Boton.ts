@@ -20,6 +20,7 @@ export type Icono =
   | 'si'
   | 'mas'
   | 'menos'
+  | 'pantalla'
   | 'saltar';
 
 interface Opciones {

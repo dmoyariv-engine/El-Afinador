@@ -12,6 +12,8 @@ const IMAGENES = join(GRAFICOS, 'imagenes');
 const LADO = 2048;
 /** Hueco entre piezas: sin él, al girar o escalar una asoma el borde de la de al lado. */
 const MARGEN = 3;
+/** Páginas que dibujan a la vez. */
+const PAGINAS = 4;
 
 const guardar = (nombre, url) =>
   writeFileSync(join(IMAGENES, `${nombre}.webp`), Buffer.from(url.split(',')[1], 'base64'));
@@ -77,25 +79,39 @@ function repartir(piezas) {
 
 (async () => {
   const navegador = await chromium.launch();
-  const pagina = await navegador.newPage();
-  pagina.on('pageerror', (error) => {
-    throw error;
-  });
-  await pagina.goto(pathToFileURL(join(__dirname, 'index.html')).href);
-  await pagina.waitForFunction('window.listo');
+  const abrir = async () => {
+    const pagina = await (await navegador.newContext()).newPage();
+    pagina.on('pageerror', (error) => {
+      throw error;
+    });
+    await pagina.goto(pathToFileURL(join(__dirname, 'index.html')).href);
+    await pagina.waitForFunction('window.listo');
+    return pagina;
+  };
+  const paginas = await Promise.all(Array.from({ length: PAGINAS }, abrir));
   rmSync(IMAGENES, { recursive: true, force: true });
   mkdirSync(IMAGENES, { recursive: true });
 
-  const todas = await pagina.evaluate('medidas()');
+  const todas = await paginas[0].evaluate('medidas()');
   const { sitios, altos } = repartir(todas.filter(({ lamina }) => !lamina));
-  for (const { nombre } of todas.filter(({ lamina }) => lamina)) {
-    guardar(nombre, await pagina.evaluate((n) => dibujarLamina(n), nombre));
-  }
-  for (const [n, alto] of altos.entries()) {
-    const suyas = Object.entries(sitios).filter(([, [hoja]]) => hoja === n);
-    guardar(`hoja_${n}`, await pagina.evaluate((p) => dibujarHoja(p), { lado: LADO, alto, suyas }));
-  }
+  const tareas = [
+    ...altos.map((alto, n) => async (pagina) => {
+      const suyas = Object.entries(sitios).filter(([, [hoja]]) => hoja === n);
+      const hoja = await pagina.evaluate((p) => dibujarHoja(p), { lado: LADO, alto, suyas });
+      guardar(`hoja_${n}`, hoja);
+    }),
+    ...todas
+      .filter(({ lamina }) => lamina)
+      .map(({ nombre }) => async (pagina) => {
+        guardar(nombre, await pagina.evaluate((n) => dibujarLamina(n), nombre));
+      }),
+  ];
+  await Promise.all(
+    paginas.map(async (pagina) => {
+      while (tareas.length) await tareas.shift()(pagina);
+    }),
+  );
   json('piezas.json', Object.fromEntries(todas.map(({ nombre, origen }) => [nombre, origen])));
-  json('hojas.json', Object.fromEntries(todas.filter(({ nombre }) => sitios[nombre]).map(({ nombre }) => [nombre, sitios[nombre]])));
+  json('hojas.json', sitios);
   await navegador.close();
 })();

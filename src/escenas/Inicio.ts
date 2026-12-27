@@ -16,6 +16,7 @@ import { zonaTactil } from '../graficos/zona';
 import { afinacion, hecho, nuevaPartida, type Partida } from '../logica/partida';
 import { ajustes } from '../movil/ajustes';
 import { cargarPartida, RECUERDOS, recuerdosVistos, type Recuerdo } from '../movil/guardado';
+import { llenarPantalla, puedeLlenarPantalla } from '../movil/pantalla';
 import { verCine } from './Cine';
 import type { Llegada } from './Exploracion';
 import { ESCENA } from './nombres';
@@ -59,8 +60,24 @@ export class Inicio extends Phaser.Scene {
     }
     this.poner(1040, 612, 'recuerdos', 'texto_recuerdos', 0.66, () => this.abrirRecuerdos());
     this.poner(1190, 612, 'ajustes', 'texto_ajustes_pie', 0.66, () => abrirPausa(this, true));
+    this.ponerPantallaCompleta();
     sonido.musica(guardada ? afinacion(guardada) : 0);
     this.cameras.main.fadeIn(350, 20, 16, 13);
+  }
+
+  private ponerPantallaCompleta(): void {
+    const boton = new Boton(this, 1190, 92, {
+      icono: 'pantalla',
+      lado: 120,
+      escala: 0.66,
+      alPulsar: llenarPantalla,
+    });
+    const actualizar = (): void => void boton.setVisible(puedeLlenarPantalla());
+    actualizar();
+    document.addEventListener('fullscreenchange', actualizar);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      document.removeEventListener('fullscreenchange', actualizar),
+    );
   }
 
   private montarCiudad(partida: Partida | null): void {

@@ -6,6 +6,7 @@ function panel(){pieza(tiembla(lin([[-452,-262],[-150,-272],[180,-264],[454,-270
 Object.assign(IC,{
  mas(){trazo([[0,-24],[0,24]],9,false);trazo([[-24,0],[24,0]],9,false)},
  menos(){trazo([[-24,0],[24,0]],9,false)},
+ pantalla(){for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,1]])trazo([[x*26,y*9],[x*26,y*24],[x*10,y*24]],7,false)},
  saltar(){for(const x of[-26,2])relleno(tiembla(lin([[x,-26],[x,26],[x+28,0]]),.7))},
  nueva(){trazo([[-6,20],[-6,-30],[18,-22]],6,false);relleno(tiembla(eli(-15,22,12,9,.4,-.3),.3));trazo([[24,2],[24,26]],6,false);trazo([[12,14],[36,14]],6,false)},
 });
