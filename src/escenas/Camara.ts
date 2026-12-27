@@ -127,7 +127,7 @@ export class Camara extends Exploracion {
     await this.esperar(900);
     this.guardiana.mostrar('oculto');
     await this.esperar(300);
-    this.mano.señalar({ x: SITIO_RIVAL, y: SUELO - 150 });
+    this.sugerir({ x: SITIO_RIVAL, y: SUELO - 150 });
   }
 
   /** Lo que respondió desde abajo ha partido el suelo. */
@@ -151,7 +151,7 @@ export class Camara extends Exploracion {
     sonido.efecto('ronquido');
     this.bocanada(AGUJERO.x, AGUJERO.y, 150, 2.4);
     await this.esperar(700);
-    this.mano.señalar(AGUJERO);
+    this.sugerir(AGUJERO);
   }
 
   /** La tela no cede mientras la Guardiana la sujete. */

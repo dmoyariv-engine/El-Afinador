@@ -32,7 +32,7 @@ function fondoPozo(){{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'
  pieza(rec(300,676,680,60,2),{base:'#3a2416',tex:['mancha'],borde:6,tinta:2});
  // brocal de arriba y polea
  pieza(rec(334,-12,612,24,2),{base:'#6a4826',...MADERA,vol:.3,borde:6,tinta:2.6});polea(640,56,30);
- penumbra()}
+ acabar('pozo')}
 // Cuerpo de cuero que asoma en el fondo del pozo. Origen en el centro de la base.
 function lomoPozo(){pieza(tiembla(sm([[-318,40],[-300,-6],[-170,-34],[0,-42],[170,-34],[300,-6],[318,40]],true,6),1.4),{base:'#8a5236',...CUERO,vol:.7,trama:.35,borde:8,tinta:2.8});costura([[-250,-8],[-90,-22],[60,-24],[240,-10]]);for(const x of[-200,120])pieza(rec(x,-22,56,40,1.6),{base:'#a0683f',...CUERO,vol:.4,borde:3,tinta:2})}
 // Lámpara de aceite de pared. Origen en el pie, sobre su repisa.
@@ -51,10 +51,10 @@ function fondoFuellesLejos(){const w=1740;c.fillStyle='#8a6a44';c.fillRect(0,0,w
  for(const[x,y,r,n]of[[200,470,64,18],[690,440,84,22],[930,482,46,14],[1420,450,76,20]])rueda(x,y,r,n,'#8d6a40');
  // correas y cables
  for(const[a,b,k]of[[[0,110],[620,80],60],[[560,90],[1200,60],70],[[1150,120],[1740,90],56]])cable(a,b,k,2.4);
- for(let i=0;i<14;i++)ventana(rr(60,1680),rr(120,360),9,15,R()<.4);bruma(.2,.12,'216,168,104');halo(820,240,480,'#ffdf9a',.4)}
+ for(let i=0;i<14;i++)ventana(rr(60,1680),rr(120,360),9,15,R()<.4);bruma(.2,.12,'216,168,104');halo(820,240,480,'#ffdf9a',.4);acabar('plazaLejos',()=>{})}
 function fondoFuelles(){const w=ANCHO_PLAZA;
  // casas de fuelle, torre del Regidor y edificio de los Entonadores
- casaFuelle(850,214,150,276,6,'#7a4630');casaFuelle(1440,186,166,304,7,'#84503a');casaFuelle(1660,262,124,228,5,'#8f5a3a');
+ casaFuelle(850,214,150,276,6,'#5f8272');casaFuelle(1440,186,166,304,7,'#a05e66');casaFuelle(1660,262,124,228,5,'#66789a');
  for(const[x,y]of[[826,300],[862,376],[1412,268],[1456,268],[1430,372],[1650,330]])ventana(x-14,y,30,42,false);
  for(const x of[866,1486]){pieza(tiembla(sm([[x-22,488],[x-22,434],[x,410],[x+22,434],[x+22,488]],true,4),1),{base:'#3d2916',tex:[['veta',1]],borde:5,tinta:2.1});remache(x+13,454,2.4)}
  tubo(1150,190,-20,500,{base:'#6d5431',tex:[['veta',.9],['mancha',.8],['chorro',.7],'grano'],cil:.9,trama:.3,m:.9,aros:[34,396]});
@@ -79,7 +79,7 @@ function fondoFuelles(){const w=ANCHO_PLAZA;
  pieza(eli(590,552,96,30,1.4),{base:'#6a4826',tex:[['mancha',1],['vetaH',.8],'grano'],vol:.5,borde:6,tinta:2.7});pieza(eli(590,548,74,20,1),{base:'#0c0704',tex:[],borde:0,tinta:2.2});for(const x of[572,606])linea([[x,532],[x-1,566]],5,1,'#7a5a34',false);for(const y of[540,554])linea([[572,y],[606,y]],4,1,'#7a5a34',false);
  // base de la gran palanca del viento
  pieza(rec(1930,560,120,24,1.6),{base:'#8b6a35',tex:[['oxido',1],['verdin',.6]],vol:.4,borde:5,tinta:2.5});pieza(rec(1964,556,52,10,.8),{base:'#120a05',tex:[],borde:0,tinta:1.9});
- arco(74,500);penumbraAncha(w)}
+ arco(74,500);acabar('plaza',()=>penumbraAncha(w))}
 // Luces de la plaza, cuando vuelve el aire.
 function fuellesLuces(){for(const[x,y]of[[826,300],[862,376],[1412,268],[1456,268],[1430,372],[1650,330]])ventana(x-14,y,30,42,true);for(const x of[866,1486])halo(x,450,80,'#ffb347',.4);
  for(const[a,b,k]of[[[920,240],[1066,150],30],[[1240,150],[1370,220],30],[[1520,240],[1640,280],24]]){const n=Math.round((b[0]-a[0])/26);for(let i=1;i<n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t+k*4*t*(1-t)*.97;pieza(eli(x,y+10,6,7,.4),{base:['#ffcf6a','#e8793c','#7fb8a4','#f0e0b0'][i%4],tex:[],vol:.4,borde:1,tinta:1.5});halo(x,y+10,24,'#ffc868',.45)}}}
@@ -108,7 +108,7 @@ const bostezoAlzado=(casas=true)=>()=>{sombra(0,4,420,26,.6);
  pieza(tiembla(sm([[-380,0],[-400,-130],[-350,-280],[-230,-390],[-70,-436],[90,-434],[240,-386],[350,-276],[400,-130],[380,0]],true,8),2.2),{base:'#8a5236',...CUERO,vol:.8,trama:.4,borde:14,tinta:3.2,dentro(){for(let i=0;i<6;i++)linea([[-420+i*22,-14-i*8],[-160,-30-i*24],[160,-30-i*24],[420-i*22,-14-i*8]],3,.5)}});
  costura([[-330,-150],[-270,-240],[-190,-310]],'#d8bf8a',9);costura([[180,-40],[250,-52],[330,-44]],'#d8bf8a',9);pieza(rec(-250,-92,120,58,2),{base:'#a0683f',...CUERO,vol:.3,borde:5,tinta:2.3});
  // casas y tubos a cuestas
- if(casas){for(const[x,y,w,h,n]of[[-236,-498,92,120,4],[232,-486,100,112,4]])casaFuelle(x,y,w,h,n,'#7a4630');for(const[x,y]of[[-248,-450],[222,-440]])ventana(x,y,22,30,true)}
+ if(casas){for(const[x,y,w,h,n]of[[-236,-498,92,120,4],[232,-486,100,112,4]])casaFuelle(x,y,w,h,n,x<0?'#5f8272':'#a05e66');for(const[x,y]of[[-248,-450],[222,-440]])ventana(x,y,22,30,true)}
  for(const[x,y,w]of[[-110,-520,30],[-54,-556,36],[8,-572,40],[70,-552,36],[126,-516,30]])tubo(x,w,y,-408,{base:'#8f7236',tex:[['oxido',.7],['verdin',.6],'grano'],cil:.95,trama:.25,m:.7,boca:y+76,t:2});
  // cara: ojos abiertos, nariz y una sonrisa larga
  for(const s of[-1,1]){pieza(eli(s*128,-250,52,46,1.2),{base:'#d8b080',...CUERO,vol:.5,borde:5,tinta:2.7});pieza(eli(s*128,-246,36,31,.8),{base:'#f4e6bc',tex:[],vol:.3,borde:4,tinta:2.3});punto(s*124,-242,13);punto(s*120-4,-248,4,'#fff6dc');linea([[s*78,-300],[s*128,-316],[s*184,-292]],8,1,'#3a2014')}

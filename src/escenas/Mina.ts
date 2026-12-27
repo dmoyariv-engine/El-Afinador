@@ -259,7 +259,7 @@ export class Mina extends Exploracion {
       return;
     }
     if (toca(this.partida, 'polillas') && this.sala === SALA.faro) {
-      this.mano.señalar({ x: SALAS[SALA.faro]!.x, y: SALAS[SALA.faro]!.y - 20 });
+      this.sugerir({ x: SALAS[SALA.faro]!.x, y: SALAS[SALA.faro]!.y - 20 });
     }
     if (this.conLuz) return;
     // Sin luz se ven brillar los ojos de quien vive aquí.
@@ -463,7 +463,7 @@ export class Mina extends Exploracion {
     sonido.efecto('aleteo');
     this.grandes.ensanchar(58, 500);
     await this.esperar(600);
-    this.mano.señalar({ x: SALAS[SALA.faro]!.x, y: SALAS[SALA.faro]!.y - 20 });
+    this.sugerir({ x: SALAS[SALA.faro]!.x, y: SALAS[SALA.faro]!.y - 20 });
   }
 
   private async tocarFaro(): Promise<void> {

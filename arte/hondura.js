@@ -17,7 +17,7 @@ function fondoMina(){c.fillStyle='#2a1c13';c.fillRect(0,0,W,H);c.globalAlpha=.9;
  linea([[-10,612],[60,618]],6,1,'#8a6438',false);
  // luz del día que entra por la boca de la plaza
  halo(610,0,240,'#e8a860',.5);halo(0,600,170,'#ff9a4c',.45);halo(1280,506,150,'#c96a4a',.4);
- trama({x:0,y:0,w:W,h:H},-.8,9,.3,()=>.3);penumbra()}
+ trama({x:0,y:0,w:W,h:H},-.8,9,.3,()=>.3);acabar('mina')}
 // Gancho de hierro donde cuelga una vela. Origen en el gancho.
 function gancho(){pieza(rec(-13,-24,26,12,.8),{base:'#8b6a35',tex:[['oxido',1]],borde:2,tinta:1.9});linea([[0,-14],[0,-2],[9,5],[2,13],[-6,7]],5.5,1,'#1a0f07');linea([[0,-14],[0,-2],[9,5],[2,13],[-6,7]],3,1,'#c9ac6a')}
 // Vela encendida en un plato. Origen en la llama.
@@ -56,7 +56,7 @@ function fondoColumnas(){c.fillStyle='#3a3a34';c.fillRect(0,0,W,H);for(let y=-6,
  for(const x of[1206,1256])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[1206,1256])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=38)pieza(rec(1198,y,68,9,1),{base:'#9a7040',...MADERA,borde:2,tinta:1.9});halo(1230,0,170,'#ffe0a0',.5);
  // hueco de la pared por el que asoma cuero
  pieza(tiembla(sm([[1000,508],[996,390],[1034,330],[1090,312],[1146,332],[1182,390],[1178,508]],true,6),2),{base:'#1a120c',tex:[],borde:0,tinta:3});
- arco(74,500);penumbra();velo('#16302e',[.16,.3])}
+ arco(74,500);acabar('columnas');velo('#16302e',[.16,.3])}
 // Costado de cuero que respira en el hueco de la pared. Origen en el centro de la base.
 function costado(){pieza(tiembla(sm([[-78,0],[-88,-80],[-56,-148],[0,-168],[58,-146],[90,-78],[80,0]],true,6),1.6),{base:'#8a5236',...CUERO,vol:.9,trama:.4,borde:9,tinta:2.8});costura([[-60,-100],[-10,-120],[46,-108]],'#d8bf8a',7);for(let i=0;i<3;i++)linea([[-74+i*8,-30-i*24],[0,-40-i*26],[74-i*8,-28-i*24]],2.2,.5)}
 // Agua de una columna. Origen arriba, en el centro; mide 200 de alto.
@@ -86,7 +86,7 @@ function fondoGarganta(){c.fillStyle='#6a3f2a';c.fillRect(0,0,W,H);
  // pasarela
  pieza(rec(-10,584,1300,150,2),{base:'#5e452a',...MADERA,borde:0,tinta:2.6});let y=584;for(const h of[18,30,46,60]){c.save();const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(255,220,150,.18)');g.addColorStop(.2,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,4,.55)');c.fillStyle=g;c.fillRect(0,y,W,h);c.restore();y+=h;linea([[0,y],[420,y+rr(-3,3)],[860,y+rr(-3,3)],[1280,y]],2.4);for(let i=0;i<5;i++){const x=rr(0,1280);linea([[x,y-h],[x+rr(-5,5),y]],1.6)}}
  for(const s of[0,1]){c.save();if(s){c.translate(1280,0);c.scale(-1,1)}c.translate(0,84);arco(74,500);c.restore()}
- penumbra()}
+ acabar('garganta')}
 // Párpado de la cara. Origen en el centro.
 const parpadoCara=abierto=>()=>{if(abierto){pieza(eli(0,0,74,52,1.6),{base:'#f4e6bc',tex:[['mancha',.3]],vol:.4,borde:6,tinta:3.2});punto(8,6,24);punto(0,-4,7,'#fff6dc')}else pieza(tiembla(sm([[-84,0],[-60,-42],[0,-58],[60,-42],[84,0],[50,30],[0,40],[-50,30]],true,6),1.6),{base:'#96603c',...CUERO,vol:.8,trama:.35,borde:7,tinta:2.8});if(!abierto){linea([[-82,2],[-44,24],[0,32],[44,24],[82,2]],6,1,'#2a120a');for(const x of[-48,-16,16,48])linea([[x,24+(48-Math.abs(x))*.16],[x*1.14,44+(48-Math.abs(x))*.16]],3.4,1,'#2a120a')}linea([[-92,-52],[0,-84],[92,-52]],10,1,'#4a2614')};
 // Boca abierta. Origen en el labio de arriba.

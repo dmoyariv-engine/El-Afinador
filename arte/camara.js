@@ -11,7 +11,7 @@ function fondoCamara(){c.fillStyle='#8a7448';c.fillRect(0,0,W,H);{const g=c.crea
  pieza(rec(236,300,168,206,2),{base:'#6a4826',tex:[['veta',1],['mancha',.8],'grano'],vol:.4,trama:.4,borde:7,tinta:2.8});pieza(rec(224,288,192,18,1.6),{base:'#7a5530',tex:[['vetaH',1],'grano'],borde:4,tinta:2.4});for(const[x,y]of[[250,316],[390,316],[250,490],[390,490]])remache(x,y,3.4);
  pieza(eli(320,390,46,45,1),{base:'#8f6d35',tex:[['oxido',1],['verdin',.7]],vol:.8,borde:5,tinta:2.5});pieza(eli(320,390,30,29,.8),{base:'#120a05',tex:[],borde:0,tinta:2});
  cano(404,326,930,326,20);for(const x of[470,640,810])pieza(rec(x,312,14,28,1),{base:'#8b6a35',tex:[['oxido',1]],borde:2,tinta:1.8});
- penumbra()}
+ acabar('camara')}
 // El gran tirador, de frente y a medio sacar. Origen en el centro del hueco.
 function registro(){linea([[0,0],[-6,14]],30,1,'#1a0f07',false);linea([[0,0],[-6,14]],22,1,'#a5823f',false);pieza(eli(-8,20,40,39,1),{base:'#e4d2a0',tex:[['mancha',.8],['cuero',.5],'grano'],vol:.8,trama:.3,borde:5,tinta:2.8});c.save();c.translate(-8,20);SG.sol();c.restore()}
 function telaRegistro(){pieza(tiembla(sm([[-46,-30],[-10,-44],[36,-34],[50,0],[36,40],[44,92],[22,74],[4,112],[-14,66],[-38,84],[-44,30],[-56,4]],true,4),1.6),{base:'#a5321f',tex:[['mancha',1],'grano'],vol:.5,trama:.5,sep:3.5,borde:5,tinta:2.6});for(let i=0;i<8;i++){const x=rr(-34,34);linea([[x,-28],[x+rr(-8,8),10],[x+rr(-10,10),50]],1.6,.6)}}

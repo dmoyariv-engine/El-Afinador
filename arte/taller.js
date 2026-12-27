@@ -4,6 +4,7 @@ function fondoTaller(){c.fillStyle='#6f5733';c.fillRect(0,0,W,H);
  halo(640,180,560,'#ffe0a0',.5);
  // vigas
  for(const[x,y,w,h]of[[-10,-6,1300,24],[-10,352,1300,14]])pieza(rec(x,y,w,h,1.6),{base:'#4f3720',tex:[['vetaH',1],'grano'],trama:.4,borde:4,tinta:2});
+ zocalo(0,1280,364,478,'#3a6658',50);
  mural();
  suelo();
  // puerta de la llegada, a la izquierda
@@ -23,7 +24,7 @@ function fondoTaller(){c.fillStyle='#6f5733';c.fillRect(0,0,W,H);
  arco(1196,500);
  // jirón de tela roja en el dintel de la salida
  pieza(tiembla(sm([[1152,264],[1180,268],[1186,300],[1176,336],[1168,308],[1158,326],[1150,292]],true,3),.9),{base:'#a5321f',tex:['mancha','grano'],trama:.5,sep:3,borde:3,tinta:1.7});
- penumbra()}
+ acabar('taller')}
 function arco(x,y){pieza(tiembla(sm([[x-74,y],[x-76,y-150],[x-50,y-220],[x,y-244],[x+50,y-220],[x+76,y-150],[x+74,y]],true,5),1.4),{base:'#5b4326',tex:[['veta',1],['mancha',.8],'grano'],vol:.4,trama:.5,borde:6,tinta:2.6});
  pieza(tiembla(sm([[x-52,y-2],[x-54,y-144],[x-34,y-194],[x,y-210],[x+34,y-194],[x+54,y-144],[x+52,y-2]],true,5),1),{base:'#150c06',tex:[],borde:0,tinta:2.4,dentro(){halo(x,y-60,120,'#ffb347',.34)}})}
 // Pintado en la pared: el barrio cuando el órgano sonaba, con todos bailando.

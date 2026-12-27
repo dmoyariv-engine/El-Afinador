@@ -13,7 +13,7 @@ function fondoZancos(){c.fillStyle='#b39d64';c.fillRect(0,0,W,H);{const g=c.crea
  pieza(rec(60,618,1160,20,2),{base:'#3f2b17',tex:[['vetaH',1],'grano'],trama:.4,borde:4,tinta:2.4});
  for(let i=0;i<7;i++){const x=TABLA(i),k=(x-640)*.05;pieza(tiembla(lin([[x-66-k,546],[x+66-k,546],[x+71,612],[x-71,612]]),1.4),{base:['#8a6134','#7d5730','#93683a'][i%3],tex:[['vetaH',1],['mancha',.7],'grano'],vol:.3,trama:.2,borde:5,tinta:2.4});
   pieza(rec(x-71,612,142,17,1.2),{base:'#54391f',tex:[['vetaH',1],'grano'],borde:3,tinta:2.3});for(const s of[-1,1]){remache(x+s*54,558,2.6);remache(x+s*58,601,3)}}
- penumbra()}
+ acabar('zancos')}
 // Luz sobre una tabla. Origen en el centro de la tabla.
 function tablaLuz(){c.filter=`blur(${5*S}px)`;c.fillStyle='rgba(255,226,150,.85)';c.fill(P(lin([[-58,-26],[58,-26],[62,26],[-62,26]])));c.filter='none'}
 // Aviso de dónde va a pisar: la sombra del pie y su cerco.
@@ -44,7 +44,7 @@ function fondoAcecho(){c.fillStyle='#5b4930';c.fillRect(0,0,W,H);{const g=c.crea
  pieza(rec(490,290,300,20,1.8),{base:'#6a4826',tex:[['vetaH',1],['mancha',.8],'grano'],vol:.4,trama:.4,borde:5,tinta:2.7});for(const x of[508,772])remache(x,300,4);
  // pedestal del nido
  pieza(tiembla(sm([[566,632],[580,600],[596,560],[684,560],[700,600],[714,632]],true,5),1.2),{base:'#6b5232',tex:[['mancha',1],['oxido',.6],'grano'],vol:.6,trama:.4,borde:6,tinta:2.6});pieza(rec(556,546,168,18,1.4),{base:'#8b6a35',tex:[['oxido',1],['verdin',.6]],vol:.4,borde:4,tinta:2.4});
- penumbra()}
+ acabar('acecho')}
 // Columna tras la que se esconde. Origen en el centro de la base.
 function columna(){pieza(rec(-50,-318,100,318,2),{base:'#6d5431',tex:[['veta',1],['mancha',.8],['chorro',.6],'grano'],cil:.9,trama:.35,borde:7,tinta:2.8});pieza(rec(-64,-24,128,26,1.6),{base:'#5b3f22',tex:[['vetaH',1],'grano'],vol:.4,borde:5,tinta:2.6});pieza(rec(-60,-334,120,24,1.6),{base:'#5b3f22',tex:[['vetaH',1],'grano'],vol:.4,borde:5,tinta:2.6});for(const y of[-250,-120])pieza(rec(-54,y,108,13,1.2),{base:'#8b6a35',tex:[['oxido',1],['verdin',.6]],cil:.7,borde:3,tinta:2})}
 // Boca donde se golpea para que el ruido salga por la bocina. Origen en el centro.

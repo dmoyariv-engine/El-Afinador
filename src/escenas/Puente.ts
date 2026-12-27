@@ -71,7 +71,7 @@ export class Puente extends Exploracion {
   protected override async alEntrar(): Promise<void> {
     if (toca(this.partida, 'zancuda')) {
       if (this.recienLlegado) await this.caerDelTecho();
-      else this.mano.señalar({ x: SITIO_RIVAL, y: SUELO - 170 });
+      else this.sugerir({ x: SITIO_RIVAL, y: SUELO - 170 });
     }
     if (tocaDecidir(this.partida, 'zancuda')) await this.decidirZancuda();
   }

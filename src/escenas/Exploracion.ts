@@ -3,7 +3,9 @@ import { sonido } from '../audio/sonido';
 import type { Dibujo, Pantalla } from '../datos/aventura';
 import type { IdCriatura } from '../datos/criaturas';
 import type { Util } from '../datos/objetos';
+import { elegirAdeman, type Ademan } from '../graficos/ademanes';
 import { Afinador } from '../graficos/Afinador';
+import { Ambiente } from '../graficos/Ambiente';
 import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
@@ -48,7 +50,15 @@ const COLA = 170;
 /** Hueco entre un compañero y el siguiente. */
 const FILA = 130;
 const TAMANO_COMPANERO = 0.5;
-const ESPERA_AYUDA = 14000;
+/** Parado tanto rato, piensa en blanco: recuerda que se le puede pedir una pista. */
+const ESPERA_AYUDA = 26000;
+/** Rato de exploración libre antes de que la mano señale nada, y cuánto hay que llevar sin tocar. */
+const ESPERA_MANO = 22000;
+const SOSIEGO = 5000;
+/** Parado, primero mira lo que tiene cerca y luego se entretiene con lo suyo. */
+const CURIOSEA_TRAS = 1300;
+const SE_ENTRETIENE_TRAS = 5000;
+const ENTRE_ADEMANES = { min: 4500, max: 8500 };
 const PASO_UTIL = 134;
 /** Con tantas pistas pedidas en el mismo sitio, la mano ya señala qué tocar. */
 const PISTAS_ANTES_DE_LA_MANO = 3;
@@ -110,7 +120,15 @@ export abstract class Exploracion extends Phaser.Scene {
   private ocupado = false;
   private paseo = 0;
   private pistasPedidas = 0;
+  /** Tiempo parado y sin tocar nada. */
   private quieto = 0;
+  private hastaAyuda = 0;
+  private proximoAdeman = 0;
+  private ultimoAdeman: Ademan | null = null;
+  private ambiente!: Ambiente;
+  /** Lo que señalará la mano si pasa el rato y no se avanza. */
+  private sugerencia: { readonly x: number; readonly y: number } | null = null;
+  private explorado = 0;
 
   constructor(
     clave: string,
@@ -138,6 +156,11 @@ export abstract class Exploracion extends Phaser.Scene {
     this.ocupado = false;
     this.pistasPedidas = 0;
     this.quieto = 0;
+    this.hastaAyuda = ESPERA_AYUDA;
+    this.proximoAdeman = SE_ENTRETIENE_TRAS;
+    this.ultimoAdeman = null;
+    this.sugerencia = null;
+    this.explorado = 0;
   }
 
   preload(): void {
@@ -155,6 +178,12 @@ export abstract class Exploracion extends Phaser.Scene {
         void this.caminar(dedo.worldX);
       });
     this.montar();
+    this.ambiente = new Ambiente(this, this.partida.pantalla, this.partida, this.ancho, (x, y) => {
+      if (!this.atender()) return false;
+      this.marcarToque(x, y);
+      void this.caminar(x);
+      return true;
+    });
 
     const entrada = { izquierda: 0, derecha: this.ancho, dentro: this.vuelveA ?? this.entrada }[this.por];
     this.afinador = new Afinador(this, entrada, CAMINO).setScale(this.escala);
@@ -222,11 +251,52 @@ export abstract class Exploracion extends Phaser.Scene {
     this.companeros.forEach((criatura, i) => this.seguir(criatura, COLA + i * FILA, delta));
     this.enjambre?.rondar(x, y - 150 * this.escala, delta);
     this.enfocar(1 - Math.exp(-delta / SUAVIDAD_CAMARA));
-    this.quieto = this.ocupado ? 0 : this.quieto + delta;
-    if (this.quieto > ESPERA_AYUDA) {
+    this.ambiente.actualizar(x, borde(this) + ANCHO / 2);
+    this.descansar(delta);
+  }
+
+  /** Lo que pasa cuando nadie toca nada: se entretiene solo y, mucho después, llega la ayuda. */
+  private descansar(delta: number): void {
+    if (this.ocupado || this.afinador.andando) {
       this.quieto = 0;
+      this.proximoAdeman = SE_ENTRETIENE_TRAS;
+      this.hastaAyuda = ESPERA_AYUDA;
+      return;
+    }
+    this.quieto += delta;
+    this.explorado += delta;
+    if (this.sugerencia && this.explorado > ESPERA_MANO && this.quieto > SOSIEGO) {
+      this.mano.señalar(this.sugerencia);
+      this.explorado = 0;
+    }
+    if (this.quieto > this.hastaAyuda) {
+      this.hastaAyuda = this.quieto + ESPERA_AYUDA;
       this.pensar([], 900);
     }
+    if (this.afinador.distraido || this.utiles.length > 0 || this.quieto < CURIOSEA_TRAS) return;
+    const visto = this.ambiente.curiosidad(this.afinador.x);
+    if (visto) {
+      this.afinador.mirarA(visto.x);
+      this.entretenerse(visto.ademan);
+    } else if (this.quieto > this.proximoAdeman) {
+      this.entretenerse(elegirAdeman(this.quieto, this.ultimoAdeman, this.enMano === null));
+    }
+  }
+
+  private entretenerse(ademan: Ademan): void {
+    this.ultimoAdeman = ademan;
+    void this.afinador.hacer(ademan).then(() => {
+      this.proximoAdeman = this.quieto + Phaser.Math.Between(ENTRE_ADEMANES.min, ENTRE_ADEMANES.max);
+    });
+  }
+
+  /**
+   * Lo que hay que tocar ahora. La mano no lo señala hasta que ha habido un buen rato para descubrirlo;
+   * avanzar o cambiar de pantalla la deja sin nada que decir.
+   */
+  protected sugerir(punto: { readonly x: number; readonly y: number }): void {
+    this.sugerencia = punto;
+    this.explorado = 0;
   }
 
   /** Dibuja la pantalla y declara sus objetos. */
@@ -281,7 +351,9 @@ export abstract class Exploracion extends Phaser.Scene {
   protected progresar(partida: Partida): void {
     this.partida = partida;
     this.pistasPedidas = 0;
+    this.sugerencia = null;
     guardarPartida(partida);
+    this.afinador.expresar('feliz', 1300);
   }
 
   /** Devuelve false si otro toque cambia el rumbo por el camino. */
@@ -549,7 +621,9 @@ export abstract class Exploracion extends Phaser.Scene {
     void this.caminar(this.afinador.x);
     sonido.efecto('boton');
     this.pensar(this.dibujosPista(this.pistasPedidas), 3200);
-    if (++this.pistasPedidas > PISTAS_ANTES_DE_LA_MANO) this.mano.señalar(this.siguiente());
+    if (++this.pistasPedidas > PISTAS_ANTES_DE_LA_MANO) {
+      this.mano.señalar(this.siguiente() ?? this.sugerencia);
+    }
   }
 
   protected pensar(dibujos: Parameters<Pensamiento['mostrar']>[2], duracion: number): void {
@@ -583,7 +657,8 @@ export abstract class Exploracion extends Phaser.Scene {
         escala: 0.9,
         alPulsar: () => this.elegirUtil(icono),
       });
-      if (icono === ayuda[0]) this.mano.señalar(boton);
+      // Solo si ya ha pedido una pista: elegir la herramienta es parte del juego.
+      if (this.pistasPedidas > 0 && icono === ayuda[0]) this.mano.señalar(boton);
       return boton;
     });
     this.children.bringToTop(this.mano.imagen);

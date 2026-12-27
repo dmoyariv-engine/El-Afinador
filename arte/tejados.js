@@ -21,7 +21,7 @@ function fondoTejados(){
  pieza(tiembla(lin([[2150,720],[2154,300],[2300,170],[2300,720]]),2),{base:'#5f4a2c',tex:[['vetaH',1],['mancha',.8],'grano'],trama:.35,borde:8,tinta:2.8});linea([[2132,322],[2300,158]],16,1,'#3a2414',false);pieza(eli(2222,432,50,58,1),{base:'#6a4826',tex:[['veta',1]],borde:5,tinta:2.4});pieza(eli(2222,434,38,46,.7),{base:'#120a05',tex:[],borde:0,tinta:2,dentro(){halo(2222,460,60,'#ffb347',.6)}});pieza(rec(2140,494,150,16,1.4),{base:'#7a5530',tex:[['vetaH',1]],borde:4,tinta:2.3});
  // boca de la escala por la que se sube
  pieza(tiembla(lin([[60,520],[190,520],[206,556],[44,556]]),1.4),{base:'#3f2b17',tex:[['vetaH',1]],borde:4,tinta:2.4});pieza(tiembla(lin([[74,526],[176,526],[188,550],[62,550]]),1),{base:'#0f0804',tex:[],borde:0,tinta:2});for(const x of[104,146])linea([[x,470],[x+1,548]],5.5,1,'#6b4a28',false);for(const y of[486,506,528])linea([[104,y],[147,y]],4.4,1,'#7a5530',false);
- c.save();c.globalCompositeOperation='source-atop';c.fillStyle='rgba(18,14,34,.5)';c.fillRect(0,0,ANCHO_TEJADOS,H);c.restore();penumbraAncha(ANCHO_TEJADOS)}
+ c.save();c.globalCompositeOperation='source-atop';c.fillStyle='rgba(18,14,34,.34)';c.fillRect(0,0,ANCHO_TEJADOS,H);c.restore();acabar('tejados',()=>penumbraAncha(ANCHO_TEJADOS))}
 // Las dos ventanas redondas de la torre, encendidas. Origen entre las dos.
 function torreOjos(){for(const s of[-1,1]){halo(s*48,0,92,'#ffc45a',.6);pieza(eli(s*48,0,33,33,.6),{base:'#ffd56e',tex:[['mancha',.35]],vol:.35,borde:3,tinta:2.4});for(let i=0;i<8;i++){const t=i/8*6.283;linea([[s*48+Math.cos(t)*18,Math.sin(t)*18],[s*48+Math.cos(t)*31,Math.sin(t)*31]],1.5,.45)}punto(s*48,0,13,'#2a1608')}}
 // Chimenea de lata: suena si se la golpea. Origen en la base.
@@ -34,6 +34,6 @@ function veleta(){for(const[x,k]of[[-120,-34],[-44,-12],[44,12],[120,34]]){linea
  c.save();c.translate(0,34);
  linea([[0,-292],[0,-338]],5,1,'#2a1b0e');linea([[-34,-322],[34,-322]],4,1,'#2a1b0e');relleno(tiembla(lin([[34,-331],[52,-322],[34,-313]]),.6));
  pieza(tiembla(sm([[-26,-292],[-20,-306],[22,-306],[28,-292]],true,3),1.4),{base:'#8a6a3a',tex:[['veta',1]],borde:3,tinta:2});for(let i=0;i<9;i++)linea([[-24+i*6,-292],[-28+i*7,-306]],1.6,.8);c.restore();
- c.save();c.globalCompositeOperation='source-atop';c.fillStyle='rgba(18,14,34,.5)';c.fillRect(-400,-400,800,600);c.restore()}
+ c.save();c.globalCompositeOperation='source-atop';c.fillStyle='rgba(18,14,34,.34)';c.fillRect(-400,-400,800,600);c.restore()}
 // Raya de tiza: dice qué lugar ocupa cada signo. Origen en el centro.
 function palote(){tinta([[0,-15],[1,0],[-1,15]],6,false,.95,'#f0e4c0',2)}

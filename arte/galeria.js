@@ -11,7 +11,7 @@ function fondoGaleria(){lejania();velo('#8d7a4c',[.25,.45]);
  // cañería que corta la salida
  linea([[1290,96],[1240,100],[1226,130],[1224,236]],24,1,'#1a1008');linea([[1290,96],[1240,100],[1226,130],[1224,236]],18,1,'#7d6232');pieza(rec(1206,228,36,15,1),{base:'#8b6a35',tex:[['oxido',1]],cil:.7,borde:3,tinta:2});
  pieza(tiembla(sm([[1142,262],[1166,266],[1172,300],[1160,332],[1154,304],[1144,322],[1138,288]],true,3),.9),{base:'#a5321f',tex:['mancha','grano'],trama:.5,sep:3,borde:3,tinta:1.7});
- penumbra()}
+ acabar('galeria')}
 // Tubo alto. Origen en la base, desde donde vibra. La boca queda en y = -286.
 const tuboAlto=b=>()=>{tubo(0,98,-560,0,{base:b,tex:[['veta',.6],['oxido',.8],['verdin',.8],['mancha',.8],'grano'],cil:1,trama:.35,aros:[-430,-226,-14],boca:-286,t:2.3})};
 // Rueda de la válvula. Origen en su eje.
@@ -28,7 +28,5 @@ function jaula(){linea([[0,-2],[0,16]],3.4);pieza(eli(0,16,9,7,.5),{base:'#a5823
 // Fuelle de mano. Origen en el centro; sopla hacia la derecha.
 function fuelle(){pieza(tiembla(lin([[24,-6],[58,-3],[58,4],[24,8]]),.4),{base:'#b08a48',tex:[['oxido',.6]],vol:.5,borde:2,tinta:2});pieza(tiembla(sm([[-32,-20],[-4,-28],[26,-8],[26,10],[-4,28],[-32,20]],true,3),.6),{base:'#8c3d22',tex:['cuero','grano'],vol:.7,trama:.4,borde:4,tinta:2.2});for(const x of[-22,-10,2,13])linea([[x,-22+Math.abs(x+8)*.3],[x+3,0],[x,22-Math.abs(x+8)*.3]],1.8);
  for(const s of[-1,1])pieza(tiembla(sm([[28,s*8],[0,s*31],[-34,s*26],[-60,s*17],[-60,s*11],[-34,s*18],[0,s*22]],true,3),.5),{base:'#7a5530',tex:[['vetaH',1],'grano'],vol:.4,borde:3,tinta:2.1});remache(27,1,3)}
-// Gorro que sale volando y la cabeza que deja al aire. Mismo origen que la cabeza.
-const gorro=E1(()=>{c.translate(0,70);pieza(tiembla(sm([[-16,-88],[-13,-100],[-15,-114],[-8,-126],[4,-122],[8,-108],[15,-98],[17,-89],[2,-86]],true,3),.8),{base:'#6d4a30',tex:[['mancha',.9],['cuero',.6],'grano'],vol:.75,trama:.5,sep:4,borde:4,tinta:1.9});pieza(tiembla(sm([[-19,-91],[0,-88],[20,-92],[21,-86],[0,-82],[-19,-85]],true,3),.5),{base:'#3f2a1c',tex:['grano'],borde:2,tinta:1.5});linea([[-6,-125],[-12,-134],[-8,-139]],1.6)});
-const cabezaPelona=E1(()=>{pieza(tiembla(sm([[-11,3],[12,3],[13,11],[-12,12]],true,3),.6),{base:'#a34a2a',tex:['mancha','grano'],trama:.5,sep:3,borde:3,tinta:1.5});c.translate(0,70);pieza(eli(2,-81,13.5,15,.6),{base:'#eebf8c',tex:['grano'],vol:.45,trama:.15,sep:4,borde:3,tinta:1.7});pieza(tiembla(sm([[10,-81],[21,-79],[23,-74],[12,-73]],true,2),.3),{base:'#dd8f62',tex:['grano'],vol:.5,borde:2,tinta:1.3});
- c.fillStyle='#fff3d8';for(const[x,r]of[[9.5,4],[2.5,3.6]]){c.beginPath();c.arc(x,-84,r,0,7);c.fill()}c.fillStyle='#1a0f07';c.beginPath();c.arc(10,-84,1.8,0,7);c.arc(3,-84,1.7,0,7);c.fill();pieza(eli(7,-69,2.4,2.6,.2),{base:'#2a140c',tex:[],borde:0,tinta:1});pieza(eli(-9,-79,4,5,.3),{base:'#dfa878',tex:[],borde:1,tinta:1.2});for(const a of[-.5,-.1,.3])linea([[1,-95],[1+Math.sin(a)*9,-96-Math.cos(a)*8]],1.5)});
+// Gorro suelto. Mismo origen que la cabeza.
+const gorro=E1(()=>{c.translate(0,62);pieza(tiembla(sm([[-16,-88],[-13,-100],[-15,-114],[-8,-126],[4,-122],[8,-108],[15,-98],[17,-89],[2,-86]],true,3),.8),{base:'#6d4a30',tex:[['mancha',.9],['cuero',.6],'grano'],vol:.75,trama:.5,sep:4,borde:4,tinta:1.9});pieza(tiembla(sm([[-19,-91],[0,-88],[20,-92],[21,-86],[0,-82],[-19,-85]],true,3),.5),{base:'#3f2a1c',tex:['grano'],borde:2,tinta:1.5});linea([[-6,-125],[-12,-134],[-8,-139]],1.6)});

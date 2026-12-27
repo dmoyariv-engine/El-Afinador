@@ -16,7 +16,7 @@ function fondoDesvan(){c.fillStyle='#5f4a2c';c.fillRect(0,0,W,H);
  // repisa del nido viejo
  pieza(rec(268,250,130,12,1.6),{base:'#7a5530',tex:[['vetaH',1],'grano'],borde:4,tinta:2.2});linea([[282,262],[256,300]],5,1,'#4a3118');
  pieza(tiembla(sm([[336,248],[384,250],[392,290],[372,326],[362,290],[346,312],[340,276]],true,3),1),{base:'#a5321f',tex:['mancha','grano'],trama:.5,sep:3,borde:3,tinta:1.9});
- penumbra()}
+ acabar('desvan')}
 // Signos de las campanas y del mural. Origen en el centro.
 const SG={sol(){relleno(eli(0,0,11,11,.5));for(let i=0;i<8;i++){const t=i/8*6.283;trazo([[Math.cos(t)*16,Math.sin(t)*16],[Math.cos(t)*23,Math.sin(t)*23]],3.4,false)}},
  luna(){relleno(tiembla(sm([[6,-21],[-12,-14],[-18,2],[-10,17],[8,21],[-2,10],[-5,0],[-1,-12]],true,3),.4))},

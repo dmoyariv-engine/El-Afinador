@@ -95,7 +95,7 @@ export class Taller extends Exploracion {
 
   protected override async alEntrar(): Promise<void> {
     if (tocaDecidir(this.partida, 'carcoma')) await this.decidirCarcoma();
-    if (toca(this.partida, 'carcoma')) this.mano.señalar({ x: SITIO_RIVAL, y: SUELO - 110 });
+    if (toca(this.partida, 'carcoma')) this.sugerir({ x: SITIO_RIVAL, y: SUELO - 110 });
   }
 
   override update(tiempo: number, delta: number): void {

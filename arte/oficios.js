@@ -19,7 +19,7 @@ function fondoCurtiduria(){c.fillStyle='#4f3825';c.fillRect(0,0,W,H);for(let x=-
  pieza(tiembla(sm([[650,414],[668,398],[760,402],[880,396],[924,412],[930,432],[902,448],[880,430],[700,432],[676,452]],true,5),1.4),{base:'#a0683f',...CUERO,trama:.3,borde:4,tinta:2.3});for(const[x,y]of[[716,414],[790,412],[846,418]])pieza(eli(x,y,12,5,.8),{base:'#4a2c18',tex:[],borde:0,tinta:1.7});
  // máquina de coser cuero
  pieza(rec(1008,430,110,14,1.4),{base:'#7a5530',...MADERA,borde:4,tinta:2.3});for(const s of[-1,1])linea([[1063+s*46,444],[1063+s*34,532]],8,1,'#3a3226',false);linea([[1020,500],[1106,500]],5,1,'#3a3226',false);pieza(tiembla(sm([[1022,428],[1022,364],[1040,346],[1096,350],[1106,372],[1090,384],[1054,384],[1050,428]],true,4),1),{base:'#3f4a48',tex:[['oxido',.6],'grano'],vol:.8,trama:.3,borde:5,tinta:2.5});linea([[1096,380],[1096,428]],4,1,'#c9c2b0',false);pieza(eli(1026,378,19,19,.7),{base:'#a5823f',tex:[['oxido',.8]],vol:.7,borde:3,tinta:2.2});remache(1026,378,4);
- arco(1206,500);penumbra()}
+ arco(1206,500);acabar('curtiduria')}
 // Hoja de la claraboya. Origen en la bisagra de la izquierda.
 function trampaLuz(){pieza(tiembla(lin([[0,-10],[176,-10],[158,62],[18,62]]),1.4),{base:'#6a4826',...MADERA,vol:.3,trama:.4,borde:5,tinta:2.6});for(const x of[44,132])linea([[x,-8],[x*.96+4,58]],3,.8,'#2a1b0e',false);pieza(eli(92,30,9,9,.5),{base:'#a5823f',tex:[['oxido',.8]],vol:.7,borde:2,tinta:2})}
 // Cordón con un tirador. Origen arriba.
@@ -69,7 +69,7 @@ function fondoEntonadores(){c.fillStyle='#4a3524';c.fillRect(0,0,W,H);for(let x=
  for(const x of PUESTO_HERMANO){pieza(rec(x-92,486,184,18,1.6),{base:'#6a4826',...MADERA,vol:.3,borde:5,tinta:2.5});pieza(rec(x-20,276,40,28,1.2),{base:'#8b6a35',tex:[['oxido',1]],cil:.7,borde:3,tinta:2.2})}
  // escalera que baja al aljibe
  pieza(tiembla(lin([[1176,520],[1276,520],[1300,566],[1190,566]]),1.6),{base:'#6a4826',...MADERA,borde:5,tinta:2.6});pieza(tiembla(lin([[1188,527],[1268,527],[1286,558],[1202,558]]),1),{base:'#0f0804',tex:[],borde:0,tinta:2.1});for(let i=0;i<3;i++)linea([[1196+i*3,532+i*9],[1272+i*5,532+i*9]],4,1,'#6b4a28',false);halo(1236,540,80,'#7fb8c8',.35);
- arco(74,500);penumbra()}
+ arco(74,500);acabar('entonadores')}
 // Fuelle grande, sin tapa de arriba. Origen abajo: al apretar se encoge en vertical.
 function fuelleAlto(){pliegues(0,-164,150,164,5,'#8a5236',false);pieza(rec(-86,-8,172,16,1.4),{base:'#7a5530',...MADERA,vol:.3,borde:4,tinta:2.3})}
 function tapaFuelle(){pieza(rec(-88,-10,176,20,1.6),{base:'#8a5f34',...MADERA,vol:.35,trama:.3,borde:5,tinta:2.5});for(const x of[-74,74])remache(x,0,4)}

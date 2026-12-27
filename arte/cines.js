@@ -42,7 +42,7 @@ function fondoCiudad(){c.fillStyle='#5d5136';c.fillRect(0,0,W,H);{const g=c.crea
  cable([20,140],[430,110],50,1.4);cable([430,170],[890,120],80,1.4);cable([880,150],[1260,90],60,1.4);
  // primer término, casi a oscuras
  for(const[x,w]of[[-20,230],[430,150],[1270,260],[900,140]])pieza(tiembla(lin([[x-w/2,730],[x-w*.4,690-w*.12],[x,656-w*.18],[x+w*.4,690-w*.12],[x+w/2,730]]),2),{base:'#1d140d',tex:[['mancha',.6]],borde:4,tinta:2});
- penumbra()}
+ acabar('ciudad')}
 const ciudadLuces=b=>()=>{for(const q of CIUDAD.filter(q=>q.b==b)){ventanasCasa(q).forEach((v,i)=>{if((i*7+q.x)%5)ventana(...v,true)});halo(q.x,q.y-q.h*.4,q.w*1.3,'#ffb84a',.3)}};
 
 /* La plaza, antes de todo: un tablado en el centro y la boca de un gran tubo detrás. */

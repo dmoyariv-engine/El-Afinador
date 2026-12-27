@@ -223,7 +223,7 @@ export class Garganta extends Exploracion {
       return;
     }
     if (toca(partida, 'bostezo')) {
-      this.mano.señalar(LABIO);
+      this.sugerir(LABIO);
       return;
     }
     if (!toca(partida, 'boca')) {
@@ -238,7 +238,7 @@ export class Garganta extends Exploracion {
     }
     sonido.efecto('polluelo');
     await this.esperar(300);
-    this.mano.señalar(this.boton);
+    this.sugerir(this.boton);
   }
 
   /** Para andar por el suelo primero hay que bajar del púlpito. */

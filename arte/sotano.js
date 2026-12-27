@@ -26,7 +26,7 @@ function fondoSotano(){c.fillStyle='#4a3a26';c.fillRect(0,0,W,H);
  pieza(rec(946,690,108,26,1.4),{base:'#5a4022',tex:[['vetaH',1]],vol:.3,borde:5,tinta:2.3});pieza(rec(978,687,44,9,.8),{base:'#120a05',tex:[],borde:0,tinta:1.8});
  // hueco del montacargas
  pieza(rec(1086,176,176,330,2),{base:'#5a4022',tex:[['veta',1],['mancha',.8],'grano'],vol:.3,trama:.4,borde:6,tinta:2.7});pieza(rec(1106,196,136,300,1.4),{base:'#120a05',tex:[],borde:0,tinta:2.4});for(const x of[1122,1226])linea([[x,196],[x,496]],3,1,'#4a3a20',false);
- penumbra()}
+ acabar('sotano')}
 // Manómetro, sin aguja. La zona buena está arriba, entre dos rojas. Origen en el eje.
 function manometro(){pieza(eli(0,0,46,45,1.2),{base:'#8f6d35',tex:[['oxido',1],['verdin',.8],'grano'],vol:.9,trama:.3,borde:5,tinta:2.5});pieza(eli(0,0,36,35,.7),{base:'#ead7a4',tex:[['mancha',.5]],borde:4,tinta:1.9});
  for(const[a0,a1,col]of[[-2.75,-1.95,'#b0402a'],[-1.95,-1.19,'#4f8a4a'],[-1.19,-.39,'#b0402a']]){c.save();c.beginPath();c.arc(0,0,28,a0+.05,a1-.05);c.lineWidth=9;c.strokeStyle=col;c.globalAlpha=.85;c.stroke();c.restore()}

@@ -8,7 +8,7 @@ function fondoEnjambre(){c.fillStyle='#3a291c';c.fillRect(0,0,W,H);{const g=c.cr
  pieza(rec(40,42,1200,26,2),{base:'#5a3d22',...MADERA,trama:.4,borde:6,tinta:2.7});for(let i=0;i<7;i++){const x=COLUMNA_P(i);pieza(rec(x-16,36,32,38,1.4),{base:'#8b6a35',tex:[['oxido',1]],vol:.4,borde:3,tinta:2.2})}
  suelo();c.save();c.globalAlpha=.5;c.fillStyle='#150c06';c.fillRect(0,478,W,242);c.restore();for(let i=0;i<34;i++)pieza(eli(rr(0,1280),rr(480,500),rr(8,20),rr(6,13),1.4),{base:'#1e130d',tex:['grano'],vol:.7,borde:2,tinta:1.5});
  for(let i=0;i<7;i++)pieza(rec(COLUMNA_P(i)-58,630,116,16,1.4),{base:['#8a6134','#7d5730','#93683a'][i%3],...MADERA,vol:.3,borde:4,tinta:2.3});
- penumbra()}
+ acabar('enjambre')}
 // Farol grande con la trampilla abierta. Origen en el centro de la luz.
 const farolGrande=on=>()=>{linea([[0,-150],[0,-66]],6,1,'#1a0f07',false);linea([[0,-150],[0,-66]],3,1,'#a08850',false);if(on)halo(0,0,170,'#ffcf74',.65);pieza(tiembla(sm([[-40,-46],[-20,-70],[20,-70],[40,-46]],true,4),1),{base:'#8b6a35',tex:[['oxido',1],['verdin',.5]],vol:.7,borde:4,tinta:2.5});pieza(tiembla(sm([[-40,-46],[40,-46],[56,0],[40,46],[-40,46],[-56,0]],true,4),1),{base:on?'#ffdc90':'#453a2a',tex:[['mancha',.3],'grano'],vol:.5,borde:5,tinta:2.7});if(on)pieza(tiembla(sm([[0,-26],[13,2],[0,24],[-13,2]],true,3),.5),{base:'#fff6da',tex:[],borde:0,tinta:1.7});for(const x of[-24,24])linea([[x,-45],[x*1.4,0],[x,45]],3.4,1,'#6b5232');pieza(rec(-46,42,92,15,1),{base:'#8b6a35',tex:[['oxido',1]],vol:.4,borde:4,tinta:2.4})};
 // Cadena que baja hasta el suelo, con su argolla. Origen en la argolla; sube 200.
@@ -35,7 +35,7 @@ function fondoPulmones(){c.fillStyle='#4a2418';c.fillRect(0,0,W,H);pieza(rec(-20
  // pared del fondo
  pieza(tiembla(sm([[1166,-20],[1150,160],[1140,330],[1152,500],[1178,600],[1300,600],[1300,-20]],true,7),2),{base:'#7a3a28',...CUERO,vol:.4,trama:.4,borde:10,tinta:3});
  suelo();c.save();c.globalAlpha=.42;c.fillStyle='#30100a';c.fillRect(0,478,W,242);c.restore();for(const x of PUERTA_P)pieza(rec(x-62,630,124,16,1.4),{base:'#93683a',...MADERA,vol:.3,borde:4,tinta:2.3});
- penumbra()}
+ acabar('pulmones')}
 // Pulmón de cuero. Origen en el gancho de arriba.
 function pulmon(){linea([[0,-34],[0,8]],10,1,'#1d0f08',false);linea([[0,-34],[0,8]],6,1,'#a8885a',false);pieza(tiembla(sm([[-14,0],[14,0],[74,40],[112,130],[96,226],[30,262],[0,250],[-30,262],[-96,226],[-112,130],[-74,40]],true,7),1.6),{base:'#a85a3e',...CUERO,vol:.9,trama:.35,borde:9,tinta:2.9,dentro(){for(const s of[-1,1])for(const[a,b]of[[60,44],[110,70],[166,74],[210,54]])linea([[0,a-20],[s*b*.5,a-6],[s*b,a+10]],3,.4,'#5a2214')}});linea([[0,14],[-3,130],[0,248]],3.4,.75);costura([[-70,70],[-88,130],[-80,190]],'#e0c08a',7);costura([[70,70],[88,130],[80,190]],'#e0c08a',7)}
 // Válvula entre pulmones. Origen en el centro.

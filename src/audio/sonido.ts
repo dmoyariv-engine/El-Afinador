@@ -203,7 +203,38 @@ const EFECTOS = {
     duracion: 0.12,
     volumen: 0.08,
   })),
+  // Los ruiditos del afinador y de lo que hay por las calles. Suenan solos: muy bajos.
+  toque: [{ onda: 'triangle', desde: 620, hasta: 380, duracion: 0.045, volumen: 0.07 }],
+  suspiro: [{ onda: 'sawtooth', desde: 900, hasta: 320, duracion: 0.45, volumen: 0.012 }],
+  silbido: [784, 1046.5, 1318.5, 1046.5, 1568].map((desde, i) => ({
+    desde,
+    hasta: desde * 1.012,
+    retraso: i * 0.3,
+    duracion: i === 4 ? 0.6 : 0.26,
+    volumen: 0.045,
+  })),
+  estornudo: [
+    { onda: 'triangle', desde: 380, hasta: 640, duracion: 0.12, volumen: 0.08 },
+    { onda: 'sawtooth', desde: 1300, hasta: 260, retraso: 0.12, duracion: 0.2, volumen: 0.05 },
+  ],
+  viento: [
+    { onda: 'sawtooth', desde: 260, hasta: 520, duracion: 0.7, volumen: 0.012 },
+    { onda: 'sawtooth', desde: 520, hasta: 210, retraso: 0.7, duracion: 0.9, volumen: 0.012 },
+  ],
+  goteo: [{ desde: 900, hasta: 1700, duracion: 0.06, volumen: 0.07 }],
+  chillido: [0, 0.09].map((retraso) => ({
+    onda: 'triangle' as const,
+    desde: 2300,
+    hasta: 3000,
+    retraso,
+    duracion: 0.06,
+    volumen: 0.035,
+  })),
+  tintineo: acorde([1975.5, 2637], 0.06, 0.4),
+  crujido: [{ onda: 'sawtooth', desde: 170, hasta: 240, duracion: 0.22, volumen: 0.02 }],
 } as const satisfies Record<string, readonly Tono[]>;
+
+export type Efecto = keyof typeof EFECTOS;
 
 /** Sonido sintetizado con Web Audio. El navegador solo lo permite tras un toque. */
 class Sonido {
@@ -320,7 +351,7 @@ class Sonido {
     this.tocar(GESTOS[gesto]);
   }
 
-  efecto(efecto: keyof typeof EFECTOS): void {
+  efecto(efecto: Efecto): void {
     this.tocar(EFECTOS[efecto]);
   }
 
