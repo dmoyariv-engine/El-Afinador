@@ -58,7 +58,7 @@ const SOSIEGO = 5000;
 /** Parado, primero mira lo que tiene cerca y luego se entretiene con lo suyo. */
 const CURIOSEA_TRAS = 1300;
 const SE_ENTRETIENE_TRAS = 5000;
-const ENTRE_ADEMANES = { min: 4500, max: 8500 };
+const ENTRE_ADEMANES = { min: 3000, max: 6000 };
 const PASO_UTIL = 134;
 /** Con tantas pistas pedidas en el mismo sitio, la mano ya señala qué tocar. */
 const PISTAS_ANTES_DE_LA_MANO = 3;

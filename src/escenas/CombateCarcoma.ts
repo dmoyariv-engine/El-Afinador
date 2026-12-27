@@ -83,6 +83,7 @@ export class CombateCarcoma extends Duelo {
   }
 
   private esperarJugador(): void {
+    this.ocupado = false;
     this.acciones.poner(this.estado.acciones);
     this.escuchas.poner(this.estado.escuchas);
     for (const boton of this.respuestas.values()) boton.activar(true);
@@ -99,6 +100,7 @@ export class CombateCarcoma extends Duelo {
   }
 
   private async jugar(accion: Accion): Promise<void> {
+    this.ocupado = true;
     for (const boton of this.botones) boton.activar(false);
     this.mano.señalar(null);
     this.acciones.poner(this.estado.acciones - 1);
