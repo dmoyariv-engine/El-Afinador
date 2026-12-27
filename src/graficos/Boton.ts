@@ -93,6 +93,12 @@ export class Boton extends Phaser.GameObjects.Container {
     return this;
   }
 
+  /** Dónde se ve en el escenario un botón fijo, para poder señalarlo. */
+  get sitio(): { readonly x: number; readonly y: number } {
+    const { scrollX, scrollY } = this.scene.cameras.main;
+    return { x: this.x + scrollX, y: this.y + scrollY };
+  }
+
   activar(activo: boolean): void {
     this.activo = activo;
     // Se apaga como una pieza sin luz; así no se transparenta el suelo.

@@ -27,7 +27,7 @@ const BANDEJA: readonly (readonly [x: number, y: number])[] = [
 ];
 const EN_BANDEJA = 0.62;
 /** El paño que sobró del nido, doblado junto a la bandeja. */
-const PANO = { x: 1122, y: 122, tamano: 2.3, ancho: 116, alto: 92 };
+const PANO = { x: 1122, y: 122, tamano: 2.3, ancho: 116, alto: 92, patron: 0.44 };
 const ROJO = 0xd8604a;
 /** Moverse menos que esto es un toque. */
 const TOQUE = 14;
@@ -66,14 +66,23 @@ export async function cortarCuero(
   const mano = new Mano(scene);
   mano.imagen.setDepth(4);
 
+  /** Encogido y centrado sobre el paño, para que se vea entero. */
+  const enPano = (i: number): { readonly x: number; readonly y: number } => {
+    const suyas = casillas(i, { en: [0, 0], giro: giros[i]! });
+    const medio = (eje: 0 | 1): number => {
+      const lados = suyas.map((casilla) => casilla[eje]);
+      return ((Math.min(...lados) + Math.max(...lados)) / 2) * PIEL_EN.lado * PANO.patron;
+    };
+    return { x: PANO.x - medio(0), y: PANO.y - medio(1) };
+  };
   const colocar = (i: number, ms: number): void => {
     const { en, pano } = corte[i]!;
-    const [x, y] = pano ? [PANO.x, PANO.y] : BANDEJA[i]!;
-    const donde = en ? centro(en) : { x, y };
+    const [x, y] = BANDEJA[i]!;
+    const donde = en ? centro(en) : pano ? enPano(i) : { x, y };
     scene.tweens.add({
       targets: patrones[i]!,
       ...donde,
-      scale: (en ? 1 : EN_BANDEJA) / DENSIDAD,
+      scale: (en ? 1 : pano ? PANO.patron : EN_BANDEJA) / DENSIDAD,
       duration: ms,
       ease: 'Quad.out',
     });

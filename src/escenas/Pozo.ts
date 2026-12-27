@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import type { Boton } from '../graficos/Boton';
 import { sacudir } from '../graficos/efectos';
 import { polvo } from '../graficos/escenario';
 import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
@@ -56,7 +57,7 @@ export class Pozo extends Exploracion {
   private baja!: Imagen;
   private guardiana: Guardiana | null = null;
   private luzGuardiana!: Imagen;
-  private botonFarol!: Phaser.GameObjects.Container;
+  private botonFarol!: Boton;
   private hastaRafaga = 0;
   private zonas!: {
     readonly sube: Phaser.GameObjects.Zone;
@@ -196,26 +197,32 @@ export class Pozo extends Exploracion {
     if (!this.ayudas.brisa || this.resuelto) return;
     this.hastaRafaga -= delta;
     if (this.hastaRafaga > 0) return;
-    this.hastaRafaga = 420;
+    this.hastaRafaga = 260;
     this.rafaga();
   }
 
   /** Por la mitad de arriba baja el aire que ya no pasa por el tubo del nido. */
   private rafaga(): void {
-    const x = CENTRO + Phaser.Math.Between(-120, 120);
-    const hoja = pieza(this, x, 40, Phaser.Math.Between(0, 2) ? 'vapor' : 'hoja_suelta');
-    hoja.setAlpha(0.5).setScale(0.5 / DENSIDAD);
-    this.children.moveBelow(hoja, this.cuerda);
+    const x = CENTRO + Phaser.Math.Between(-230, 230);
+    const hoja = Phaser.Math.Between(0, 3) === 0;
+    const aire = pieza(this, x, 20, hoja ? 'hoja_suelta' : 'racha').setAlpha(0);
+    aire.setScale((hoja ? 0.8 : 1) / DENSIDAD);
+    this.children.moveBelow(aire, this.cuerda);
     this.tweens.add({
-      targets: hoja,
-      x: x + Phaser.Math.Between(-40, 40),
-      y: nivel(1) + 70,
-      angle: Phaser.Math.Between(-160, 160),
-      alpha: 0,
-      scale: 1.3 / DENSIDAD,
-      duration: 1100,
-      ease: 'Quad.in',
-      onComplete: () => hoja.destroy(),
+      targets: aire,
+      alpha: { from: 0, to: 0.75 },
+      duration: 260,
+      yoyo: true,
+      hold: 420,
+    });
+    this.tweens.add({
+      targets: aire,
+      x: x + Phaser.Math.Between(-30, 30),
+      y: nivel(1) + 90,
+      angle: hoja ? 220 : 0,
+      duration: 940,
+      ease: 'Sine.in',
+      onComplete: () => aire.destroy(),
     });
   }
 
@@ -224,7 +231,7 @@ export class Pozo extends Exploracion {
     const accion = toca(this.partida, 'cuerda') ? planPozo(this.pozo, conAceite)?.[0] : undefined;
     if (!accion) return null;
     if (accion.tipo === 'bajar') return this.zonas.baja;
-    if (accion.tipo === 'farol') return this.botonFarol;
+    if (accion.tipo === 'farol') return this.botonFarol.sitio;
     const { x, y } = sitio(accion.lampara);
     return { x, y: y - 40 };
   }

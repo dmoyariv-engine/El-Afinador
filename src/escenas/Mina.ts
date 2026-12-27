@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import type { Habilidad } from '../datos/habilidades';
+import type { Boton } from '../graficos/Boton';
 import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
 import { Guardiana } from '../graficos/Guardiana';
@@ -87,7 +88,7 @@ export class Mina extends Exploracion {
   private pegadas!: Polillas;
   private grandes!: Polillas;
   private guardiana: Guardiana | null = null;
-  private botonZancada!: Phaser.GameObjects.Container;
+  private botonZancada!: Boton;
 
   constructor() {
     super('Mina', ['fondo_mina']);
@@ -367,7 +368,7 @@ export class Mina extends Exploracion {
     const accion = planes.sort((a, b) => a.length - b.length)[0]?.[0];
     if (!accion) return null;
     if (accion.tipo === 'vela') return gancho(this.sala);
-    return esSalto(this.sala, accion.a) ? this.botonZancada : SALAS[accion.a]!;
+    return esSalto(this.sala, accion.a) ? this.botonZancada.sitio : SALAS[accion.a]!;
   }
 
   private async tocarSala(sala: number): Promise<void> {

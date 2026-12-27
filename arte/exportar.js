@@ -510,6 +510,7 @@ const PIEZAS = {
   hierro: [[-34, -66, 34, 14], cunaHierro],
   pano: [[-46, -34, 46, 36], panoObjeto],
   cubo: [[-38, -8, 38, 76], cuboAguadora],
+  racha: [[-30, -86, 40, 70], racha],
   tablon_hueco: [[-50, -52, 46, 56], tablonHueco],
   cubo_agua: [[-34, 12, 34, 38], cuboLleno],
   boton_jugar: [[-112, -112, 112, 116], placa(90, '#a8702c', 'jugar')],

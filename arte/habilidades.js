@@ -42,3 +42,5 @@ function cuboLleno(){pieza(eli(0,25,26,6,.4),{base:'#5f9aa6',tex:[],vol:.6,borde
 
 // Tabla suelta del zócalo del taller, con la que está detrás a la vista. Origen en el centro.
 function tablonHueco(){sombra(2,44,40,8,.7);pieza(rec(-35,-42,70,84,1.6),{base:'#8a6236',tex:[['veta',1],['mancha',.7],'grano'],vol:.5,trama:.3,borde:4,tinta:2.4});linea([[-30,-14],[2,-17],[31,-13]],1.6,.6);linea([[-31,16],[-4,13],[30,18]],1.6,.6);linea([[14,-41],[10,-26],[16,-12]],2.2);remache(-26,-32,2.6);remache(26,33,2.6);linea([[-24,40],[-40,46]],2,.5)}
+// Racha de aire que baja y se riza. Origen en el centro.
+function racha(){const l=(p,w,a)=>linea(sm(p,false,8),w,a,'#eef6e6',false);l([[0,-78],[7,-34],[-3,8],[3,44],[17,60],[29,50],[23,38],[14,43]],4.2,.85);l([[-17,-50],[-12,-16],[-19,18],[-16,40]],3,.6);l([[18,-62],[23,-30],[17,2]],2.6,.5)}

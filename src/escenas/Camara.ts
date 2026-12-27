@@ -27,7 +27,7 @@ const COLGADO = { x: 560, y: 292 };
 /** El agujero que se abre en el suelo cuando el órgano canta: baja al pozo. */
 const AGUJERO = { x: 640, y: 566 };
 /** Lo que sobró de la tela con la que se colgó el nido. */
-const PANO = { x: 300, y: 630 };
+const PANO = { x: 986, y: 626 };
 
 /** Cámara del registro: el combate 3, la decisión sobre el nido y el tirón que despierta algo muy abajo. */
 export class Camara extends Exploracion {
@@ -126,7 +126,7 @@ export class Camara extends Exploracion {
       ...PANO,
       ancho: 120,
       alto: 90,
-      desde: PANO.x + 70,
+      desde: PANO.x - 70,
       alUsar: async () => {
         this.afinador.actuar();
         sonido.efecto('tela');
