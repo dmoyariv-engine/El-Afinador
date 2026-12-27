@@ -5,7 +5,7 @@ import { sacudir } from '../graficos/efectos';
 import { polvo } from '../graficos/escenario';
 import { COLOR, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import { signoConOrden } from '../graficos/signos';
-import { completar, hayPaso, hecho, toca } from '../logica/partida';
+import { completar, hallar, hayPaso, hecho, sabe, toca, tocaHallar } from '../logica/partida';
 import { CAMINO, Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -40,6 +40,8 @@ const RONDA: readonly Punto[] = [
   { x: 1132, y: 236 },
   { x: 1240, y: 560 },
 ];
+/** Una vela que alguien dejó encendida en lo alto de un tejado. */
+const VELA: Punto = { x: 226, y: 208 };
 const TRAMO_MS = 2300;
 const CHARCO = 118;
 /** Desde más lejos el diapasón no despierta nada. */
@@ -107,6 +109,7 @@ export class Tejados extends Exploracion {
     });
     const abierto = hayPaso(partida, 'tejados', 'desvan');
     this.chimenea = pieza(this, CHIMENEA.x, CHIMENEA.y, 'chimenea').setAngle(abierto ? CAIDA : 0);
+    if (tocaHallar(partida, 'vela') || !sabe(partida, 'zancada')) this.montarVela();
     this.montarTorre();
     polvo(this, 200, 2100);
 
@@ -117,6 +120,7 @@ export class Tejados extends Exploracion {
       alto: 130,
       desde: ESCALA + 20,
       alUsar: () => this.trepar(false, 'calle'),
+      pasa: true,
     });
     this.objeto({
       x: LATAS[0]!.x,
@@ -209,13 +213,59 @@ export class Tejados extends Exploracion {
     if (zancuda) lejos('ciudad_luces_c');
   }
 
+  private montarVela(): void {
+    const vela = pieza(this, VELA.x, VELA.y, 'vela').setScale(0.9 / DENSIDAD);
+    const zona = this.objeto({
+      x: VELA.x,
+      y: 208,
+      ancho: 108,
+      alto: 130,
+      desde: VELA.x + 70,
+      alUsar: async () => {
+        const { x, y } = this.afinador;
+        await this.saltar(x, y, 120);
+        sonido.efecto('fallo');
+        if (sabe(this.partida, 'zancada')) this.pensar(['zancada', 'vela'], 2200);
+      },
+      con: {
+        zancada: async () => {
+          const { x, y } = this.afinador;
+          sonido.efecto('zancada');
+          await this.saltar(VELA.x + 44, VELA.y + 36, 150);
+          sonido.efecto('golpeSeco');
+          await this.esperar(200);
+          this.afinador.actuar();
+          await this.esperar(160);
+          vela.destroy();
+          zona.destroy();
+          this.progresar(hallar(this.partida, 'vela'));
+          await this.recoger('vela', VELA.x, VELA.y + 40);
+          sonido.efecto('zancada');
+          await this.saltar(x, y, 60);
+          sonido.efecto('golpeSeco');
+          this.empunar(null);
+        },
+      },
+    });
+    this.interesa('zancada', VELA.x, () => tocaHallar(this.partida, 'vela'));
+  }
+
   private montarTorre(): void {
     const ojos = pieza(this, TORRE.x, TORRE.y, 'torre_ojos');
     this.haz = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    this.charco = resplandor(this, 0, 0, CHARCO * 1.5).setAlpha(0.5).setVisible(this.vigilada);
+    this.charco = resplandor(this, 0, 0, CHARCO * 1.5)
+      .setAlpha(0.5)
+      .setVisible(this.vigilada);
     this.mirada = { ...RONDA[0]! };
     if (this.vigilada) {
-      this.tweens.add({ targets: ojos, scaleY: 0.05, duration: 90, yoyo: true, repeat: -1, repeatDelay: 4100 });
+      this.tweens.add({
+        targets: ojos,
+        scaleY: 0.05,
+        duration: 90,
+        yoyo: true,
+        repeat: -1,
+        repeatDelay: 4100,
+      });
       return;
     }
     ojos.setAlpha(0.55);
@@ -335,7 +385,12 @@ export class Tejados extends Exploracion {
     for (let i = 0; i < 3; i++) {
       sonido.efecto('pasoGigante');
       sacudir(this, 260, 0.004 + i * 0.002);
-      this.tweens.add({ targets: veleta, y: ZANCUDA.y - 20 * (i + 1), duration: 220, ease: 'Back.out' });
+      this.tweens.add({
+        targets: veleta,
+        y: ZANCUDA.y - 20 * (i + 1),
+        duration: 220,
+        ease: 'Back.out',
+      });
       this.polvareda(ZANCUDA.x, SUELO, 1.4);
       await this.esperar(520);
     }

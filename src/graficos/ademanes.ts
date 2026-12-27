@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { Efecto } from '../audio/sonido';
+import type { Habilidad } from '../datos/habilidades';
 import type { NombrePieza } from './piezas';
 
 export type Cara =
@@ -398,3 +399,11 @@ export function elegirAdeman(
   );
   return posibles[Math.floor(azar * posibles.length)]!;
 }
+
+/** Cómo se hace cada cosa aprendida. La zancada no es un gesto: es un salto. */
+export const GESTO_DE: Record<Exclude<Habilidad, 'zancada'>, Ademan> = {
+  oreja: 'escucha',
+  quieto: 'estatua',
+  chispa: 'chispazo',
+  aguante: 'aguanta',
+};

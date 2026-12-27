@@ -1,18 +1,20 @@
-import type * as Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { sacudir } from '../graficos/efectos';
 import { polvo } from '../graficos/escenario';
 import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { Guardiana } from '../graficos/Guardiana';
 import { Polillas } from '../graficos/Polillas';
-import { completar, hecho, irA, toca } from '../logica/partida';
+import { completar, hecho, irA, tiene, toca, viajan } from '../logica/partida';
 import {
   FONDO,
+  iniciarPozo,
   LAMPARAS,
   moverPozo,
   planPozo,
-  POZO_INICIAL,
   polillasEn,
   type AccionPozo,
+  type AyudasPozo,
   type EstadoPozo,
 } from '../logica/pozo';
 import { Exploracion } from './Exploracion';
@@ -34,13 +36,17 @@ const TAMANO_CESTA = 0.8;
 /** De la base de la cesta al nudo del que cuelga. */
 const NUDO = 196 * TAMANO_CESTA;
 const FLECHAS = { x: 792, sube: -118, baja: -8 };
+/** Lo que se puede usar aquí, abajo a la izquierda. */
+const ATAJO = { x: 78, y: 642, paso: 118 };
+const GUARDIANA = { x: 400, tamano: 0.4 };
 
 /**
  * El pozo del viento. Puzle: bajar en la cesta sin que las polillas se coman la cuerda. Van siempre a la
- * última lámpara avivada, y solo se puede bajar hasta donde haya luz.
+ * última lámpara avivada, y solo se puede bajar hasta donde haya luz. El aceite del taller, el farol de la
+ * Guardiana o el aire del tubo que se quedó mudo lo hacen de otra manera.
  */
 export class Pozo extends Exploracion {
-  private pozo: EstadoPozo = POZO_INICIAL;
+  private pozo: EstadoPozo = iniciarPozo();
   private cesta!: Imagen;
   private cuerda!: Phaser.GameObjects.Rectangle;
   private lamparas!: readonly Imagen[];
@@ -48,7 +54,14 @@ export class Pozo extends Exploracion {
   private nube!: Polillas;
   private sube!: Imagen;
   private baja!: Imagen;
-  private zonas!: { readonly sube: Phaser.GameObjects.Zone; readonly baja: Phaser.GameObjects.Zone };
+  private guardiana: Guardiana | null = null;
+  private luzGuardiana!: Imagen;
+  private botonFarol!: Phaser.GameObjects.Container;
+  private hastaRafaga = 0;
+  private zonas!: {
+    readonly sube: Phaser.GameObjects.Zone;
+    readonly baja: Phaser.GameObjects.Zone;
+  };
 
   constructor() {
     super('Pozo', ['fondo_pozo']);
@@ -59,14 +72,26 @@ export class Pozo extends Exploracion {
     return hecho(this.partida, 'cuerda');
   }
 
+  private get ayudas(): AyudasPozo {
+    const { partida } = this;
+    return {
+      brisa: partida.nido === 'tubo',
+      // Con su huevo de vuelta se fía más, y baja dos veces.
+      farol: viajan(partida).includes('guardiana') ? (hecho(partida, 'consuelo') ? 2 : 1) : 0,
+    };
+  }
+
   protected override montar(): void {
     this.aSolas = true;
     this.escala = 0.62;
     this.entrada = CENTRO;
     this.limites = [CENTRO, CENTRO];
+    this.guardiana = null;
+    this.hastaRafaga = 0;
+    const inicial = iniciarPozo(this.ayudas);
     this.pozo = this.resuelto
-      ? { cesta: this.por === 'derecha' ? FONDO : 0, encendidas: [1, 0] }
-      : POZO_INICIAL;
+      ? { ...inicial, cesta: this.por === 'derecha' ? FONDO : 0, encendidas: [1, 0] }
+      : inicial;
     pieza(this, 0, 0, 'fondo_pozo');
     const lomo = pieza(this, CENTRO, 706, 'lomo_pozo');
     // Lo que tapa el fondo del pozo sube y baja: también respira.
@@ -103,6 +128,7 @@ export class Pozo extends Exploracion {
         alto: 150,
         desde: null,
         alUsar: () => this.avivar(i),
+        con: { aceite: () => this.avivar(i, true) },
       });
     });
     const flecha = (y: number, alUsar: () => Promise<void>): Phaser.GameObjects.Zone =>
@@ -111,6 +137,18 @@ export class Pozo extends Exploracion {
       sube: flecha(0, () => this.subir()),
       baja: flecha(0, () => this.bajar()),
     };
+    const pendiente = (): boolean => toca(this.partida, 'cuerda');
+    this.ponerAtajo('aceite', ATAJO.x, ATAJO.y, () => pendiente() && tiene(this.partida, 'aceite'));
+    this.botonFarol = this.ponerAtajo(
+      'guardiana',
+      ATAJO.x + (tiene(this.partida, 'aceite') ? ATAJO.paso : 0),
+      ATAJO.y,
+      () => pendiente() && this.pozo.farol > 0 && !this.pozo.alumbrado && this.pozo.cesta < FONDO,
+      () => this.jugar({ tipo: 'farol' }),
+    );
+    if (this.ayudas.farol === 0) return;
+    this.guardiana = new Guardiana(this, GUARDIANA.x, -30, 'afinada').setScale(GUARDIANA.tamano);
+    this.luzGuardiana = resplandor(this, GUARDIANA.x + 60, 0, 300, 0xbfe0e8).setAlpha(0);
   }
 
   protected override async entrar(): Promise<void> {
@@ -154,12 +192,39 @@ export class Pozo extends Exploracion {
   override update(tiempo: number, delta: number): void {
     super.update(tiempo, delta);
     this.nube.actualizar(delta);
+    this.guardiana?.actualizar(delta);
+    if (!this.ayudas.brisa || this.resuelto) return;
+    this.hastaRafaga -= delta;
+    if (this.hastaRafaga > 0) return;
+    this.hastaRafaga = 420;
+    this.rafaga();
+  }
+
+  /** Por la mitad de arriba baja el aire que ya no pasa por el tubo del nido. */
+  private rafaga(): void {
+    const x = CENTRO + Phaser.Math.Between(-120, 120);
+    const hoja = pieza(this, x, 40, Phaser.Math.Between(0, 2) ? 'vapor' : 'hoja_suelta');
+    hoja.setAlpha(0.5).setScale(0.5 / DENSIDAD);
+    this.children.moveBelow(hoja, this.cuerda);
+    this.tweens.add({
+      targets: hoja,
+      x: x + Phaser.Math.Between(-40, 40),
+      y: nivel(1) + 70,
+      angle: Phaser.Math.Between(-160, 160),
+      alpha: 0,
+      scale: 1.3 / DENSIDAD,
+      duration: 1100,
+      ease: 'Quad.in',
+      onComplete: () => hoja.destroy(),
+    });
   }
 
   protected override siguiente(): { x: number; y: number } | null {
-    const accion = toca(this.partida, 'cuerda') ? planPozo(this.pozo)?.[0] : undefined;
+    const conAceite = this.enMano === 'aceite';
+    const accion = toca(this.partida, 'cuerda') ? planPozo(this.pozo, conAceite)?.[0] : undefined;
     if (!accion) return null;
     if (accion.tipo === 'bajar') return this.zonas.baja;
+    if (accion.tipo === 'farol') return this.botonFarol;
     const { x, y } = sitio(accion.lampara);
     return { x, y: y - 40 };
   }
@@ -191,7 +256,7 @@ export class Pozo extends Exploracion {
     await this.durante(ms, (t) => this.colocar(desde + (hasta - desde) * t), ease);
   }
 
-  private async avivar(lampara: number): Promise<void> {
+  private async avivar(lampara: number, aceite = false): Promise<void> {
     if (this.resuelto) {
       // Ya no hay a quién engañar.
       this.afinador.mirarA(sitio(lampara).x);
@@ -200,7 +265,7 @@ export class Pozo extends Exploracion {
       this.destellar(sitio(lampara).x, sitio(lampara).y - LLAMA, 160);
       return;
     }
-    await this.jugar({ tipo: 'avivar', lampara });
+    await this.jugar({ tipo: 'avivar', lampara, aceite });
   }
 
   private async subir(): Promise<void> {
@@ -210,7 +275,8 @@ export class Pozo extends Exploracion {
     }
     sonido.efecto('valvula');
     await this.mover(nivel(0), 500 + this.pozo.cesta * 350);
-    this.pozo = this.resuelto ? { ...this.pozo, cesta: 0 } : POZO_INICIAL;
+    this.pozo = this.resuelto ? { ...this.pozo, cesta: 0 } : iniciarPozo(this.ayudas);
+    this.apartar();
     if (this.resuelto) return;
     this.pintar();
     await this.recogerPolillas();
@@ -235,6 +301,7 @@ export class Pozo extends Exploracion {
       this.afinador.mirarA(x);
       this.afinador.actuar();
       sonido.efecto('aceite');
+      if (accion.aceite && !antes.llenas.includes(accion.lampara)) await this.llenar(x, y);
       await this.esperar(260);
       this.destellar(x, y - LLAMA, 180);
       sonido.efecto('farol');
@@ -249,6 +316,10 @@ export class Pozo extends Exploracion {
       }
       this.pintar();
       await this.nube.volar(x, y - LLAMA, 760);
+      return;
+    }
+    if (accion.tipo === 'farol') {
+      if (efecto === 'alumbra') await this.alumbrarPiso();
       return;
     }
     if (efecto === 'oscuro') {
@@ -269,8 +340,55 @@ export class Pozo extends Exploracion {
       return;
     }
     await this.mover(nivel(estado.cesta), 1000);
+    this.apartar();
     this.tweens.add({ targets: this.cesta, angle: { from: -3, to: 3 }, duration: 240, yoyo: true });
     if (efecto === 'llega') await this.llegar();
+  }
+
+  /** Un buen chorro del frasco: esa ya no se apaga. */
+  private async llenar(x: number, y: number): Promise<void> {
+    const gota = pieza(this, this.afinador.x, this.afinador.y - 60, 'aceite').setScale(
+      0.7 / DENSIDAD,
+    );
+    await this.durante(420, (t) => {
+      gota.setPosition(
+        this.afinador.x + (x - this.afinador.x) * t,
+        this.afinador.y - 60 + (y - 110 - this.afinador.y + 60) * t - 70 * Math.sin(Math.PI * t),
+      );
+    });
+    this.tweens.add({ targets: gota, angle: x < CENTRO ? -115 : 115, duration: 200 });
+    await this.esperar(210);
+    sonido.efecto('goteo');
+    await this.esperar(240);
+    this.tweens.add({ targets: gota, alpha: 0, duration: 200, onComplete: () => gota.destroy() });
+    this.onda(x, y - LLAMA);
+  }
+
+  /** La Guardiana baja con su farol al piso de abajo. Esa luz no les gusta a las polillas. */
+  private async alumbrarPiso(): Promise<void> {
+    const { guardiana, luzGuardiana } = this;
+    if (!guardiana) return;
+    const abajo = this.pozo.cesta + 1;
+    // Al otro lado de la lámpara de ese piso.
+    const x = sitio(abajo).x > CENTRO ? GUARDIANA.x : 2 * CENTRO - GUARDIANA.x;
+    const y = nivel(abajo) + 4;
+    guardiana.setPosition(x, guardiana.y);
+    guardiana.scaleX = GUARDIANA.tamano * (x < CENTRO ? -1 : 1);
+    sonido.efecto('aleteo');
+    this.tweens.add({ targets: guardiana, y, duration: 800, ease: 'Sine.out' });
+    await this.esperar(820);
+    luzGuardiana.setPosition((x + CENTRO) / 2, y - 60);
+    this.tweens.add({ targets: luzGuardiana, alpha: 0.7, duration: 260 });
+    sonido.efecto('farol');
+    await this.esperar(300);
+  }
+
+  /** Y vuelve a subir. */
+  private apartar(): void {
+    if (!this.guardiana || this.guardiana.y < 0) return;
+    this.tweens.add({ targets: this.luzGuardiana, alpha: 0, duration: 260 });
+    this.tweens.add({ targets: this.guardiana, y: -30, duration: 900, ease: 'Sine.in' });
+    sonido.efecto('aleteo');
   }
 
   /** Deshilachan la cuerda. El torno recoge la cesta antes de que se parta, y a empezar. */
@@ -289,6 +407,7 @@ export class Pozo extends Exploracion {
     this.tweens.add({ targets: this.cesta, angle: 0, duration: 500, ease: 'Elastic.out' });
     await this.mover(nivel(0), 620, 'Back.in');
     sonido.efecto('golpeSeco');
+    this.apartar();
     this.pintar();
     await this.recogerPolillas();
   }
@@ -302,9 +421,7 @@ export class Pozo extends Exploracion {
   /** Hebras que se sueltan de la cuerda. */
   private pelusa(y: number): void {
     for (let i = 0; i < 4; i++) {
-      const hebra = this.add
-        .rectangle(CENTRO, y + i * 7, 14, 3, 0xc9a566)
-        .setAngle((i * 67) % 180);
+      const hebra = this.add.rectangle(CENTRO, y + i * 7, 14, 3, 0xc9a566).setAngle((i * 67) % 180);
       this.tweens.add({
         targets: hebra,
         x: CENTRO + (i % 2 ? 1 : -1) * (24 + i * 12),
@@ -320,6 +437,7 @@ export class Pozo extends Exploracion {
 
   /** Al tocar fondo se abre el barrio entero. */
   private async llegar(): Promise<void> {
+    this.empunar(null);
     this.progresar(irA(completar(this.partida, 'cuerda'), 'plaza'));
     sonido.efecto('acierto');
     sacudir(this, 200, 0.003);

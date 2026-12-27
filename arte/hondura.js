@@ -5,13 +5,16 @@ const GALERIAS_MINA=[[0,1],[1,2],[2,3],[3,4],[4,5],[1,6],[2,7],[6,7],[6,9],[7,10
 function fondoMina(){c.fillStyle='#2a1c13';c.fillRect(0,0,W,H);c.globalAlpha=.9;c.drawImage(T.mancha,0,0);c.drawImage(T.cuero,0,0);c.globalAlpha=1;
  // vetas de carbón y piedras
  for(let i=0;i<46;i++){const x=rr(0,1280),y=rr(0,720);pieza(eli(x,y,rr(14,44),rr(8,24),3,rr(-.6,.6)),{base:['#1a110c','#3a2a1c','#241811'][i%3],tex:['mancha','grano'],vol:.5,borde:3,tinta:1.4})}
- const tramos=[...GALERIAS_MINA.map(([a,b])=>[SALAS_MINA[a],SALAS_MINA[b]]),[[-30,606],SALAS_MINA[0]],[[610,-20],SALAS_MINA[8]],[SALAS_MINA[16],[1320,506]]];
+ const tramos=[...GALERIAS_MINA.map(([a,b])=>[SALAS_MINA[a],SALAS_MINA[b]]),[[-30,606],SALAS_MINA[0]],[[610,-20],SALAS_MINA[8]],[SALAS_MINA[16],[1320,506]],[SALAS_MINA[13],[934,206]],[SALAS_MINA[17],[1066,264]]];
  const camino=([[x0,y0],[x1,y1]],k)=>{const mx=(x0+x1)/2+(y1-y0)*.08*(k%2?1:-1),my=(y0+y1)/2+(x1-x0)*.05*(k%3?1:-1);return sm([[x0,y0],[mx,my],[x1,y1]],false,8)};
  const trazar=(w,col)=>{c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.fillStyle=col;tramos.forEach((t,k)=>{c.lineWidth=w;c.stroke(P(camino(t,k),false))});for(const[x,y]of SALAS_MINA){c.beginPath();c.ellipse(x,y,w*.98,w*.72,0,0,7);c.fill()}c.restore()};
  trazar(74,'#120a06');trazar(66,'#6a4c30');trazar(54,'#7d5c3b');
  // suelo pisado y sombras de las galerías
  tramos.forEach((t,k)=>{const p=camino(t,k);linea(p.map(([x,y])=>[x,y+20]),3,.5,'#3a2614',false);linea(p.map(([x,y])=>[x,y-22]),2.4,.45,'#2a1a0e',false);if(k%2==0){const q=p[p.length>>1],r=p[(p.length>>1)+1]||q,a=Math.atan2(r[1]-q[1],r[0]-q[0]);if(Math.abs(Math.sin(a))<.75)for(const s of[-26,26]){const x=q[0]+s,y=q[1]+s*Math.tan(a);linea([[x,y-30],[x,y+26]],7,1,'#1a0f07',false);linea([[x,y-30],[x,y+26]],4,1,'#7a5a34',false)}if(Math.abs(Math.sin(a))<.75){linea([[q[0]-34,q[1]-31-34*Math.tan(a)*.9],[q[0]+34,q[1]-31+34*Math.tan(a)*.9]],8,1,'#1a0f07',false);linea([[q[0]-34,q[1]-31-34*Math.tan(a)*.9],[q[0]+34,q[1]-31+34*Math.tan(a)*.9]],5,1,'#8a6a3e',false)}}});
  for(const[x,y]of SALAS_MINA){for(let i=0;i<5;i++)pieza(eli(x+rr(-46,46),y+rr(24,36),rr(5,11),rr(4,7),1),{base:'#1e130d',tex:['grano'],vol:.6,borde:1,tinta:1.4})}
+ // galería hundida: quedan los dos muñones, y en medio, el hueco
+ for(const[x,y,s]of[[930,206,1],[1070,264,-1]]){linea([[x-6*s,y-30],[x+20*s,y-6],[x+4*s,y+30]],9,.9,'#0c0604');linea([[x-30*s,y+22],[x+30*s,y+30+4*s]],8,1,'#1a0f07',false);linea([[x-30*s,y+22],[x+30*s,y+30+4*s]],5,1,'#8a6a3e',false);linea([[x-24*s,y-34],[x+16*s,y-16]],7,1,'#1a0f07',false);linea([[x-24*s,y-34],[x+16*s,y-16]],4,1,'#7a5a34',false);for(const[dx,dy,a]of[[2,20,9],[12,30,7],[-10,28,8]])pieza(eli(x+dx*s,y+dy,a,a*.7,1.4),{base:'#2c1d13',tex:['grano'],vol:.7,borde:2,tinta:1.6})}
+ for(const[x,y,a]of[[978,300,.5],[1012,324,-.3],[994,352,.9]]){c.save();c.translate(x,y);c.rotate(a);pieza(rec(-20,-4,40,8,1),{base:'#5a4022',tex:[['veta',1]],borde:2,tinta:1.6});c.restore()}
  // escalas de las bocas
  for(const x of[598,622])linea([[x,-10],[x,226]],5,1,'#a07a48',false);for(let y=6;y<220;y+=22)linea([[598,y],[622,y]],4,1,'#8a6438',false);
  linea([[-10,612],[60,618]],6,1,'#8a6438',false);

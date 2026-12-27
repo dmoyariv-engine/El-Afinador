@@ -4,6 +4,9 @@ import type { IdCriatura } from './criaturas';
 export const HABILIDADES = ['oreja', 'zancada', 'quieto', 'chispa', 'aguante'] as const;
 export type Habilidad = (typeof HABILIDADES)[number];
 
+export const esHabilidad = (cual: string): cual is Habilidad =>
+  (HABILIDADES as readonly string[]).includes(cual);
+
 /** Cada criatura enseña una al afinarla, decida lo que se decida sobre ella. */
 export const SE_APRENDE_DE: Record<Habilidad, IdCriatura> = {
   oreja: 'carcoma',

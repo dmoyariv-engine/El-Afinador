@@ -39,3 +39,6 @@ function panoObjeto(){pieza(tiembla(sm([[-36,-14],[-12,-26],[18,-22],[37,-10],[3
 function cuboAguadora(){linea([[-24,26],[-14,4],[0,0],[14,4],[24,26]],3);pieza(tiembla(lin([[-28,24],[28,24],[21,66],[-21,66]]),1),{base:'#7a5a34',tex:[['veta',1],['mancha',.6],'grano'],vol:.7,cil:.6,trama:.3,borde:5,tinta:2.6});for(const y of[32,56])linea([[-27+(y-24)*.17,y],[27-(y-24)*.17,y]],4.2,1,'#3f3a30',false)}
 // Agua que lleva el cubo cuando está lleno. Mismo origen.
 function cuboLleno(){pieza(eli(0,25,26,6,.4),{base:'#5f9aa6',tex:[],vol:.6,borde:2,tinta:1.8});linea([[-14,24],[-2,26],[10,23]],1.8,.8,'#dff0ee')}
+
+// Tabla suelta del zócalo del taller, con la que está detrás a la vista. Origen en el centro.
+function tablonHueco(){sombra(2,44,40,8,.7);pieza(rec(-35,-42,70,84,1.6),{base:'#8a6236',tex:[['veta',1],['mancha',.7],'grano'],vol:.5,trama:.3,borde:4,tinta:2.4});linea([[-30,-14],[2,-17],[31,-13]],1.6,.6);linea([[-31,16],[-4,13],[30,18]],1.6,.6);linea([[14,-41],[10,-26],[16,-12]],2.2);remache(-26,-32,2.6);remache(26,33,2.6);linea([[-24,40],[-40,46]],2,.5)}

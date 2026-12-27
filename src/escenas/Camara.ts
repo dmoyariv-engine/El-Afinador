@@ -1,13 +1,23 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import type { Habilidad } from '../datos/habilidades';
 import { sacudir } from '../graficos/efectos';
 import { montarCamara, NIDO, REGISTRO, type DecoradoCamara } from '../graficos/camara';
 import { elegir } from '../graficos/Eleccion';
 import { SITIO_RIVAL, SUELO } from '../graficos/escenario';
 import { Guardiana } from '../graficos/Guardiana';
 import { COLOR, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
-import { completar, decidir, hayPaso, hecho, toca, tocaDecidir } from '../logica/partida';
-import { Exploracion } from './Exploracion';
+import {
+  completar,
+  decidir,
+  hallar,
+  hayPaso,
+  hecho,
+  toca,
+  tocaDecidir,
+  tocaHallar,
+} from '../logica/partida';
+import { Exploracion, type Maestro } from './Exploracion';
 
 /** Hasta aquí se puede caminar mientras la Guardiana protege el nido. */
 const PASO_CORTADO = 490;
@@ -16,6 +26,8 @@ const COLGADO = { x: 560, y: 292 };
 
 /** El agujero que se abre en el suelo cuando el órgano canta: baja al pozo. */
 const AGUJERO = { x: 640, y: 566 };
+/** Lo que sobró de la tela con la que se colgó el nido. */
+const PANO = { x: 300, y: 630 };
 
 /** Cámara del registro: el combate 3, la decisión sobre el nido y el tirón que despierta algo muy abajo. */
 export class Camara extends Exploracion {
@@ -41,6 +53,7 @@ export class Camara extends Exploracion {
     this.limites = [130, terminada ? 1150 : PASO_CORTADO];
     this.guardiana = new Guardiana(this, SITIO_RIVAL, SUELO, afinada ? 'afinada' : 'oculto');
     if (terminada) this.dejarTerminada();
+    if (terminada && tocaHallar(this.partida, 'pano')) this.dejarPano();
 
     this.objeto({
       x: 66,
@@ -60,6 +73,7 @@ export class Camara extends Exploracion {
         alto: 90,
         desde: AGUJERO.x,
         alUsar: () => this.trepar(false, 'pozo'),
+        pasa: true,
       }).setDepth(0.5);
     }
     this.objeto({
@@ -106,6 +120,25 @@ export class Camara extends Exploracion {
     }
   }
 
+  private dejarPano(): void {
+    const pano = pieza(this, PANO.x, PANO.y, 'pano');
+    const zona = this.objeto({
+      ...PANO,
+      ancho: 120,
+      alto: 90,
+      desde: PANO.x + 70,
+      alUsar: async () => {
+        this.afinador.actuar();
+        sonido.efecto('tela');
+        await this.esperar(200);
+        pano.destroy();
+        zona.destroy();
+        this.progresar(hallar(this.partida, 'pano'));
+        await this.recoger('pano', PANO.x, PANO.y);
+      },
+    }).setDepth(0.5);
+  }
+
   private ponerCampana(y: number): Phaser.GameObjects.Image {
     return pieza(this, COLGADO.x, y, 'campana_sol').setScale(1.5 / DENSIDAD);
   }
@@ -113,6 +146,12 @@ export class Camara extends Exploracion {
   protected override siguiente(): { x: number; y: number } | null {
     if (toca(this.partida, 'cuerda')) return AGUJERO;
     return toca(this.partida, 'guardiana') ? { x: SITIO_RIVAL, y: SUELO - 150 } : null;
+  }
+
+  protected override maestro(habilidad: Habilidad): Maestro | null {
+    if (habilidad !== 'quieto' || !this.guardiana.visible) return null;
+    const { x, y } = this.guardiana;
+    return { x, y: y - 330 * this.guardiana.scaleY, gesto: () => this.gesticular(this.guardiana) };
   }
 
   protected override async alEntrar(): Promise<void> {

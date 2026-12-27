@@ -74,7 +74,8 @@ interface Maquina {
 
 /**
  * Sala de los Entonadores. Puzle: tres hermanos enfadados que bombean cada uno a su ritmo. Hay que
- * repartir las ruedas para que lleven el mismo y retrasarlos hasta que su aire llegue a la vez.
+ * repartir las ruedas para que lleven el mismo y retrasarlos hasta que su aire llegue a la vez. Pegando la
+ * oreja se oye lo que tarda cada tubo, y a Zancuda le sobra una rueda en la barriga.
  */
 export class Entonadores extends Exploracion {
   private ritmo: EstadoRitmo = RITMO_INICIAL;
@@ -88,6 +89,7 @@ export class Entonadores extends Exploracion {
   private reloj = 0;
   private girando = true;
   private llegan: readonly number[] = [];
+  private oidos: Phaser.GameObjects.Arc[] = [];
 
   constructor() {
     super('Entonadores', ['fondo_entonadores']);
@@ -101,8 +103,11 @@ export class Entonadores extends Exploracion {
     this.elegida = null;
     this.girando = true;
     this.llegan = [];
+    this.oidos = [];
     const listo = hecho(partida, 'ritmo');
-    this.ritmo = listo ? planRitmo(RITMO_INICIAL)!.reduce(moverRitmo, RITMO_INICIAL) : RITMO_INICIAL;
+    this.ritmo = listo
+      ? planRitmo(RITMO_INICIAL)!.reduce(moverRitmo, RITMO_INICIAL)
+      : RITMO_INICIAL;
     pieza(this, 0, 0, 'fondo_entonadores');
     this.hoja = pieza(this, COMPUERTA.x, COMPUERTA.y, 'hoja_compuerta');
     this.levantar(listo ? 1 : 0, 0);
@@ -125,6 +130,7 @@ export class Entonadores extends Exploracion {
       alto: 120,
       desde: 1180,
       alUsar: () => this.trepar(false, 'columnas'),
+      pasa: true,
     });
     FUELLE_X.forEach((x, i) => {
       const cerca = (): number | null =>
@@ -136,7 +142,11 @@ export class Entonadores extends Exploracion {
         alto: 130,
         desde: cerca,
         alUsar: () => this.tocarRueda(i),
-        con: { rueda: () => this.ponerRueda() },
+        con: {
+          rueda: () => this.ponerRueda(),
+          zancuda: () => this.prestarRueda(),
+          oreja: () => this.oirTubo(i),
+        },
       });
       this.objeto({
         x: x + 42,
@@ -145,10 +155,17 @@ export class Entonadores extends Exploracion {
         alto: 138,
         desde: cerca,
         alUsar: () => this.tocarHermano(i),
-        con: { parche: () => this.remendar(), rueda: () => this.ponerRueda() },
+        con: {
+          parche: () => this.remendar(),
+          rueda: () => this.ponerRueda(),
+          zancuda: () => this.prestarRueda(),
+          oreja: () => this.oirTubo(i),
+        },
         // Por delante del afinador, que suele estar justo ahí.
       }).setDepth(0.5);
     });
+    this.interesa('zancuda', this.ruedaX(SIN_RUEDA), () => toca(this.partida, 'eje'));
+    this.interesa('oreja', FUELLE_X[1], () => toca(this.partida, 'ritmo'));
     this.objeto({
       x: COMPUERTA.x,
       y: 390,
@@ -168,12 +185,9 @@ export class Entonadores extends Exploracion {
     pieza(this, this.ruedaX(i), RUEDA_Y, 'eje').setScale(0.9 / DENSIDAD);
     const fuelle = pieza(this, x, BASE, 'fuelle_alto').setScale(TAMANO_FUELLE / DENSIDAD);
     const roto = pieza(this, x, 420, hecho(partida, 'fuelles') ? 'remiendo' : 'roto');
-    const hermano = pieza(
-      this,
-      x + HERMANO.dx,
-      HERMANO.y,
-      `hermano_${HERMANOS[i]!}`,
-    ).setVisible(!reunidos(partida));
+    const hermano = pieza(this, x + HERMANO.dx, HERMANO.y, `hermano_${HERMANOS[i]!}`).setVisible(
+      !reunidos(partida),
+    );
     const tapa = pieza(this, x, BASE - 130, 'fuelle_tapa').setScale(TAMANO_FUELLE / DENSIDAD);
     const bx = COMPUERTA.x + (i - 1) * 52;
     const bombilla = pieza(this, bx, BOMBILLA_Y, 'accion_no').setScale(1.1 / DENSIDAD);
@@ -441,6 +455,61 @@ export class Entonadores extends Exploracion {
     this.destellar(rueda.x, RUEDA_Y, 130);
     sonido.efecto('acierto');
     await this.esperar(500);
+  }
+
+  /** Zancuda se saca una rueda del reloj de la barriga y la encaja sin tener que agacharse nadie. */
+  private async prestarRueda(): Promise<void> {
+    const zancuda = this.mandar('zancuda');
+    if (!toca(this.partida, 'eje')) {
+      this.brincar(zancuda);
+      this.licenciar('zancuda');
+      await this.esperar(300);
+      return;
+    }
+    const eje = this.ruedaX(SIN_RUEDA);
+    await this.adelantar(zancuda, eje + 70, zancuda.y, 900);
+    zancuda.mostrar('inflarse');
+    sonido.gesto('inflarse');
+    await this.esperar(500);
+    zancuda.mostrar('afinada');
+    const rueda = this.ruedas[SIN_RUEDA]!;
+    const plena = rueda.scale;
+    rueda.setVisible(true).setPosition(zancuda.x, zancuda.y - 130);
+    this.tweens.add({ targets: rueda, x: eje, duration: 620 });
+    this.tweens.add({ targets: rueda, y: RUEDA_Y, duration: 620, ease: 'Back.out' });
+    this.tweens.add({ targets: rueda, scale: { from: plena * 0.3, to: plena }, duration: 620 });
+    await this.esperar(640);
+    sonido.efecto('golpeSeco');
+    this.progresar(completar(this.partida, 'eje'));
+    this.destellar(eje, RUEDA_Y, 130);
+    sonido.efecto('acierto');
+    await this.esperar(500);
+    this.licenciar('zancuda');
+  }
+
+  /** Con la oreja en el tubo se cuentan los golpes que tarda su aire en llegar arriba. */
+  private async oirTubo(i: number): Promise<void> {
+    void this.afinador.hacer('escucha');
+    for (const punto of this.oidos) punto.destroy();
+    this.oidos = [];
+    await this.esperar(380);
+    const tarda = TUBOS[i]!;
+    for (let n = 0; n < tarda; n++) {
+      sonido.efecto(NOTAS[i]!);
+      const punto = this.add
+        .circle(this.ruedaX(i) + (n - (tarda - 1) / 2) * 30, RUEDA_Y - 92, 10, COLORES[i])
+        .setStrokeStyle(3, 0x2a160c);
+      this.oidos.push(punto);
+      this.tweens.add({
+        targets: punto,
+        scale: { from: 0, to: 1 },
+        duration: 200,
+        ease: 'Back.out',
+      });
+      await this.esperar(GOLPE_MS);
+    }
+    const puntos = this.oidos;
+    this.tweens.add({ targets: puntos, alpha: 0, delay: 6500, duration: 600 });
   }
 
   private async tocarCompuerta(): Promise<void> {

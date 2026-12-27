@@ -93,6 +93,7 @@ export class Sotano extends Exploracion {
       alto: 460,
       desde: 140,
       alUsar: () => this.trepar(true, 'galeria'),
+      pasa: true,
     });
     this.objeto({
       x: HOGAR.x,
@@ -101,8 +102,14 @@ export class Sotano extends Exploracion {
       alto: 260,
       desde: 560,
       alUsar: () => this.tocarCaldera(),
-      con: { ascua: () => this.llevarAscua(), farol: () => this.prenderFarol() },
+      con: {
+        ascua: () => this.llevarAscua(),
+        farol: () => this.prenderFarol(),
+        carcoma: () => this.tocarCaldera(),
+      },
     });
+    this.interesa('carcoma', HOGAR.x, () => toca(this.partida, 'caldera'));
+    this.interesa('carcoma', this.hueco(this.red.oxidado).x, () => toca(this.partida, 'junta'));
     this.objeto({
       x: CARBONERA.x,
       y: 466,
@@ -110,6 +117,7 @@ export class Sotano extends Exploracion {
       alto: 118,
       desde: CARBONERA.x,
       alUsar: () => this.entrarEnLaMina(),
+      pasa: true,
     });
     this.objeto({
       x: MONTACARGAS.x,
@@ -118,6 +126,7 @@ export class Sotano extends Exploracion {
       alto: 310,
       desde: 1150,
       alUsar: () => this.usarMontacargas(),
+      pasa: true,
     });
     this.red.tramos.forEach((_, i) => {
       const { x, y } = this.hueco(i);
@@ -128,7 +137,10 @@ export class Sotano extends Exploracion {
         alto: TABLERO.lado,
         desde: () => (Math.abs(this.afinador.x - x) < ALCANCE ? null : x),
         alUsar: () => this.girar(i),
-        con: i === this.red.oxidado ? { aceitera: () => this.engrasar() } : {},
+        con:
+          i === this.red.oxidado
+            ? { aceitera: () => this.engrasar(), carcoma: () => this.calentarJunta() }
+            : {},
       });
     });
     this.objeto({
@@ -186,7 +198,10 @@ export class Sotano extends Exploracion {
   private montarFuego(): void {
     const llama = pieza(this, HOGAR.x, HOGAR.y, 'fuego').setScale(1.1 / DENSIDAD);
     this.fuego = this.add
-      .container(0, 0, [llama, resplandor(this, HOGAR.x, HOGAR.y - 40, 240, 0xff9a3c).setAlpha(0.7)])
+      .container(0, 0, [
+        llama,
+        resplandor(this, HOGAR.x, HOGAR.y - 40, 240, 0xff9a3c).setAlpha(0.7),
+      ])
       .setAlpha(hecho(this.partida, 'caldera') ? 1 : 0);
     this.tweens.add({
       targets: llama,
@@ -249,17 +264,35 @@ export class Sotano extends Exploracion {
       this.pensar(['ascua'], 2400);
       return;
     }
-    const carcoma = this.companeros[0]!;
-    this.tweens.add({ targets: carcoma, x: HOGAR.x + 40, duration: 600, ease: 'Sine.inOut' });
-    this.companerosAlPaso = false;
-    await this.esperar(620);
+    await this.soplarCarcoma(HOGAR.x + 40);
+    await this.encender();
+    this.licenciar('carcoma');
+  }
+
+  /** Carcoma se adelanta y sopla con todo el fuego que lleva dentro. */
+  private async soplarCarcoma(x: number, y?: number): Promise<void> {
+    const carcoma = this.mandar('carcoma');
+    await this.adelantar(carcoma, x, y, 600);
     carcoma.mostrar('inflarse');
     sonido.gesto('inflarse');
     await this.esperar(800);
     carcoma.mostrar('afinada');
     sonido.efecto('soplido');
-    await this.encender();
-    this.companerosAlPaso = true;
+  }
+
+  /** El óxido se ablanda con el calor, y la junta cede. */
+  private async calentarJunta(): Promise<void> {
+    if (!toca(this.partida, 'junta')) return this.girar(this.red.oxidado);
+    const { x, y } = this.hueco(this.red.oxidado);
+    await this.soplarCarcoma(x - 60);
+    const calor = resplandor(this, x, y, 96, 0xff7a2c).setAlpha(0);
+    sonido.efecto('fragua');
+    this.tweens.add({ targets: calor, alpha: 0.95, duration: 500, yoyo: true, hold: 260 });
+    this.bocanada(x, y, 70, 1.2);
+    await this.esperar(900);
+    await this.soltarJunta(x, y);
+    calor.destroy();
+    this.licenciar('carcoma');
   }
 
   /** El farol del pozo se enciende en la caldera: es la única llama que las polillas no han apagado. */
@@ -333,7 +366,7 @@ export class Sotano extends Exploracion {
         repeat: 3,
         onComplete: () => tramo.setAngle(angle),
       });
-      this.pensar(['aceitera'], 2200);
+      this.pensar(this.companero('carcoma') ? ['carcoma', 'fuego'] : ['aceitera'], 2200);
       await this.esperar(440);
       return;
     }
@@ -359,6 +392,11 @@ export class Sotano extends Exploracion {
     await this.esperar(420);
     sonido.efecto('aceite');
     await this.esperar(400);
+    await this.soltarJunta(x, y);
+    aceitera.destroy();
+  }
+
+  private async soltarJunta(x: number, y: number): Promise<void> {
     this.progresar(completar(this.partida, 'junta'));
     this.tweens.add({
       targets: this.costra,
@@ -372,7 +410,6 @@ export class Sotano extends Exploracion {
     this.destellar(x, y, 110);
     sonido.efecto('acierto');
     await this.esperar(450);
-    aceitera.destroy();
   }
 
   /** La llave suelta el vapor por donde estén puestas las cañerías. */

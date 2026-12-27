@@ -5,6 +5,7 @@ import {
   casillas,
   CORTE_INICIAL,
   cortado,
+  dePano,
   PIEL,
   poner,
   soluciones,
@@ -25,6 +26,9 @@ const BANDEJA: readonly (readonly [x: number, y: number])[] = [
   [936, 500],
 ];
 const EN_BANDEJA = 0.62;
+/** El paño que sobró del nido, doblado junto a la bandeja. */
+const PANO = { x: 1122, y: 122, tamano: 2.3, ancho: 116, alto: 92 };
+const ROJO = 0xd8604a;
 /** Moverse menos que esto es un toque. */
 const TOQUE = 14;
 const ESPERA_AYUDA = 45000;
@@ -35,12 +39,14 @@ const centro = ([x, y]: Casilla): { readonly x: number; readonly y: number } => 
 });
 
 /**
- * La mesa de cortar, vista de cerca. Los patrones se arrastran y con un toque giran. Devuelve si se han
- * cortado los tres; al cerrarla, los que estaban puestos se quedan como estaban.
+ * La mesa de cortar, vista de cerca. Los patrones se arrastran y con un toque giran; el que se suelta sobre
+ * el paño sale de él. Devuelve si se han cortado los tres; al cerrarla, los que estaban puestos se quedan
+ * como estaban.
  */
 export async function cortarCuero(
   scene: Phaser.Scene,
   recuerdo: { corte: Corte },
+  conPano = false,
 ): Promise<boolean> {
   let corte = recuerdo.corte;
   const giros = corte.map(({ giro }) => giro);
@@ -49,7 +55,10 @@ export async function cortarCuero(
     scene.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.8).setInteractive(),
     pieza(scene, PIEL_EN.x, PIEL_EN.y, 'piel_mesa'),
   ]);
-  const luces = Array.from({ length: 5 }, () => pieza(scene, 0, 0, 'casilla_luz').setVisible(false));
+  if (conPano) capa.add(pieza(scene, PANO.x, PANO.y, 'pano').setScale(PANO.tamano / DENSIDAD));
+  const luces = Array.from({ length: 5 }, () =>
+    pieza(scene, 0, 0, 'casilla_luz').setVisible(false),
+  );
   capa.add(luces);
   const patrones = PIEL.patrones.map((_, i) => pieza(scene, 0, 0, `patron_${i}` as NombrePieza));
   capa.add(patrones);
@@ -58,9 +67,9 @@ export async function cortarCuero(
   mano.imagen.setDepth(4);
 
   const colocar = (i: number, ms: number): void => {
-    const { en } = corte[i]!;
-    const [bx, by] = BANDEJA[i]!;
-    const donde = en ? centro(en) : { x: bx, y: by };
+    const { en, pano } = corte[i]!;
+    const [x, y] = pano ? [PANO.x, PANO.y] : BANDEJA[i]!;
+    const donde = en ? centro(en) : { x, y };
     scene.tweens.add({
       targets: patrones[i]!,
       ...donde,
@@ -90,11 +99,15 @@ export async function cortarCuero(
     });
   };
   const quitar = (i: number): void => {
-    corte = corte.map((antes, n) => (n === i ? { ...antes, en: null } : antes));
+    corte = corte.map((antes, n) => (n === i ? { en: null, giro: antes.giro } : antes));
   };
+  const sobrePano = (i: number): boolean =>
+    conPano &&
+    Math.abs(patrones[i]!.x - PANO.x) < PANO.ancho &&
+    Math.abs(patrones[i]!.y - PANO.y) < PANO.alto;
   const senalar = (): void => {
     // La primera pieza que falta, camino de donde cabe con las que ya están puestas.
-    const falta = corte.findIndex(({ en }) => en === null);
+    const falta = corte.findIndex(({ en, pano }) => en === null && !pano);
     const meta = soluciones(corte)[0] ?? soluciones(CORTE_INICIAL)[0]!;
     const estorba = soluciones(corte).length ? -1 : corte.findIndex(({ en }) => en !== null);
     const cual = estorba >= 0 ? estorba : falta;
@@ -107,8 +120,14 @@ export async function cortarCuero(
 
   let ayuda = scene.time.delayedCall(ESPERA_AYUDA, senalar);
   const cerrado = await new Promise<boolean>((resolver) => {
-    let cogido: { i: number; dx: number; dy: number; x: number; y: number; movido: boolean } | null =
-      null;
+    let cogido: {
+      i: number;
+      dx: number;
+      dy: number;
+      x: number;
+      y: number;
+      movido: boolean;
+    } | null = null;
     const lienzo = zonaTactil(scene, ANCHO / 2, ALTO / 2, ANCHO, ALTO).setDepth(2);
     const cerrar = new Boton(scene, 1186, 630, {
       icono: 'cerrar',
@@ -134,7 +153,16 @@ export async function cortarCuero(
       }
       const en = movido ? bajo(i) : antes;
       const puesto = { en, giro: giros[i]! };
-      if (en && cabe(corte, i, puesto)) {
+      if (movido ? sobrePano(i) : eraPano) {
+        // Solo da para uno: si había otro, vuelve a la bandeja.
+        const otro = corte.findIndex(({ pano }) => pano);
+        corte = dePano(
+          corte.map((suyo, n) => (n === i ? puesto : suyo)),
+          i,
+        );
+        sonido.efecto('tela');
+        if (otro >= 0) colocar(otro, 260);
+      } else if (en && cabe(corte, i, puesto)) {
         corte = poner(corte, i, puesto);
         sonido.efecto('golpeSeco');
       } else {
@@ -145,6 +173,7 @@ export async function cortarCuero(
       if (cortado(corte)) acabar(true);
     };
     let antes: Casilla | null = null;
+    let eraPano = false;
     lienzo.on(Phaser.Input.Events.POINTER_DOWN, (dedo: Phaser.Input.Pointer) => {
       if (cogido) return;
       ayuda.remove();
@@ -153,6 +182,7 @@ export async function cortarCuero(
       const cual = tocado(dedo.worldX, dedo.worldY);
       if (cual < 0) return;
       antes = corte[cual]!.en;
+      eraPano = corte[cual]!.pano ?? false;
       quitar(cual);
       const patron = patrones[cual]!;
       scene.tweens.killTweensOf(patron);
@@ -208,6 +238,7 @@ export async function cortarCuero(
     for (const [i, patron] of patrones.entries()) {
       sonido.efecto('tijera');
       cambiarPieza(patron, `corte_${i}` as NombrePieza);
+      if (corte[i]!.pano) patron.setTint(ROJO);
       scene.tweens.add({ targets: patron, y: patron.y - 16, duration: 200, ease: 'Back.out' });
       await new Promise<void>((seguir) => scene.time.delayedCall(420, seguir));
     }

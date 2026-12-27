@@ -1,11 +1,11 @@
-import type * as Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { polvo } from '../graficos/escenario';
 import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import {
-  COLUMNAS_INICIALES,
   corrientes,
   igualadas,
+  iniciarColumnas,
   moverColumnas,
   planColumnas,
   type EstadoColumnas,
@@ -27,13 +27,16 @@ const COSTADO = { x: 1090, y: 508 };
 const ESCALA_X = 1231;
 const ORILLA = 948;
 const AGUADORA = { tamano: 0.62, orilla: 1010, suelo: 560 };
+/** Los dos cubos que cuelgan de la pasarela: cada uno da para un viaje. */
+const CUBOS = { x: 296, paso: 44, y: 372, tamano: 0.62 };
 
 /**
  * El aljibe. Puzle: taponar la fuga y dejar las cuatro columnas de agua a la misma altura, abriendo y
- * cerrando llaves entre respiración y respiración de quien duerme al otro lado del muro.
+ * cerrando llaves entre respiración y respiración de quien duerme al otro lado del muro. Si por el puente
+ * de Zancuda se va y se viene, la Aguadora ha podido ir por cubos.
  */
 export class Columnas extends Exploracion {
-  private agua: EstadoColumnas = COLUMNAS_INICIALES;
+  private agua: EstadoColumnas = iniciarColumnas();
   private columnas!: readonly Imagen[];
   private tablas!: readonly Imagen[];
   private llaves!: readonly Imagen[];
@@ -43,6 +46,10 @@ export class Columnas extends Exploracion {
   private costado!: Imagen;
   private aviso!: Imagen;
   private aguadora!: Imagen;
+  /** Los que quedan colgados, y el que lleva la Aguadora con agua. */
+  private colgados: Phaser.GameObjects.Container[] = [];
+  private lleno: Phaser.GameObjects.Container | null = null;
+  private soga!: Phaser.GameObjects.Rectangle;
 
   constructor() {
     super('Columnas', ['fondo_columnas']);
@@ -54,8 +61,9 @@ export class Columnas extends Exploracion {
     this.entrada = 1180;
     this.limites = [nivelada ? 130 : ORILLA, 1190];
     this.agua = nivelada
-      ? planColumnas(COLUMNAS_INICIALES)!.reduce(moverColumnas, COLUMNAS_INICIALES)
-      : COLUMNAS_INICIALES;
+      ? planColumnas(iniciarColumnas())!.reduce(moverColumnas, iniciarColumnas())
+      : iniciarColumnas(partida.zancuda === 'seQueda');
+    this.lleno = null;
     pieza(this, 0, 0, 'fondo_columnas');
     this.costado = pieza(this, COSTADO.x, COSTADO.y, 'costado')
       .setScale(0.98 / DENSIDAD)
@@ -103,6 +111,15 @@ export class Columnas extends Exploracion {
     )
       .setScale(AGUADORA.tamano / DENSIDAD)
       .setVisible(!reunidos(partida));
+    this.soga = this.add
+      .rectangle(0, PASARELA, 4, 10, 0x9a7a48)
+      .setOrigin(0.5, 0)
+      .setVisible(false);
+    this.colgados = Array.from({ length: this.agua.viajes }, (_, i) =>
+      this.add
+        .container(CUBOS.x + i * CUBOS.paso, CUBOS.y, [pieza(this, 0, 0, 'cubo')])
+        .setScale(CUBOS.tamano),
+    );
     polvo(this);
     this.pintar();
 
@@ -121,6 +138,7 @@ export class Columnas extends Exploracion {
       alto: 440,
       desde: 1190,
       alUsar: () => this.trepar(true, 'entonadores'),
+      pasa: true,
     });
     this.objeto({
       x: CANO.x,
@@ -149,6 +167,17 @@ export class Columnas extends Exploracion {
         alUsar: () => this.girarLlave(i),
       });
     });
+    if (this.agua.viajes === 0) return;
+    COLUMNA_X.forEach((x, i) => {
+      this.objeto({
+        x,
+        y: 570,
+        ancho: 128,
+        alto: 290,
+        desde: null,
+        alUsar: () => this.llevarCubo(i),
+      });
+    });
   }
 
   protected override alEntrar(): void {}
@@ -158,9 +187,15 @@ export class Columnas extends Exploracion {
     if (!toca(this.partida, 'nivel')) return null;
     const accion = planColumnas(this.agua)?.[0];
     if (!accion) return null;
-    return accion.tipo === 'llave'
-      ? { x: LLAVE_X[accion.llave]!, y: PASARELA - 14 }
-      : { x: COSTADO.x, y: 430 };
+    if (accion.tipo === 'llave') return { x: LLAVE_X[accion.llave]!, y: PASARELA - 14 };
+    if (accion.tipo === 'cubo') return { x: COLUMNA_X[accion.columna]!, y: 560 };
+    return { x: COSTADO.x, y: 430 };
+  }
+
+  override update(tiempo: number, delta: number): void {
+    super.update(tiempo, delta);
+    if (this.soga.visible) return;
+    this.lleno?.setPosition(this.aguadora.x + 34, this.aguadora.y - 34);
   }
 
   /** Sube o baja el agua de una columna, con la tabla que flota encima. */
@@ -239,7 +274,16 @@ export class Columnas extends Exploracion {
       }
       return;
     }
-    const x = LLAVE_X[i]! - 34;
+    await this.correrA(LLAVE_X[i]! - 34);
+    this.agua = moverColumnas(this.agua, { tipo: 'llave', llave: i });
+    sonido.efecto('valvula');
+    this.tweens.add({ targets: this.llaves[i]!, angle: '+=90', duration: 240 });
+    await this.esperar(240);
+    this.pintar();
+    await this.esperar(60);
+  }
+
+  private async correrA(x: number): Promise<void> {
     const lejos = Math.abs(this.aguadora.x - x);
     this.tweens.add({ targets: this.aguadora, x, duration: lejos * 2.2 + 60, ease: 'Sine.inOut' });
     if (lejos > 10) {
@@ -253,12 +297,76 @@ export class Columnas extends Exploracion {
       });
     }
     await this.esperar(lejos * 2.2 + 80);
-    this.agua = moverColumnas(this.agua, { tipo: 'llave', llave: i });
+  }
+
+  /** La Aguadora llena un cubo en una columna y lo vacía en otra. */
+  private async llevarCubo(i: number): Promise<void> {
+    this.afinador.mirarA(COLUMNA_X[i]!);
+    this.afinador.actuar();
+    const antes = this.agua;
+    const despues = moverColumnas(antes, { tipo: 'cubo', columna: i });
+    if (!toca(this.partida, 'nivel') || despues === antes) {
+      sonido.efecto(hecho(this.partida, 'fuga') ? 'agua' : 'golpeSeco');
+      await this.esperar(260);
+      if (!hecho(this.partida, 'fuga')) this.pensar(['tapon', 'cano'], 2200);
+      return;
+    }
+    this.agua = despues;
+    const saca = antes.cubo === null;
+    if (saca) {
+      const cubo = this.colgados.pop()!;
+      await this.correrA(cubo.x + 40);
+      this.lleno = cubo;
+    }
+    const cubo = this.lleno!;
+    await this.correrA(COLUMNA_X[i]! - 24);
+    const [desde, hasta] = [antes, despues].map(({ niveles }) => alturaTabla(niveles[i]!));
+    this.soga.setPosition(COLUMNA_X[i]!, PASARELA).setVisible(true);
+    const bajar = (de: number, a: number, ms: number): Promise<void> =>
+      this.durante(
+        ms,
+        (t) => {
+          const y = de + (a - de) * t;
+          cubo.setPosition(COLUMNA_X[i]!, y);
+          this.soga.setSize(4, Math.max(1, y - PASARELA));
+        },
+        'Sine.inOut',
+      );
+    // El asa queda por encima de la tabla.
+    const fondo = Math.min(desde!, hasta!) - 34;
     sonido.efecto('valvula');
-    this.tweens.add({ targets: this.llaves[i]!, angle: '+=90', duration: 240 });
-    await this.esperar(240);
-    this.pintar();
-    await this.esperar(60);
+    await bajar(PASARELA + 6, fondo, 420);
+    sonido.efecto('agua');
+    if (saca) cubo.add(pieza(this, 0, 0, 'cubo_agua'));
+    else cubo.removeAt(1, true);
+    await this.durante(360, (t) => this.nivelar(i, desde! + (hasta! - desde!) * t), 'Sine.inOut');
+    await bajar(fondo, PASARELA + 6, 380);
+    this.soga.setVisible(false);
+    if (!saca) await this.dejarCubo(cubo, antes.cubo === i);
+    if (igualadas(this.agua)) await this.tenderPuente();
+  }
+
+  /** Vacío, vuelve a su sitio si no se ha gastado el viaje; si no, se le escurre de las manos. */
+  private async dejarCubo(cubo: Phaser.GameObjects.Container, devuelto: boolean): Promise<void> {
+    this.lleno = null;
+    if (devuelto) {
+      this.colgados.push(cubo);
+      const x = CUBOS.x + (this.colgados.length - 1) * CUBOS.paso;
+      this.tweens.add({ targets: cubo, x, y: CUBOS.y, duration: 420, ease: 'Sine.inOut' });
+      await this.esperar(440);
+      return;
+    }
+    this.tweens.add({
+      targets: cubo,
+      y: 700,
+      angle: 130,
+      alpha: 0,
+      duration: 520,
+      ease: 'Quad.in',
+      onComplete: () => cubo.destroy(),
+    });
+    await this.esperar(420);
+    sonido.efecto('agua');
   }
 
   private async darPalmada(): Promise<void> {
@@ -317,6 +425,9 @@ export class Columnas extends Exploracion {
     this.progresar(completar(this.partida, 'nivel'));
     this.limites = [130, 1190];
     this.aviso.setVisible(false);
+    for (const cubo of [...this.colgados, this.lleno]) {
+      if (cubo) this.tweens.add({ targets: cubo, alpha: 0, duration: 400 });
+    }
     for (const [i, x] of COLUMNA_X.entries()) {
       this.destellar(x, 606, 90, 900, 0x9fe6e0);
       sonido.efecto((['largo', 'mediano', 'corto', 'acierto'] as const)[i]!);

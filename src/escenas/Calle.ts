@@ -335,7 +335,11 @@ export class Calle extends Exploracion {
     if (tapadas > 0) this.bocanada(BOCA.x, BOCA.y, 60 + tapadas * 30, 1.2 + tapadas * 0.4);
     const aire = tapadas / REJILLAS;
     const altura = SUBIDAS[tapadas]!;
-    await this.durante(1300, (t) => this.moverCesta(altura * t, aire * Math.min(1, t * 2)), 'Sine.out');
+    await this.durante(
+      1300,
+      (t) => this.moverCesta(altura * t, aire * Math.min(1, t * 2)),
+      'Sine.out',
+    );
     if (this.enCesta && tapadas === REJILLAS) {
       this.roncando = false;
       return;
@@ -460,13 +464,21 @@ export class Calle extends Exploracion {
     sonido.efecto('valvula');
     const escala = this.ponerEscalaBalcon().setScale(1 / DENSIDAD, 0);
     this.children.moveBelow(escala, this.cesta);
-    this.tweens.add({ targets: escala, scaleY: 0.98 / DENSIDAD, duration: 600, ease: 'Bounce.out' });
+    this.tweens.add({
+      targets: escala,
+      scaleY: 0.98 / DENSIDAD,
+      duration: 600,
+      ease: 'Bounce.out',
+    });
     await this.esperar(800);
     await this.entrarAlTaller();
   }
 
   private ponerEscalaBalcon(): Imagen {
-    const escala = pieza(this, BALCON.escala, BALCON.y + 6, 'escala').setScale(1 / DENSIDAD, 0.98 / DENSIDAD);
+    const escala = pieza(this, BALCON.escala, BALCON.y + 6, 'escala').setScale(
+      1 / DENSIDAD,
+      0.98 / DENSIDAD,
+    );
     this.objeto({
       x: BALCON.escala + 40,
       y: 380,
@@ -496,6 +508,7 @@ export class Calle extends Exploracion {
       alto: 400,
       desde: x,
       alUsar: () => this.trepar(true, 'tejados'),
+      pasa: true,
     });
   }
 

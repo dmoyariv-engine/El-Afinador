@@ -1,4 +1,5 @@
 import { sonido } from '../audio/sonido';
+import type { Habilidad } from '../datos/habilidades';
 import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
 import { pasearVecinos, SITIO_RIVAL, SUELO } from '../graficos/escenario';
@@ -6,7 +7,7 @@ import { DENSIDAD, pieza } from '../graficos/piezas';
 import { montarPuente, type DecoradoPuente } from '../graficos/puente';
 import { Zancuda } from '../graficos/Zancuda';
 import { completar, decidir, hecho, toca, tocaDecidir } from '../logica/partida';
-import { Exploracion, type Llegada } from './Exploracion';
+import { Exploracion, type Llegada, type Maestro } from './Exploracion';
 
 /** Hasta aquí se puede caminar mientras Zancuda corta el paso. */
 const PASO_CORTADO = 480;
@@ -39,6 +40,7 @@ export class Puente extends Exploracion {
       alto: 240,
       desde: 130,
       alUsar: () => this.trepar(false, 'pasarela'),
+      pasa: true,
     });
     this.limites = [130, ORILLA];
     if (zancuda === 'seQueda') {
@@ -66,6 +68,20 @@ export class Puente extends Exploracion {
   override update(tiempo: number, delta: number): void {
     super.update(tiempo, delta);
     if (this.zancuda && !this.companeros.includes(this.zancuda)) this.zancuda.actualizar(delta);
+  }
+
+  protected override maestro(habilidad: Habilidad): Maestro | null {
+    const { zancuda } = this;
+    if (habilidad !== 'zancada' || !zancuda) return null;
+    return {
+      x: zancuda.x,
+      y: SUELO - 250,
+      gesto: () => {
+        zancuda.mostrar('embestir');
+        sonido.efecto('zancada');
+        this.time.delayedCall(900, () => zancuda.mostrar('afinada'));
+      },
+    };
   }
 
   protected override async alEntrar(): Promise<void> {
@@ -183,9 +199,7 @@ export class Puente extends Exploracion {
     sonido.efecto('porton');
     const reja = this.decorado.reja!;
     const { width, height } = reja;
-    await this.durante(1100, (t) =>
-      reja.setY(500 - 200 * t).setCrop(0, height * t, width, height),
-    );
+    await this.durante(1100, (t) => reja.setY(500 - 200 * t).setCrop(0, height * t, width, height));
     reja.setVisible(false);
     sonido.efecto('victoria');
     await this.esperar(500);

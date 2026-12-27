@@ -11,8 +11,8 @@ import {
   type EstadoCarros,
 } from '../src/logica/carros';
 import {
-  COLUMNAS_INICIALES,
   igualadas,
+  iniciarColumnas,
   LLENA,
   moverColumnas,
   NIVELES_INICIALES,
@@ -43,10 +43,10 @@ import {
   type EstadoMina,
 } from '../src/logica/mina';
 import {
+  iniciarPozo,
   LAMPARAS,
   moverPozo,
   planPozo,
-  POZO_INICIAL,
   type AccionPozo,
   type EstadoPozo,
 } from '../src/logica/pozo';
@@ -63,6 +63,9 @@ import {
   type EstadoRitmo,
 } from '../src/logica/ritmo';
 import { alcanzables } from './util/alcanzables';
+
+const POZO_INICIAL = iniciarPozo();
+const COLUMNAS_INICIALES = iniciarColumnas();
 
 describe('pozo: la cuerda y las polillas', () => {
   const acciones: readonly AccionPozo[] = [
@@ -92,9 +95,9 @@ describe('pozo: la cuerda y las polillas', () => {
   });
 
   it('si cruzan por encima de la cesta también', () => {
-    const abajo: EstadoPozo = { cesta: 2, encendidas: [2, 1] };
+    const abajo: EstadoPozo = { ...POZO_INICIAL, cesta: 2, encendidas: [2, 1] };
     expect(moverPozo(abajo, avivar(0)).efecto).toBe('comida');
-    expect(moverPozo({ cesta: 0, encendidas: [2] }, avivar(3)).efecto).toBe('avivada');
+    expect(moverPozo({ ...POZO_INICIAL, encendidas: [2] }, avivar(3)).efecto).toBe('avivada');
   });
 });
 

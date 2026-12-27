@@ -7,13 +7,14 @@ import { Polillas } from '../graficos/Polillas';
 import {
   cunasLibres,
   iniciarCarros,
+  juntas,
   moverCarros,
   pisadas,
   PLAZA,
   planCarros,
   type EstadoCarros,
 } from '../logica/carros';
-import { completar, hayPaso, hecho, toca } from '../logica/partida';
+import { completar, hayPaso, hecho, tiene, toca } from '../logica/partida';
 import { Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -37,7 +38,8 @@ const enGrieta = (grieta: number): number => enVia(grieta) + VIA.paso / 2;
 
 /**
  * Plaza de los Fuelles. El suelo es la barriga de Bostezo. Puzle: hacerle respirar a palmadas para que
- * los carros rueden de un lado a otro, y frenarlos con cuñas encima de las dos losas.
+ * los carros rueden de un lado a otro, y frenarlos con cuñas encima de las dos losas. Carcoma puede sujetar
+ * uno, y la cuña de hierro entra en cualquier junta.
  */
 export class Plaza extends Exploracion {
   private carros: EstadoCarros = iniciarCarros();
@@ -48,6 +50,12 @@ export class Plaza extends Exploracion {
   private zonasGrietas: readonly Phaser.GameObjects.Zone[] = [];
   private losas!: readonly Imagen[];
   private puestas!: readonly Imagen[];
+  private hierro!: Imagen;
+  /** Juntas sin grieta: solo entra la cuña de hierro. */
+  private zonasJuntas: readonly {
+    readonly junta: number;
+    readonly zona: Phaser.GameObjects.Zone;
+  }[] = [];
   private libres!: readonly Imagen[];
   private nariz: Imagen | null = null;
   private aviso: Imagen | null = null;
@@ -62,7 +70,14 @@ export class Plaza extends Exploracion {
   constructor() {
     super(
       'Plaza',
-      ['fondo_fuelles_lejos', 'fondo_fuelles', 'fuelles_luces', 'panza', 'bostezo_alzado', 'hueco_plaza'],
+      [
+        'fondo_fuelles_lejos',
+        'fondo_fuelles',
+        'fuelles_luces',
+        'panza',
+        'bostezo_alzado',
+        'hueco_plaza',
+      ],
       ANCHO_PLAZA,
     );
   }
@@ -78,7 +93,11 @@ export class Plaza extends Exploracion {
     this.limites = [130, 2120];
     this.carros = hecho(partida, 'carros')
       ? planCarros(iniciarCarros())!.reduce(moverCarros, iniciarCarros())
-      : iniciarCarros();
+      : iniciarCarros({
+          carcoma: partida.carcoma === 'acompana',
+          hierro: tiene(partida, 'hierro'),
+        });
+    this.zonasJuntas = [];
     pieza(this, 320 * (1 - LEJANIA), 0, 'fondo_fuelles_lejos').setScrollFactor(LEJANIA, 1);
     pieza(this, 0, 0, 'fondo_fuelles');
     if (despierta) {
@@ -119,6 +138,7 @@ export class Plaza extends Exploracion {
       alto: 110,
       desde: MINA.x,
       alUsar: () => this.trepar(false, 'mina', MINA.x),
+      pasa: true,
     });
     this.objeto({
       x: BALCON.x,
@@ -172,6 +192,7 @@ export class Plaza extends Exploracion {
       ]),
     );
     this.puestas = PLAZA.grietas.map((g) => pieza(this, enGrieta(g), 16, 'cuna'));
+    this.hierro = pieza(this, 0, 16, 'hierro').setVisible(false);
     this.barriga = this.add.container(VIA.x, VIA.y, [
       this.panza,
       ...dibujos.losas,
@@ -179,6 +200,7 @@ export class Plaza extends Exploracion {
       ...dibujos.grietas,
       ...this.vagones,
       ...this.puestas,
+      this.hierro,
     ]);
     this.libres = Array.from({ length: PLAZA.cunas }, (_, i) =>
       pieza(this, CUNAS.x + i * CUNAS.paso, CUNAS.y, 'cuna').setScale(0.8 / DENSIDAD),
@@ -202,8 +224,25 @@ export class Plaza extends Exploracion {
         alto: 100,
         desde: () => (Math.abs(this.afinador.x - x) < 150 ? null : x - 60),
         alUsar: () => this.acunar(grieta, i),
+        con: { hierro: () => this.clavarHierro(grieta) },
       }).setDepth(hecho(partida, 'carros') ? 0 : 0.5);
     });
+    if (this.carros.ayudas.hierro) {
+      this.zonasJuntas = juntas(PLAZA)
+        .filter((junta) => !PLAZA.grietas.includes(junta))
+        .map((junta) => {
+          const x = VIA.x + enGrieta(junta);
+          const zona = this.objeto({
+            x,
+            y: VIA.y + 46,
+            ancho: 104,
+            alto: 100,
+            desde: () => (Math.abs(this.afinador.x - x) < 150 ? null : x - 60),
+            alUsar: () => this.clavarHierro(junta),
+          }).setDepth(0.5);
+          return { junta, zona };
+        });
+    }
     this.zonasVagones = this.vagones.map((vagon, i) =>
       this.objeto({
         x: VIA.x + vagon.x,
@@ -212,8 +251,15 @@ export class Plaza extends Exploracion {
         alto: 112,
         desde: () => this.vagones[i]!.x + VIA.x - 90,
         alUsar: () => this.tocarVagon(i),
+        con: { carcoma: () => this.frenar(i) },
       }).setDepth(0.5),
     );
+    this.interesa(
+      'carcoma',
+      VIA.x,
+      () => toca(this.partida, 'carros') && this.carros.frenado === null,
+    );
+    this.interesa('quieto', VIA.x, () => toca(this.partida, 'tapon'));
     this.objeto({
       x: NARIZ.x,
       y: 480,
@@ -257,17 +303,19 @@ export class Plaza extends Exploracion {
   }
 
   private pintar(): void {
-    const { carros, puestas, aliento } = this.carros;
+    const { carros, puestas, aliento, hierro } = this.carros;
     this.losas.forEach((losa, i) => {
       cambiarPieza(losa, carros.includes(PLAZA.losas[i]!) ? 'losa_si' : 'losa_no');
     });
     this.puestas.forEach((cuna, i) => cuna.setVisible(puestas.includes(PLAZA.grietas[i]!)));
     this.libres.forEach((cuna, i) => cuna.setVisible(i < cunasLibres(this.carros)));
+    this.hierro.setVisible(hierro !== null).setX(enGrieta(hierro ?? 0));
     if (this.aviso) cambiarPieza(this.aviso, `aliento_${aliento}`);
   }
 
   protected override async alEntrar(): Promise<void> {
-    if (!toca(this.partida, 'carros') || !toca(this.partida, 'cortina') || this.por !== 'dentro') return;
+    if (!toca(this.partida, 'carros') || !toca(this.partida, 'cortina') || this.por !== 'dentro')
+      return;
     // Lo primero es ver que el suelo ronca.
     this.foco = 1230;
     await this.esperar(1400);
@@ -285,10 +333,24 @@ export class Plaza extends Exploracion {
   protected override siguiente(): { x: number; y: number } | null {
     if (toca(this.partida, 'carros')) {
       const accion = planCarros(this.carros)?.[0];
-      if (!accion) return null;
-      return accion.tipo === 'respirar'
-        ? { x: NARIZ.x, y: NARIZ.y - 60 }
-        : { x: VIA.x + enGrieta(accion.grieta), y: VIA.y + 40 };
+      switch (accion?.tipo) {
+        case undefined:
+          return null;
+        case 'respirar':
+          return { x: NARIZ.x, y: NARIZ.y - 60 };
+        case 'cuna':
+          return { x: VIA.x + enGrieta(accion.grieta), y: VIA.y + 40 };
+        case 'hierro':
+          if (this.enMano !== 'hierro' && this.carros.hierro !== accion.junta) {
+            return this.afinador.sitioCaja;
+          }
+          return { x: VIA.x + enGrieta(accion.junta), y: VIA.y + 40 };
+        case 'frenar': {
+          const carcoma = this.companero('carcoma');
+          if (this.enMano !== 'carcoma' && carcoma) return { x: carcoma.x, y: carcoma.y - 60 };
+          return { x: VIA.x + this.vagones[accion.carro]!.x, y: VIA.y - 66 };
+        }
+      }
     }
     if (toca(this.partida, 'tapon')) {
       return { x: VIA.x + this.vagones[1]!.x, y: VIA.y - 70 };
@@ -299,6 +361,10 @@ export class Plaza extends Exploracion {
   override update(tiempo: number, delta: number): void {
     super.update(tiempo, delta);
     this.nube?.actualizar(delta);
+    for (const { junta, zona } of this.zonasJuntas) {
+      const sirve = this.enMano === 'hierro' || this.carros.hierro === junta;
+      if (zona.input) zona.input.enabled = sirve && toca(this.partida, 'carros');
+    }
   }
 
   /** El Regidor se lleva el dedo a los labios: él sabe qué hay debajo. */
@@ -359,6 +425,7 @@ export class Plaza extends Exploracion {
       yoyo: true,
     });
     if (!inspira) this.resoplar();
+    if (antes.frenado !== null) this.companero('carcoma')?.mostrar('inflarse');
     void this.callar();
     this.tweens.add({
       targets: this.barriga,
@@ -369,6 +436,7 @@ export class Plaza extends Exploracion {
     await this.esperar(380);
     await this.rodar(antes);
     this.tweens.add({ targets: this.barriga, angle: 0, duration: 480, ease: 'Sine.inOut' });
+    if (antes.frenado !== null) this.companero('carcoma')?.mostrar('afinada');
     this.pintar();
     if (this.carros.carros.some((c) => PLAZA.losas.includes(c))) sonido.efecto('aciertoEscuchado');
     await this.esperar(500);
@@ -398,7 +466,57 @@ export class Plaza extends Exploracion {
     await this.esperar(mas * RODAR_MS + 80);
   }
 
+  /** Carcoma se planta delante de un carro y no lo deja rodar. */
+  private async frenar(i: number): Promise<void> {
+    if (!toca(this.partida, 'carros')) return this.tocarVagon(i);
+    this.carros = moverCarros(this.carros, { tipo: 'frenar', carro: i });
+    const carcoma = this.mandar('carcoma');
+    if (this.carros.frenado === null) {
+      this.licenciar('carcoma');
+      this.brincar(carcoma);
+      await this.esperar(260);
+      return;
+    }
+    this.children.moveAbove(carcoma, this.barriga);
+    await this.adelantar(carcoma, VIA.x + this.vagones[i]!.x, VIA.y + 34, 620);
+    sonido.efecto('golpeSeco');
+    this.polvareda(carcoma.x, carcoma.y, 0.6);
+    this.tweens.add({ targets: this.vagones[i]!, angle: 2, duration: 70, yoyo: true, repeat: 1 });
+    await this.esperar(200);
+  }
+
+  private async clavarHierro(junta: number): Promise<void> {
+    this.afinador.actuar();
+    const antes = this.carros;
+    this.carros = moverCarros(antes, { tipo: 'hierro', junta });
+    if (this.carros === antes) {
+      sonido.efecto('fallo');
+      await this.esperar(300);
+      return;
+    }
+    await this.esperar(130);
+    this.pintar();
+    if (this.carros.hierro === null) {
+      sonido.efecto('corcho');
+    } else {
+      this.tweens.add({
+        targets: this.hierro,
+        y: { from: -40, to: 16 },
+        duration: 180,
+        ease: 'Quad.in',
+      });
+      await this.esperar(170);
+      sonido.efecto('fragua');
+      this.destellar(VIA.x + enGrieta(junta), VIA.y + 6, 60, 260);
+      sacudir(this, 90, 0.002);
+      this.empunar(null);
+    }
+    await this.esperar(200);
+  }
+
   private async acunar(grieta: number, i: number): Promise<void> {
+    if (this.carros.hierro === grieta && !hecho(this.partida, 'carros'))
+      return this.clavarHierro(grieta);
     this.afinador.actuar();
     if (hecho(this.partida, 'carros')) {
       sonido.efecto('golpeSeco');
@@ -429,6 +547,7 @@ export class Plaza extends Exploracion {
   /** Las dos losas tiran de las cuerdas y la solapa de la puerta se recoge. */
   private async abrirPuerta(): Promise<void> {
     this.progresar(completar(this.partida, 'carros'));
+    this.licenciar('carcoma');
     for (const zona of this.zonasGrietas) zona.setDepth(0);
     for (const losa of PLAZA.losas) {
       this.destellar(VIA.x + enVia(losa), VIA.y + 20, 120);
@@ -478,6 +597,50 @@ export class Plaza extends Exploracion {
     await this.recoger('tapon', VIA.x + this.vagones[1]!.x, VIA.y - 96);
   }
 
+  /** Con alguien tan quieto, Corcho se atreve a salir del carro. */
+  protected override async alQuedarse(): Promise<void> {
+    if (!toca(this.partida, 'tapon')) return;
+    const vagon = VIA.x + this.vagones[1]!.x;
+    const hasta = this.afinador.x + (vagon > this.afinador.x ? 96 : -96);
+    await this.esperar(500);
+    await this.asomarCorcho();
+    const corcho = pieza(this, vagon, VIA.y - 38, 'corcho');
+    const saltos = Math.max(2, Math.round(Math.abs(hasta - vagon) / 90));
+    for (let i = 0; i < saltos; i++) {
+      const desde = { x: corcho.x, y: corcho.y };
+      const x = vagon + ((hasta - vagon) * (i + 1)) / saltos;
+      sonido.efecto('polluelo');
+      await this.durante(230, (t) =>
+        corcho.setPosition(
+          desde.x + (x - desde.x) * t,
+          desde.y + (this.afinador.y - desde.y) * t - 46 * Math.sin(Math.PI * t),
+        ),
+      );
+    }
+    this.afinador.mirarA(hasta);
+    this.tweens.add({
+      targets: corcho,
+      angle: { from: -9, to: 9 },
+      duration: 150,
+      yoyo: true,
+      repeat: 2,
+    });
+    await this.esperar(620);
+    corcho.setAngle(0);
+    this.progresar(completar(this.partida, 'tapon'));
+    sonido.efecto('corcho');
+    await this.recoger('tapon', corcho.x, corcho.y - 40);
+    this.tweens.add({
+      targets: corcho,
+      x: vagon,
+      y: VIA.y - 38,
+      alpha: 0,
+      duration: 700,
+      onComplete: () => corcho.destroy(),
+    });
+    await this.esperar(300);
+  }
+
   private async subirAlPozo(): Promise<void> {
     this.companerosAlPaso = false;
     await this.saltar(POZO.x, POZO.suelo - 10, 70);
@@ -513,7 +676,13 @@ export class Plaza extends Exploracion {
     if (!toca(this.partida, 'aliento')) {
       sonido.efecto('golpeSeco');
       const { angle } = this.palanca;
-      this.tweens.add({ targets: this.palanca, angle: angle + 5, duration: 80, yoyo: true, repeat: 1 });
+      this.tweens.add({
+        targets: this.palanca,
+        angle: angle + 5,
+        duration: 80,
+        yoyo: true,
+        repeat: 1,
+      });
       await this.esperar(360);
       if (!this.despierta) this.pensar(['bostezo'], 2200);
       return;

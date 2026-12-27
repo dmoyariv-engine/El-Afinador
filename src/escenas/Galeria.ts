@@ -38,12 +38,15 @@ export class Galeria extends Exploracion {
   private jaula!: Phaser.GameObjects.Container;
   private vapor!: Phaser.GameObjects.Particles.ParticleEmitter;
   private aire: Aire = AIRE_INICIAL;
+  /** Tubos a los que ya se les ha oído el aire, antes de haberlos descubierto todos. */
+  private readonly oidos = new Set<number>();
 
   constructor() {
     super('Galeria', ['fondo_galeria']);
   }
 
   protected override montar(): void {
+    this.oidos.clear();
     this.aire = hecho(this.partida, 'valvulas') ? AIRE_INICIAL.map(() => 0) : AIRE_INICIAL;
     pieza(this, 0, 0, 'fondo_galeria');
     for (const x of [420, 700, 980]) lampara(this, x, 20, this.partida.carcoma === 'seQueda');
@@ -69,8 +72,10 @@ export class Galeria extends Exploracion {
         alto: 330,
         desde: x - 90,
         alUsar: () => this.tocarTubo(i),
+        con: { oreja: () => this.oir(i) },
       });
     });
+    this.interesa('oreja', this.tubos[2]!.x, () => !hecho(this.partida, 'valvulas'));
     this.arco('izquierda', 'taller');
     this.objeto({
       x: SALIDA,
@@ -79,6 +84,7 @@ export class Galeria extends Exploracion {
       alto: 240,
       desde: 1130,
       alUsar: () => this.cruzar(),
+      pasa: true,
     });
     this.objeto({
       x: JAULA.x,
@@ -99,6 +105,7 @@ export class Galeria extends Exploracion {
       alto: 90,
       desde: TRAMPILLA.x,
       alUsar: () => this.trepar(false, 'sotano'),
+      pasa: true,
     });
     if (!hayPaso(this.partida, 'galeria', 'desvan')) return;
     pieza(this, ESCALA_X, 152, 'escala');
@@ -109,6 +116,7 @@ export class Galeria extends Exploracion {
       alto: 340,
       desde: ESCALA_X,
       alUsar: () => this.trepar(true, 'desvan'),
+      pasa: true,
     });
   }
 
@@ -125,6 +133,7 @@ export class Galeria extends Exploracion {
         void this.asomarVecino(i);
         continue;
       }
+      if (this.oidos.has(i)) continue;
       this.vibrar(tubo);
       sonido.efecto('corto');
       this.mostrarMecanismo(tubo, 300);
@@ -153,6 +162,57 @@ export class Galeria extends Exploracion {
     };
     if (hecho(this.partida, 'galeria') && tubo.orden >= 0) this.mostrarMecanismo(tubo, 0);
     return tubo;
+  }
+
+  /**
+   * Con la oreja pegada se oye correr el aire: el tubo enseña su válvula y a cuál le pasa la onda. En los
+   * que vive alguien solo se le oye refunfuñar.
+   */
+  private async oir(i: number): Promise<void> {
+    const tubo = this.tubos[i]!;
+    void this.afinador.hacer('escucha');
+    await this.esperar(420);
+    if (tubo.orden < 0) {
+      sonido.efecto('ronquido');
+      await this.esperar(700);
+      return;
+    }
+    sonido.efecto('viento');
+    this.vibrar(tubo);
+    if (!hecho(this.partida, 'galeria') && !this.oidos.has(i)) {
+      this.oidos.add(i);
+      this.mostrarMecanismo(tubo, 300);
+      await this.esperar(420);
+    }
+    if (!hecho(this.partida, 'valvulas')) await this.verCorrer(tubo);
+    if (this.oidos.size === this.aire.length && toca(this.partida, 'galeria')) {
+      this.progresar(completar(this.partida, 'galeria'));
+      sonido.efecto('acierto');
+    }
+  }
+
+  /** Un soplo tenue recorre el camino que haría la onda al girar esta válvula. */
+  private async verCorrer(tubo: TuboAlto): Promise<void> {
+    const siguiente = this.tubos.find(({ orden }) => orden === tubo.orden + 1);
+    const hasta = siguiente ? { x: siguiente.x, y: ONDAS_Y } : { x: tubo.x, y: BOCA - 90 };
+    const soplos = [0, 1, 2].map((n) => ({
+      n,
+      imagen: pieza(this, tubo.x, ONDAS_Y, 'vapor').setAlpha(0),
+    }));
+    await this.durante(1100, (t) => {
+      for (const { n, imagen } of soplos) {
+        const parte = Math.min(1, Math.max(0, t * 1.3 - n * 0.13));
+        imagen
+          .setPosition(
+            tubo.x + (hasta.x - tubo.x) * parte,
+            ONDAS_Y +
+              (hasta.y - ONDAS_Y) * parte -
+              (siguiente ? 130 * Math.sin(Math.PI * parte) : 0),
+          )
+          .setAlpha(0.85 * Math.sin(Math.PI * parte));
+      }
+    });
+    for (const { imagen } of soplos) imagen.destroy();
   }
 
   private mostrarMecanismo(tubo: TuboAlto, duration: number): void {
@@ -241,10 +301,7 @@ export class Galeria extends Exploracion {
         520,
         (t) =>
           onda
-            .setPosition(
-              desde + (siguiente.x - desde) * t,
-              ONDAS_Y - 130 * Math.sin(Math.PI * t),
-            )
+            .setPosition(desde + (siguiente.x - desde) * t, ONDAS_Y - 130 * Math.sin(Math.PI * t))
             .setAngle(siguiente.x < desde ? 180 : 0),
         'Sine.inOut',
       );
