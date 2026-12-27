@@ -224,8 +224,12 @@ describe('pistas', () => {
     expect(pista(sotano, 0)[0]).toBe('arriba');
   });
 
-  it('nunca faltan mientras quede algo por hacer', () => {
-    for (const partida of [...PARTIDAS, ...FUELLES]) {
+  it.each([
+    ['el primer barrio', PARTIDAS],
+    ['Los Fuelles, con Carcoma en su taller', FUELLES.filter((p) => p.carcoma === 'seQueda')],
+    ['Los Fuelles, con Carcoma de viaje', FUELLES.filter((p) => p.carcoma === 'acompana')],
+  ])('nunca faltan en %s mientras quede algo por hacer', (_barrio, partidas) => {
+    for (const partida of partidas) {
       if (hecho(partida, 'aliento')) continue;
       for (const pantalla of PANTALLAS) {
         const aqui = irA(partida, pantalla);

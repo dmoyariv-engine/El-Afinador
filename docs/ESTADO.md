@@ -63,7 +63,7 @@ Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple
 Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos turnos, y son 100 partidas.
 
 ## Comprobado
-- 189 tests: desde cualquier estado alcanzable se puede terminar, y todos los puzles y combates tienen solución.
+- 191 tests: desde cualquier estado alcanzable se puede terminar, y todos los puzles y combates tienen solución.
 - Chromium con tamaño de móvil: un robot ha jugado los dos barrios enteros tocando la pantalla, por tres rutas que cubren todas las opciones de las seis decisiones, sin errores. Pantallas, combates y cinemáticas, revisados a la vista.
 
 ## Asuntos abiertos
