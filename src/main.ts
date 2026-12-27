@@ -5,8 +5,10 @@ import { Camara } from './escenas/Camara';
 import { Carga } from './escenas/Carga';
 import { Cine } from './escenas/Cine';
 import { Columnas } from './escenas/Columnas';
+import { CombateBostezo } from './escenas/CombateBostezo';
 import { CombateCarcoma } from './escenas/CombateCarcoma';
 import { CombateGuardiana } from './escenas/CombateGuardiana';
+import { CombatePolillas } from './escenas/CombatePolillas';
 import { CombateZancuda } from './escenas/CombateZancuda';
 import { Curtiduria } from './escenas/Curtiduria';
 import { Desvan } from './escenas/Desvan';
@@ -79,6 +81,8 @@ const juego = new Phaser.Game({
     CombateCarcoma,
     CombateZancuda,
     CombateGuardiana,
+    CombatePolillas,
+    CombateBostezo,
     Pausa,
   ],
 });
