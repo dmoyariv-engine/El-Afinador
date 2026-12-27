@@ -14,7 +14,6 @@ import {
 } from '../datos/aventura';
 import type { Herramienta } from '../datos/herramientas';
 import { OBJETOS, SE_GASTA_EN, type Objeto } from '../datos/objetos';
-import type { Preparacion } from './combate';
 
 type Decisiones = { readonly [D in Decision]: Opcion<D> | null };
 
@@ -233,13 +232,26 @@ export function pista(partida: Partida, vecesPedida: number): readonly Dibujo[] 
   return [caminos.get(LUGAR_DE[cual])!.rumbo!, PISTAS[cual][0]!.at(-1)!];
 }
 
-/** Lo que las decisiones anteriores cambian en los combates. */
-export function ayudas(partida: Partida): Preparacion {
+export interface Ayudas {
+  readonly herramientas: readonly Herramienta[];
+  readonly templeExtra: number;
+  readonly golpeParado: boolean;
+  readonly calma: boolean;
+}
+
+/** Lo que las decisiones anteriores cambian en los combates 2 y 3. */
+export function ayudas(partida: Partida): Ayudas {
   return {
-    primerGestoVisto: partida.carcoma === 'acompana',
+    herramientas: [
+      ...herramientas(partida),
+      // Carcoma sopla una vez más, y con el órgano despierto todo resuena mejor.
+      ...(partida.carcoma === 'acompana' ? (['fuelle'] as const) : []),
+      ...(partida.vapor === 'organo' ? (['diapason'] as const) : []),
+    ],
+    // Los vecinos con vapor en casa mandan al afinador con algo caliente en el cuerpo.
+    templeExtra: partida.vapor === 'casas' ? 1 : 0,
+    // Zancuda se cruza una vez delante del golpe.
     golpeParado: partida.zancuda === 'acompana',
-    cadenaInicial: partida.vapor === 'organo' ? 1 : 0,
-    escuchasExtra: partida.vapor === 'casas' ? 2 : 0,
     // Con su huevo de vuelta, la Guardiana no pierde los nervios a mitad del combate.
     calma: hecho(partida, 'consuelo'),
   };

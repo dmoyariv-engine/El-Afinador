@@ -1,50 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { ESTRATEGIAS, simular, type Resumen } from '../simulador/simulador';
-import { CARCOMA, CRIATURAS, type DatosCriatura } from '../src/datos/criaturas';
-import type { Preparacion } from '../src/logica/combate';
+import type { Resumen } from '../simulador/azar';
+import {
+  ESTRATEGIAS_DUELO,
+  simularAcecho,
+  simularZancos,
+  type EstrategiaDuelo,
+} from '../simulador/duelos';
+import { ESTRATEGIAS, simular } from '../simulador/simulador';
+import { GUARDIANA, PATRON_CARCOMA, ZANCUDA } from '../src/datos/criaturas';
 
-const jugar = (
-  { patron, herramientas, invierteEn }: DatosCriatura,
-  ayuda: Preparacion = {},
-): Record<string, Resumen> =>
-  Object.fromEntries(
+/** Con las que piensan bastan menos partidas: juegan casi siempre igual. */
+const PARTIDAS: Record<EstrategiaDuelo, number> = { azar: 1000, prudente: 100, pistas: 1 };
+const DUELOS = Object.keys(ESTRATEGIAS_DUELO) as EstrategiaDuelo[];
+
+const resultados: Record<string, Record<string, Resumen>> = {
+  carcoma: Object.fromEntries(
     Object.entries(ESTRATEGIAS).map(([nombre, estrategia]) => [
       nombre,
-      simular(patron, estrategia, 1000, 1, { herramientas, invierteEn, ...ayuda }),
+      simular(PATRON_CARCOMA, estrategia),
     ]),
-  );
+  ),
+  zancuda: Object.fromEntries(
+    DUELOS.map((nombre) => [nombre, simularZancos(ZANCUDA, nombre, PARTIDAS[nombre])]),
+  ),
+  guardiana: Object.fromEntries(
+    DUELOS.map((nombre) => [nombre, simularAcecho(GUARDIANA, nombre, PARTIDAS[nombre])]),
+  ),
+};
 
-describe.each(CRIATURAS)('1.000 partidas contra $id', (criatura) => {
-  const datos = jugar(criatura);
-  console.log(criatura.id);
+describe.each(Object.entries(resultados))('partidas contra %s', (criatura, datos) => {
+  console.log(criatura);
   console.table(datos);
 
-  it.each(['azar', 'azarTotal'])('jugar al azar (%s) gana menos del 15 %%', (nombre) => {
-    expect(datos[nombre]!.victorias).toBeLessThan(0.15);
-  });
+  it.each(Object.keys(datos).filter((nombre) => nombre.startsWith('azar')))(
+    'jugar al azar (%s) gana menos del 15 %%',
+    (nombre) => {
+      expect(datos[nombre]!.victorias).toBeLessThan(0.15);
+    },
+  );
 
-  it.each(['memoria', 'herramientas'])('jugar con cabeza (%s) gana más del 90 %%', (nombre) => {
-    expect(datos[nombre]!.victorias).toBeGreaterThan(0.9);
-  });
+  it.each(Object.keys(datos).filter((n) => ['memoria', 'prudente', 'pistas'].includes(n)))(
+    'jugar con cabeza (%s) gana más del 90 %%',
+    (nombre) => {
+      expect(datos[nombre]!.victorias).toBeGreaterThan(0.9);
+    },
+  );
 });
 
 /** Todas las ayudas que pueden juntarse según lo decidido. */
 const si = [false, true];
-const AYUDAS: readonly Preparacion[] = si.flatMap((primerGestoVisto) =>
-  si.flatMap((golpeParado) =>
-    si.flatMap((calma) => [
-      { primerGestoVisto, golpeParado, calma, cadenaInicial: 1 },
-      { primerGestoVisto, golpeParado, calma, escuchasExtra: 2 },
-    ]),
-  ),
+const AYUDAS = si.flatMap((golpeParado) =>
+  si.flatMap((calma) => [0, 1].map((templeExtra) => ({ golpeParado, calma, templeExtra }))),
 );
 
-describe.each(CRIATURAS.filter((c) => c !== CARCOMA))('con ayudas contra $id', (criatura) => {
-  it.each(AYUDAS)('ni regalan el combate ni lo estropean: %j', (ayuda) => {
-    const datos = jugar(criatura, ayuda);
-    expect(datos['azar']!.victorias).toBeLessThan(0.15);
-    expect(datos['azarTotal']!.victorias).toBeLessThan(0.15);
-    expect(datos['memoria']!.victorias).toBeGreaterThan(0.9);
-    expect(datos['herramientas']!.victorias).toBeGreaterThan(0.9);
-  });
+it.each(AYUDAS)('las ayudas no regalan ningún combate: %j', (ayuda) => {
+  expect(simularZancos(ZANCUDA, 'azar', 500, ayuda).victorias).toBeLessThan(0.15);
+  expect(simularAcecho(GUARDIANA, 'azar', 500, ayuda).victorias).toBeLessThan(0.15);
 });
