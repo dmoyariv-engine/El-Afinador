@@ -10,7 +10,14 @@ const FAROLAS = [560, 1220, 1790, 1970];
 
 /** Afinada Carcoma, el barrio se enciende. Alguien lo mira desde un tejado y no se alegra. */
 export const despertar: Guion = {
-  fondos: ['fondo_calle_lejos', 'fondo_calle', 'fondo_ciudad', 'fondo_tejados'],
+  fondos: [
+    'fondo_calle_lejos',
+    'fondo_calle',
+    'calle_luces',
+    'fondo_ciudad',
+    'ciudad_luces_a',
+    'fondo_tejados',
+  ],
   async contar(cine) {
     await calle(cine);
     await tejado(cine);

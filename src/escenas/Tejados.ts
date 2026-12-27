@@ -65,7 +65,11 @@ export class Tejados extends Exploracion {
   private chimenea!: Imagen;
 
   constructor() {
-    super('Tejados', ['fondo_ciudad', 'fondo_tejados'], ANCHO_TEJADOS);
+    super(
+      'Tejados',
+      ['fondo_ciudad', 'ciudad_luces_a', 'ciudad_luces_b', 'ciudad_luces_c', 'fondo_tejados'],
+      ANCHO_TEJADOS,
+    );
   }
 
   /** Afinada la Guardiana, ya no hay quien vigile. */

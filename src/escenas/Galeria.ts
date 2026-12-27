@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { TUBOS_CON_AIRE, TUBOS_GALERIA } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
-import { DENSIDAD, pieza } from '../graficos/piezas';
+import { DENSIDAD, particulas, pieza } from '../graficos/piezas';
 import { afinado, AIRE_INICIAL, girar, planAire, type Aire } from '../logica/aire';
 import { completar, hayPaso, hecho, toca } from '../logica/partida';
 import { Exploracion } from './Exploracion';
@@ -50,7 +50,7 @@ export class Galeria extends Exploracion {
     this.montarJaula();
     this.montarSubidas();
     this.tubos = Array.from({ length: TUBOS_GALERIA }, (_, i) => this.montarTubo(i));
-    this.vapor = this.add.particles(1224, 256, 'vapor', {
+    this.vapor = particulas(this, 1224, 256, 'vapor', {
       lifespan: 900,
       frequency: 55,
       speedY: { min: 240, max: 320 },

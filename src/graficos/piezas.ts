@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import HOJAS from './hojas.json';
 import ORIGENES from './piezas.json';
 
 /** Las imágenes se dibujan con arte/generar.cjs. Aquí solo se cargan y se colocan. */
@@ -15,18 +16,34 @@ const URLS = import.meta.glob<string>('./imagenes/*.webp', {
   eager: true,
 });
 
-/** Los fondos pesan: cada escena carga los suyos y se sueltan los que llevan tiempo sin usarse. */
-export type NombreFondo = Extract<NombrePieza, `fondo_${string}`>;
-const FONDOS_EN_MEMORIA = 6;
-let fondosRecientes: readonly string[] = [];
+const url = (nombre: string): string => URLS[`./imagenes/${nombre}.webp`]!;
 
-const esFondo = (nombre: string): nombre is NombreFondo => nombre.startsWith('fondo_');
+/** Las piezas pequeñas van juntas en unas pocas hojas: [hoja, x, y, ancho, alto]. */
+const SITIOS = HOJAS as unknown as Partial<
+  Record<NombrePieza, [hoja: number, x: number, y: number, ancho: number, alto: number]>
+>;
+
+/** Imagen cargada y recorte donde está una pieza. Un fondo es una imagen entera. */
+function textura(nombre: NombrePieza): [clave: string, recorte?: string] {
+  const sitio = SITIOS[nombre];
+  return sitio ? [`hoja_${sitio[0]}`, nombre] : [nombre];
+}
+
+/** Los fondos y sus capas de luces pesan: cada escena carga los suyos y se sueltan los más viejos. */
+export type NombreFondo = Exclude<NombrePieza, keyof typeof HOJAS>;
+const FONDOS_EN_MEMORIA = 8;
+let fondosRecientes: readonly string[] = [];
 
 /** Todo menos los fondos. */
 export function cargarPiezas(scene: Phaser.Scene): void {
-  for (const nombre of Object.keys(ORIGENES)) {
-    if (!esFondo(nombre)) scene.load.image(nombre, URLS[`./imagenes/${nombre}.webp`]!);
+  for (const hoja of new Set(Object.values(SITIOS).map(([hoja]) => `hoja_${hoja}`))) {
+    scene.load.image(hoja, url(hoja));
   }
+  scene.load.once(Phaser.Loader.Events.COMPLETE, () => {
+    for (const [nombre, [hoja, x, y, ancho, alto]] of Object.entries(SITIOS)) {
+      scene.textures.get(`hoja_${hoja}`).add(nombre, 0, x, y, ancho, alto);
+    }
+  });
 }
 
 /** Se llama desde `preload` con los fondos que va a usar la escena. */
@@ -37,9 +54,7 @@ export function cargarFondos(scene: Phaser.Scene, nombres: readonly NombreFondo[
   }
   fondosRecientes = fondosRecientes.slice(0, Math.max(FONDOS_EN_MEMORIA, nombres.length));
   for (const nombre of nombres) {
-    if (!scene.textures.exists(nombre)) {
-      scene.load.image(nombre, URLS[`./imagenes/${nombre}.webp`]!);
-    }
+    if (!scene.textures.exists(nombre)) scene.load.image(nombre, url(nombre));
   }
 }
 
@@ -50,7 +65,7 @@ export function pieza(
   y: number,
   nombre: NombrePieza,
 ): Phaser.GameObjects.Image {
-  const imagen = scene.add.image(x, y, nombre).setScale(1 / DENSIDAD);
+  const imagen = scene.add.image(x, y, ...textura(nombre)).setScale(1 / DENSIDAD);
   return cambiarPieza(imagen, nombre);
 }
 
@@ -59,7 +74,19 @@ export function cambiarPieza(
   nombre: NombrePieza,
 ): Phaser.GameObjects.Image {
   const [x, y] = ORIGENES[nombre] as [number, number];
-  return imagen.setTexture(nombre).setOrigin(x, y);
+  return imagen.setTexture(...textura(nombre)).setOrigin(x, y);
+}
+
+/** Emisor de partículas que son copias de una pieza. */
+export function particulas(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  nombre: NombrePieza,
+  ajustes: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig,
+): Phaser.GameObjects.Particles.ParticleEmitter {
+  const [clave, frame = '__BASE'] = textura(nombre);
+  return scene.add.particles(x, y, clave, { ...ajustes, frame });
 }
 
 /** Resplandor cálido que se suma a lo que tiene debajo. */

@@ -8,8 +8,9 @@ import {
   cargarFondos,
   DENSIDAD,
   encuadrar,
-  pieza,
   type NombrePieza,
+  particulas,
+  pieza,
 } from '../graficos/piezas';
 import { zonaTactil } from '../graficos/zona';
 import { afinacion, hecho, nuevaPartida, type Partida } from '../logica/partida';
@@ -31,7 +32,7 @@ export class Inicio extends Phaser.Scene {
   }
 
   preload(): void {
-    cargarFondos(this, ['fondo_ciudad']);
+    cargarFondos(this, ['fondo_ciudad', 'ciudad_luces_a', 'ciudad_luces_b', 'ciudad_luces_c']);
   }
 
   create(): void {
@@ -87,7 +88,7 @@ export class Inicio extends Phaser.Scene {
       });
     }
     this.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, encendidas ? 0.24 : 0.42);
-    this.add.particles(0, 0, 'destello', {
+    particulas(this, 0, 0, 'destello', {
       x: { min: 100, max: 1180 },
       y: { min: 60, max: 700 },
       lifespan: 5200,

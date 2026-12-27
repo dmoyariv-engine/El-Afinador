@@ -8,7 +8,14 @@ const PIE = 570;
 
 /** Cuatro farolas de la calle levantan el pie: eran las patas de alguien que dormía en los tejados. */
 export const marcha: Guion = {
-  fondos: ['fondo_calle_lejos', 'fondo_calle', 'fondo_ciudad', 'fondo_tejados'],
+  fondos: [
+    'fondo_calle_lejos',
+    'fondo_calle',
+    'calle_luces',
+    'fondo_ciudad',
+    'ciudad_luces_a',
+    'fondo_tejados',
+  ],
   async contar(cine) {
     await calle(cine);
     await tejados(cine);

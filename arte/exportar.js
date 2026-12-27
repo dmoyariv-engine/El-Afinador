@@ -1,16 +1,9 @@
 // Catálogo de piezas: nombre -> [caja en unidades de juego, dibujo]. La caja es [x0, y0, x1, y1]
 // respecto al origen de la pieza, que es también su punto de giro en el juego.
 const PIEZAS = {
-  fondo: [[0, 0, 1280, 720], fondo],
-  rayos: [[200, 0, 940, 640], rayos],
   lampara: [[-30, 0, 30, 156], lampara],
   lampara_luz: [[-12, -12, 12, 12], bombillaLuz],
   destello: [[-64, -64, 64, 64], destello],
-  ropa1: [[-18, -6, 20, 36], () => prenda('#8c6b4a', 0)],
-  ropa2: [[-18, -6, 20, 36], () => prenda('#6f7a62', 1)],
-  ropa3: [[-18, -6, 20, 36], () => prenda('#9a5a3a', 2)],
-  rueda1: [[-36, -36, 36, 36], () => rueda(0, 0, 30, 11, '#8d6a34')],
-  rueda2: [[-24, -24, 24, 24], () => rueda(0, 0, 19, 8, '#75603a')],
 
   cuerpo_oculto: [[-130, -224, 134, 4], CUERPOS.oculto],
   cuerpo_inflarse: [[-196, -284, 204, 4], CUERPOS.inflarse],
@@ -78,9 +71,6 @@ const PIEZAS = {
   zpendulo: [[-24, -120, 24, 10], zpendulo],
   zpata: [[-14, -12, 14, 160], zpata],
   zpie: [[-26, -22, 24, 12], zpie],
-  zpista_inflarse: [[-48, -48, 48, 48], zretrato('inflarse')],
-  zpista_aflojarse: [[-48, -48, 48, 48], zretrato('aflojarse')],
-  zpista_chirriar: [[-48, -48, 48, 48], zretrato('chirriar')],
   zpista_embestir: [[-48, -48, 48, 48], zretrato('embestir')],
 
   fondo_galeria: [[0, 0, 1280, 720], fondoGaleria],
@@ -107,7 +97,6 @@ const PIEZAS = {
   paseante_a: [[-24, -84, 28, 8], paseante('#8c3d22', '#4a3524')],
   paseante_b: [[-24, -84, 28, 8], paseante('#4d6a62', '#8a6a34')],
   paseante_c: [[-24, -84, 28, 8], paseante('#6a4c5c', '#5b6a55')],
-  saco: [[-48, -156, 48, 100], saco],
   vineta_zancuda_seQueda: [[-206, -164, 212, 170], vinetaZQueda],
   vineta_zancuda_acompana: [[-206, -164, 212, 170], vinetaZAcompana],
 
@@ -118,9 +107,6 @@ const PIEZAS = {
   gcuerpo_embestir: [[-190, -220, 250, 14], GC.embestir],
   gcuerpo_afinada: [[-150, -264, 150, 14], GC.afinada],
   gpista_inflarse: [[-48, -48, 48, 48], gretrato('inflarse')],
-  gpista_aflojarse: [[-48, -48, 48, 48], gretrato('aflojarse')],
-  gpista_chirriar: [[-48, -48, 48, 48], gretrato('chirriar')],
-  gpista_embestir: [[-48, -48, 48, 48], gretrato('embestir')],
   nido: [[-92, -54, 92, 12], nido],
   huevo: [[-20, -30, 20, 24], huevo],
   polluelo: [[-22, -44, 22, 6], polluelo],
@@ -128,8 +114,7 @@ const PIEZAS = {
   fondo_sotano: [[0, 0, 1280, 720], fondoSotano],
   manometro: [[-52, -52, 52, 52], manometro],
   aguja: [[-10, -34, 10, 12], aguja],
-  palanca: [[-22, -98, 22, 12], tirador(false)],
-  palanca_oxidada: [[-22, -98, 22, 12], tirador(true)],
+  palanca: [[-22, -98, 22, 12], tirador],
   montacargas: [[-68, -466, 68, 6], montacargas],
   trampilla: [[-98, -28, 98, 30], trampilla],
   escala: [[-34, -4, 34, 342], escala],
@@ -193,7 +178,6 @@ const PIEZAS = {
   cesta: [[-92, -212, 92, 14], cesta],
   toldo: [[-134, -140, 134, 10], toldo],
   corcho: [[-46, -114, 46, 10], () => corcho(true)],
-  corcho_dentro: [[-46, -114, 46, 10], () => corcho(false)],
 
   fondo_tejados: [[0, 0, 2280, 720], fondoTejados],
   torre_ojos: [[-150, -96, 150, 96], torreOjos],
@@ -309,14 +293,27 @@ const PIEZAS = {
   pista_inflarse: [[-48, -48, 48, 48], retrato('inflarse')],
   pista_aflojarse: [[-48, -48, 48, 48], retrato('aflojarse')],
   pista_chirriar: [[-48, -48, 48, 48], retrato('chirriar')],
-  pista_embestir: [[-48, -48, 48, 48], retrato('embestir')],
   flecha: [[-16, -14, 20, 14], flecha],
   bucle: [[-124, -14, 118, 32], bucle],
   mano: [[-20, -96, 96, 16], mano],
   rotulo: [[-318, -170, 318, 74], rotulo],
 };
 
-function exportar(nombre) {
+/** Se guardan sueltas y cada escena carga las suyas. Las demás piezas van juntas en hojas. */
+const esLamina = (nombre) =>
+  nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo)$/.test(nombre);
+
+function medidas() {
+  return Object.entries(PIEZAS).map(([nombre, [[x0, y0, x1, y1]]]) => ({
+    nombre,
+    lamina: esLamina(nombre),
+    w: Math.round((x1 - x0) * S),
+    h: Math.round((y1 - y0) * S),
+    origen: [-x0 / (x1 - x0), -y0 / (y1 - y0)].map((v) => +v.toFixed(5)),
+  }));
+}
+
+function lienzoDe(nombre) {
   const [[x0, y0, x1, y1], dibujar] = PIEZAS[nombre];
   const lienzo = document.createElement('canvas');
   lienzo.width = Math.round((x1 - x0) * S);
@@ -327,9 +324,18 @@ function exportar(nombre) {
   // Semilla por nombre: cambiar una pieza no altera las demás.
   sem = [...nombre].reduce((s, l) => (s * 31 + l.charCodeAt(0)) | 0, 7);
   dibujar();
-  return {
-    url: lienzo.toDataURL('image/webp', nombre.startsWith('fondo') ? 0.86 : 0.9),
-    origen: [-x0 / (x1 - x0), -y0 / (y1 - y0)].map((v) => +v.toFixed(5)),
-  };
+  return lienzo;
+}
+
+const dibujarLamina = (nombre) =>
+  lienzoDe(nombre).toDataURL('image/webp', nombre.startsWith('fondo_') ? 0.86 : 0.9);
+
+function dibujarHoja({ lado, alto, suyas }) {
+  const hoja = document.createElement('canvas');
+  hoja.width = lado;
+  hoja.height = alto;
+  const pincel = hoja.getContext('2d');
+  for (const [nombre, [, x, y]] of suyas) pincel.drawImage(lienzoDe(nombre), x, y);
+  return hoja.toDataURL('image/webp', 0.9);
 }
 window.listo = true;

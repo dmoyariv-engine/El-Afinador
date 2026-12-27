@@ -71,7 +71,7 @@ export class CombateCarcoma extends Duelo {
         }),
       ]),
     );
-    this.pistas = new Pistas(this, 400, 618, 'pista', pistas(this.estado));
+    this.pistas = new Pistas(this, 400, 618, pistas(this.estado));
   }
 
   protected override empezar(): void {

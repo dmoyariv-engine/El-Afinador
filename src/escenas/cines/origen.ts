@@ -7,7 +7,17 @@ import type { Cine, Guion } from '../Cine';
 
 /** Lo que pasó antes de que empiece el juego: la nota, el aullido y el tubo del correo. */
 export const origen: Guion = {
-  fondos: ['fondo_nave', 'fondo_ciudad', 'fondo_plaza', 'fondo_correo', 'fondo_mesa'],
+  fondos: [
+    'fondo_nave',
+    'fondo_ciudad',
+    'ciudad_luces_a',
+    'ciudad_luces_b',
+    'ciudad_luces_c',
+    'fondo_plaza',
+    'plaza_luces',
+    'fondo_correo',
+    'fondo_mesa',
+  ],
   async contar(cine) {
     await nave(cine);
     await ciudad(cine);

@@ -5,7 +5,17 @@ import type { Cine, Guion } from '../Cine';
 
 /** Cierre del primer acto: el barrio canta, y muy abajo se abre un ojo. */
 export const ojo: Guion = {
-  fondos: ['fondo_plaza', 'fondo_ciudad', 'fondo_abismo'],
+  fondos: [
+    'fondo_plaza',
+    'plaza_luces',
+    'fondo_ciudad',
+    'ciudad_luces_a',
+    'ciudad_luces_b',
+    'ciudad_luces_c',
+    'fondo_abismo',
+    'ojo_lobo',
+    'ojo_pelaje',
+  ],
   async contar(cine) {
     await plaza(cine);
     await ciudad(cine);

@@ -57,7 +57,7 @@ export class Calle extends Exploracion {
   private roncando = false;
 
   constructor() {
-    super('Calle', ['fondo_calle_lejos', 'fondo_calle'], ANCHO_CALLE);
+    super('Calle', ['fondo_calle_lejos', 'fondo_calle', 'calle_luces'], ANCHO_CALLE);
   }
 
   /** Con Carcoma afinada, el barrio enciende sus luces. */

@@ -3,7 +3,7 @@ import { sonido } from '../audio/sonido';
 import { sacudir } from '../graficos/efectos';
 import { confirmar } from '../graficos/Eleccion';
 import { lampara, polvo } from '../graficos/escenario';
-import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { DENSIDAD, particulas, pieza, resplandor } from '../graficos/piezas';
 import {
   girarTramo,
   planCanerias,
@@ -73,7 +73,7 @@ export class Sotano extends Exploracion {
     pieza(this, MONTACARGAS.x, MONTACARGAS.y, 'montacargas');
     if (vapor === 'organo') this.despertarMontacargas();
     this.vinetas = { casas: this.montarVineta('casas'), organo: this.montarVineta('organo') };
-    this.escape = this.add.particles(0, 0, 'vapor', {
+    this.escape = particulas(this, 0, 0, 'vapor', {
       lifespan: 700,
       frequency: 60,
       scale: { start: 0.4 / DENSIDAD, end: 1.5 / DENSIDAD },
