@@ -43,7 +43,6 @@ import {
   type EstadoMina,
 } from '../src/logica/mina';
 import {
-  FONDO,
   LAMPARAS,
   moverPozo,
   planPozo,

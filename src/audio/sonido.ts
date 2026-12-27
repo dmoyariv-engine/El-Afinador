@@ -159,6 +159,44 @@ const EFECTOS = {
   ],
   farol: acorde([1046.5, 1568], 0.05, 0.3),
   derrota: [{ onda: 'triangle', desde: 260, hasta: 65, duracion: 1.2, volumen: 0.25 }],
+  // Alguien enorme respira debajo del suelo.
+  inspira: [
+    { onda: 'triangle', desde: 48, hasta: 118, duracion: 1.2, volumen: 0.2 },
+    { onda: 'sawtooth', desde: 300, hasta: 760, duracion: 1.1, volumen: 0.012 },
+  ],
+  espira: [
+    { onda: 'triangle', desde: 112, hasta: 44, duracion: 1.3, volumen: 0.2 },
+    { onda: 'sawtooth', desde: 700, hasta: 240, duracion: 1.2, volumen: 0.012 },
+  ],
+  bostezo: [
+    { onda: 'triangle', desde: 190, hasta: 420, duracion: 0.45, volumen: 0.14 },
+    { onda: 'triangle', desde: 420, hasta: 120, retraso: 0.45, duracion: 0.75, volumen: 0.14 },
+  ],
+  granBostezo: [
+    { onda: 'sawtooth', desde: 52, hasta: 150, duracion: 1.3, volumen: 0.09 },
+    { onda: 'triangle', desde: 78, hasta: 225, duracion: 1.3, volumen: 0.16 },
+    { onda: 'sawtooth', desde: 150, hasta: 40, retraso: 1.3, duracion: 1.7, volumen: 0.09 },
+    { onda: 'triangle', desde: 225, hasta: 60, retraso: 1.3, duracion: 1.7, volumen: 0.16 },
+  ],
+  aleteo: Array.from({ length: 7 }, (_, i) => ({
+    onda: 'triangle' as const,
+    desde: 760 + ((i * 370) % 420),
+    hasta: 520 + ((i * 370) % 420),
+    retraso: i * 0.055,
+    duracion: 0.05,
+    volumen: 0.035,
+  })),
+  palmada: [
+    { onda: 'square', desde: 190, hasta: 70, duracion: 0.08, volumen: 0.13 },
+    { onda: 'sawtooth', desde: 1400, hasta: 500, duracion: 0.05, volumen: 0.04 },
+  ],
+  agua: [0, 0.1, 0.17, 0.29].map((retraso, i) => ({
+    desde: 260 + i * 60,
+    hasta: 620 + i * 90,
+    retraso,
+    duracion: 0.12,
+    volumen: 0.08,
+  })),
 } as const satisfies Record<string, readonly Tono[]>;
 
 /** Sonido sintetizado con Web Audio. El navegador solo lo permite tras un toque. */

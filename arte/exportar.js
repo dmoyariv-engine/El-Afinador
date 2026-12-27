@@ -117,6 +117,7 @@ const PIEZAS = {
   palanca: [[-22, -98, 22, 12], tirador],
   montacargas: [[-68, -466, 68, 6], montacargas],
   trampilla: [[-98, -28, 98, 30], trampilla],
+  carbonera: [[-86, -70, 86, 52], carbonera],
   escala: [[-34, -4, 34, 342], escala],
   cano_recta: [[-56, -56, 56, 56], canoRecta],
   cano_codo: [[-56, -56, 56, 56], canoCodo],
@@ -347,6 +348,15 @@ const PIEZAS = {
     mini(() => (fondoCiudad(), c.translate(-700, 0), fondoTejados()), [60, 0, 1100, 632], 244, 140),
   ],
   recuerdo_ojo: [[-124, -72, 124, 72], mini(() => (c.translate(640, 330), ojoLobo(), pelajeLobo()), [220, 80, 840, 488], 244, 140)],
+  recuerdo_descenso: [[-124, -72, 124, 72], mini(() => (fondoPozo(), c.translate(640, 330), (c.scale(0.9, 0.9), cesta())), [330, 60, 620, 360], 244, 140)],
+  recuerdo_siesta: [
+    [-124, -72, 124, 72],
+    mini(() => (fondoFuellesLejos(), c.translate(640, 470), c.scale(1.9, 1.9), nariz()), [220, 90, 840, 488], 244, 140),
+  ],
+  recuerdo_suelo: [
+    [-124, -72, 124, 72],
+    mini(() => (fondoFuellesLejos(), c.translate(-560, 0), fondoFuelles(), fuellesLuces()), [100, 10, 1080, 620], 244, 140),
+  ],
   mini_llegada: [[-96, -56, 96, 56], mini(fondoLlegada)],
   mini_calle: [
     [-96, -56, 96, 56],

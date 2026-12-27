@@ -259,6 +259,11 @@ export function objetos(partida: Partida): readonly Objeto[] {
   );
 }
 
+/** Cuando solo falta despertar a Bostezo, los vecinos dejan sus puestos y esperan en la garganta. */
+export function reunidos(partida: Partida): boolean {
+  return toca(partida, 'boca') || (hecho(partida, 'boca') && !hecho(partida, 'aliento'));
+}
+
 /** Lo que se puede hacer ahora mismo y lleva al final. */
 export function pendientes(partida: Partida): readonly (Hecho | Decision)[] {
   return [

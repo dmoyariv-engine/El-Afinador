@@ -9,6 +9,7 @@ import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
 import { abrirMapa } from '../graficos/Mapa';
 import { Pensamiento } from '../graficos/Pensamiento';
+import { Polillas } from '../graficos/Polillas';
 import {
   ALTO,
   ANCHO,
@@ -63,7 +64,7 @@ interface Objeto {
   readonly ancho: number;
   readonly alto: number;
   /** Dónde se coloca el afinador para usarlo; null si no hace falta que se mueva. */
-  readonly desde: number | (() => number | null);
+  readonly desde: number | null | (() => number | null);
   readonly alUsar: () => Promise<void> | void;
   /** Lo que ocurre al tocarlo con algo en la mano. Sin esto, se usa con normalidad. */
   readonly con?: { readonly [U in Util]?: () => Promise<void> | void };
@@ -84,7 +85,13 @@ export abstract class Exploracion extends Phaser.Scene {
   protected mano!: Mano;
   /** Si es falso, los compañeros no suben ni bajan con el afinador. */
   protected companerosAlPaso = true;
-  protected companeros: (Companero)[] = [];
+  protected companeros: Companero[] = [];
+  /** Las polillas no andan detrás: revolotean encima. */
+  protected enjambre: Polillas | null = null;
+  /** Si es verdadero, los compañeros esperan fuera: por aquí no caben. */
+  protected aSolas = false;
+  /** Tamaño del afinador. En los sitios enormes se le ve de lejos. */
+  protected escala = ESCALA;
   /** Lo que se saca de la caja se lleva en la mano hasta que se gasta o se guarda. */
   protected enMano: Util | null = null;
   /** Dónde aparece quien no entra por los lados. */
@@ -120,6 +127,9 @@ export abstract class Exploracion extends Phaser.Scene {
     this.vuelveA = x ?? null;
     this.companeros = [];
     this.companerosAlPaso = true;
+    this.enjambre = null;
+    this.aSolas = false;
+    this.escala = ESCALA;
     this.enMano = null;
     this.entrada = 480;
     this.utiles = [];
@@ -147,21 +157,23 @@ export abstract class Exploracion extends Phaser.Scene {
     this.montar();
 
     const entrada = { izquierda: 0, derecha: this.ancho, dentro: this.vuelveA ?? this.entrada }[this.por];
-    this.afinador = new Afinador(this, entrada, CAMINO).setScale(ESCALA);
+    this.afinador = new Afinador(this, entrada, CAMINO).setScale(this.escala);
     if (herramientas(this.partida).includes('diapason')) this.afinador.llevarDiapason();
-    const { carcoma, zancuda, nido } = this.partida;
-    if (carcoma === 'acompana') {
-      this.acompanar(new Criatura(this, entrada, CAMINO, 'afinada'));
+    const { carcoma, zancuda, nido, polillas } = this.partida;
+    const viaja = nido === 'viaje' && hecho(this.partida, 'registro');
+    if (viaja) this.afinador.llevarNido();
+    if (!this.aSolas) {
+      if (carcoma === 'acompana') this.acompanar(new Criatura(this, entrada, CAMINO, 'afinada'));
+      if (zancuda === 'acompana') this.acompanar(new Zancuda(this, entrada, CAMINO, 'afinada'));
+      if (viaja) this.acompanar(new Guardiana(this, entrada, CAMINO, 'afinada'));
     }
-    if (zancuda === 'acompana') this.acompanar(new Zancuda(this, entrada, CAMINO, 'afinada'));
-    if (nido === 'viaje' && hecho(this.partida, 'final')) {
-      this.afinador.llevarNido();
-      this.acompanar(new Guardiana(this, entrada, CAMINO, 'afinada'));
-    }
+    if (polillas === 'acompana') this.enjambre = new Polillas(this, entrada, CAMINO - 190);
     this.zonaCaja = zonaTactil(this, entrada, CAMINO - 40, 96).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.tocarCaja(),
     );
+    // De lejos, la caja es tan pequeña que solo estorbaría al dedo.
+    if (this.escala < 1) this.zonaCaja.disableInteractive();
     this.zonaAfinador = zonaTactil(this, entrada, CAMINO - 90, 96, 170).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.pedirPista(),
@@ -204,6 +216,7 @@ export abstract class Exploracion extends Phaser.Scene {
     this.zonaAfinador.setPosition(x, y - 90);
     this.zonaCaja.setPosition(this.afinador.sitioCaja.x, y - 40);
     this.companeros.forEach((criatura, i) => this.seguir(criatura, COLA + i * FILA, delta));
+    this.enjambre?.rondar(x, y - 150 * this.escala, delta);
     this.enfocar(1 - Math.exp(-delta / SUAVIDAD_CAMARA));
     this.quieto = this.ocupado ? 0 : this.quieto + delta;
     if (this.quieto > ESPERA_AYUDA) {
@@ -320,7 +333,11 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   /** Cuenta una cinemática y vuelve a esta pantalla, ya cambiada. */
-  protected async contar(recuerdo: Recuerdo, luego?: string): Promise<void> {
+  protected async contar(
+    recuerdo: Recuerdo,
+    luego?: string,
+    x: number = this.afinador.x,
+  ): Promise<void> {
     this.cameras.main.fadeOut(500, 13, 8, 5);
     await this.esperar(540);
     verCine(this, {
@@ -328,7 +345,7 @@ export abstract class Exploracion extends Phaser.Scene {
       partida: this.partida,
       luego: {
         escena: luego ?? this.scene.key,
-        datos: { partida: this.partida, por: 'dentro', x: this.afinador.x } satisfies Llegada,
+        datos: { partida: this.partida, por: 'dentro', x } satisfies Llegada,
       },
     });
   }
@@ -532,7 +549,7 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   protected pensar(dibujos: Parameters<Pensamiento['mostrar']>[2], duracion: number): void {
-    this.pensamiento.mostrar(this.afinador.x, this.afinador.y - 176, dibujos, duracion);
+    this.pensamiento.mostrar(this.afinador.x, this.afinador.y - 135 * this.escala, dibujos, duracion);
   }
 
   /** Abre la caja, o guarda en ella lo que se lleva en la mano. */

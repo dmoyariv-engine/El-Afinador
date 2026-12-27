@@ -27,7 +27,7 @@ export class Camara extends Exploracion {
     this.entrada = 250;
     this.decorado = montarCamara(this, this.partida);
     const afinada = hecho(this.partida, 'guardiana');
-    const terminada = hecho(this.partida, 'final');
+    const terminada = hecho(this.partida, 'registro');
     this.limites = [130, terminada ? 1150 : PASO_CORTADO];
     this.guardiana = new Guardiana(this, SITIO_RIVAL, SUELO, afinada ? 'afinada' : 'oculto');
     if (terminada) this.dejarTerminada();
@@ -97,7 +97,7 @@ export class Camara extends Exploracion {
 
   protected override async alEntrar(): Promise<void> {
     if (tocaDecidir(this.partida, 'nido')) await this.decidirNido();
-    if (toca(this.partida, 'final')) await this.terminar();
+    if (toca(this.partida, 'registro')) await this.terminar();
     if (!toca(this.partida, 'guardiana')) return;
     this.guardiana.mostrar('chirriar');
     sonido.gesto('chirriar');
@@ -192,7 +192,7 @@ export class Camara extends Exploracion {
     if (nido === 'viaje') await this.llevarNido();
     if (nido === 'tubo') await this.dejarNido();
     await this.soltarRegistro();
-    this.progresar(completar(this.partida, 'final'));
+    this.progresar(completar(this.partida, 'registro'));
     // El órgano canta, y algo lo oye desde abajo.
     await this.contar('ojo', 'Inicio');
   }

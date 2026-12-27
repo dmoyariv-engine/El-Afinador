@@ -87,7 +87,7 @@ export class Inicio extends Phaser.Scene {
     const encendidas = [
       partida?.carcoma,
       partida?.vapor,
-      partida && hecho(partida, 'final'),
+      partida && hecho(partida, 'registro'),
     ].filter(Boolean).length;
     for (const parte of (['a', 'b', 'c'] as const).slice(0, encendidas)) {
       luces.push(pieza(this, 0, 0, `ciudad_luces_${parte}`));

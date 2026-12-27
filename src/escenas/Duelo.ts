@@ -23,6 +23,8 @@ export const DUELO: Record<IdCriatura, string> = {
   carcoma: 'CombateCarcoma',
   zancuda: 'CombateZancuda',
   guardiana: 'CombateGuardiana',
+  polillas: 'CombatePolillas',
+  bostezo: 'CombateBostezo',
 };
 
 /** Lo común a todos los combates: temple, acciones, herramientas, ayuda y salida. */

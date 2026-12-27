@@ -50,6 +50,20 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   torre: [0.34, ['torre_ojos', 0, 0]],
   pesa: [0.72, ['pesa_3', 0, 34]],
   cano: [0.55, ['cano_codo', 0, 0]],
+  polillas: [0.62, ['polilla_a', -22, 10], ['polilla_b', 30, -22], ['polilla_b', 34, 34]],
+  bostezo: [0.36, ['nariz', 0, 46]],
+  lampara: [0.36, ['quinque_si', 0, 40]],
+  cuerda: [0.62, ['cesta', 0, 34]],
+  carro: [0.66, ['carro', 0, 48]],
+  cuna: [1, ['cuna', 0, 26]],
+  cuero: [0.62, ['cuero_tendido', 0, 0]],
+  vela: [0.85, ['vela', 0, -4]],
+  tapon: [1, ['tapon', 0, 24]],
+  farol: [0.72, ['farol', 0, 8]],
+  patron: [0.85, ['patron', 0, 0]],
+  parche: [0.85, ['parche', 0, 0]],
+  retal: [0.85, ['retal', 0, 0]],
+  rueda: [0.9, ['rueda', 0, 0]],
 };
 
 const CENTRO = { x: 30, y: -104 };
