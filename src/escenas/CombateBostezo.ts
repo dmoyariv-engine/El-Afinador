@@ -403,7 +403,7 @@ export class CombateBostezo extends Duelo {
         return this.esperar(400);
       case 'plantada':
         sonido.efecto('llamada');
-        await this.sentarCarcoma(COMPUERTA_X[evento.en]! + 8, SUELO);
+        await this.sentarCarcoma(COMPUERTA_X[evento.en]! + 74, SUELO);
         this.anunciar();
         return;
       case 'seLevanta':
