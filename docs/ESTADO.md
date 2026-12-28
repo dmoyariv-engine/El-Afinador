@@ -50,6 +50,9 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 - **Sin conexión:** se puede añadir a la pantalla de inicio y jugar sin red. Si falla la red a media carga, se avisa con un icono y se reintenta; si falla una pantalla, vuelve a empezar desde lo guardado.
 - **Guardado:** en localStorage, en cada paso. Las partidas de los bloques 1 y 2 siguen valiendo: al continuar, el afinador aprende lo que le faltaba. Las de la demo, no.
 
+## Fallos corregidos
+- 28/12/2026: si se perdía contra Bostezo, o se cerraba el juego antes de ganarle, no se podía volver a entrar en el combate. La zona de la boca quedaba por debajo de la de caminar. Las partidas que se quedaron ahí siguen sin perder nada.
+
 ## Decisiones
 De David:
 - 26/12/2026: tras fallar en el combate 1, el gesto queda a la vista y acertar en el segundo intento suma.
