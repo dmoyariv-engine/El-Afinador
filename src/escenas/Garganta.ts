@@ -133,14 +133,16 @@ export class Garganta extends Exploracion {
       desde: 1190,
       alUsar: () => this.salir('derecha', 'columnas'),
     });
-    this.objeto({
+    const boca = this.objeto({
       x: 780,
       y: 440,
       ancho: 560,
       alto: 200,
       desde: null,
       alUsar: () => this.tocarBoca(),
-    }).setDepth(-0.5);
+    });
+    // Por debajo de las demás, pero por encima de la de caminar: si no, no le llega ningún toque.
+    this.children.moveTo(boca, 1);
     this.objeto({
       x: PULPITO.x,
       y: 400,
