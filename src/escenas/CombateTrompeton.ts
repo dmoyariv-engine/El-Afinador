@@ -82,7 +82,7 @@ export class CombateTrompeton extends Duelo {
     this.reloj = 0;
     this.escuchando = false;
     this.rutas = [];
-    this.estado = iniciarRebote(TROMPETON, ayudas(this.partida));
+    this.estado = iniciarRebote(TROMPETON, ayudas(this.partida, this.equipo));
     pieza(this, 0, 0, 'fondo_rebote');
     // Los colores tiñen la luz que entra por el ventanal.
     this.cristales = Array.from({ length: TROMPETON.cristales }, (_, i) =>

@@ -102,7 +102,7 @@ export async function confirmar(scene: Phaser.Scene, vineta: NombrePieza): Promi
   return si;
 }
 
-function oscurecer(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
+export function oscurecer(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
   const sombra = scene.add
     .rectangle(borde(scene) + ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.72)
     .setAlpha(0);

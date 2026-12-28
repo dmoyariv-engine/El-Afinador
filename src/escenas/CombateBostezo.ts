@@ -74,7 +74,7 @@ export class CombateBostezo extends Duelo {
   protected override montar(): void {
     this.jugadas = 0;
     this.escuchando = false;
-    this.estado = iniciarPulmones(BOSTEZO, ayudas(this.partida));
+    this.estado = iniciarPulmones(BOSTEZO, ayudas(this.partida, this.equipo));
     this.aire = [...this.estado.pulmones];
     pieza(this, 0, 0, 'fondo_pulmones');
     this.marcas = COMPUERTA_X.map((x) =>

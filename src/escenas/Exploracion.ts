@@ -10,6 +10,7 @@ import { Afinador } from '../graficos/Afinador';
 import { Ambiente } from '../graficos/Ambiente';
 import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
+import { formarEquipo } from '../graficos/Equipo';
 import { Mano } from '../graficos/Mano';
 import { abrirMapa } from '../graficos/Mapa';
 import { Pensamiento } from '../graficos/Pensamiento';
@@ -33,6 +34,7 @@ import { Trompeton } from '../graficos/Trompeton';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
 import {
+  candidatos,
   afinacion,
   aprender,
   barrio,
@@ -78,6 +80,8 @@ const CAJA_ABIERTA = { alto: 250, minimo: 74, fila: 132 };
 const CABEN = 9;
 /** Cada cuánto avisa un compañero de que puede echar una mano, y desde cuánta distancia. */
 const AVISO = { cada: 3600, radio: 340 };
+/** Cuánto tarda en brillar lo que se puede tocar, y cada cuánto lo hace. */
+const RELUCE = { tras: 4200, cada: 2600 };
 /** Con tantas pistas pedidas en el mismo sitio, la mano ya señala qué tocar. */
 const PISTAS_ANTES_DE_LA_MANO = 3;
 const SUAVIDAD_CAMARA = 260;
@@ -156,6 +160,11 @@ export abstract class Exploracion extends Phaser.Scene {
   private zonaAfinador!: Phaser.GameObjects.Zone;
   private zonaCaja!: Phaser.GameObjects.Zone;
   private utiles: Boton[] = [];
+  /** Lo que se puede tocar en esta pantalla, salvo las salidas. */
+  private mecanismos: Phaser.GameObjects.Zone[] = [];
+  /** Brillos dados desde que está quieto. */
+  private reluce = 0;
+  private turnoDeBrillo = 0;
   /** Compañeros que están cumpliendo una orden: no siguen al afinador. */
   private readonly mandados = new Set<Companero>();
   private readonly zonasCompanero = new Map<IdCompanero, Phaser.GameObjects.Zone>();
@@ -202,6 +211,8 @@ export abstract class Exploracion extends Phaser.Scene {
     this.enMano = null;
     this.entrada = 480;
     this.utiles = [];
+    this.mecanismos = [];
+    this.reluce = 0;
     this.mandados.clear();
     this.zonasCompanero.clear();
     this.brincos.clear();
@@ -353,12 +364,14 @@ export abstract class Exploracion extends Phaser.Scene {
   private descansar(delta: number): void {
     if (this.ocupado || this.afinador.andando) {
       this.quieto = 0;
+      this.reluce = 0;
       this.proximoAdeman = SE_ENTRETIENE_TRAS;
       this.hastaAyuda = ESPERA_AYUDA;
       return;
     }
     this.quieto += delta;
     this.explorado += delta;
+    if (this.quieto > RELUCE.tras + this.reluce * RELUCE.cada) this.relucir();
     if (this.sugerencia && this.explorado > ESPERA_MANO && this.quieto > SOSIEGO) {
       this.mano.señalar(this.sugerencia);
       this.explorado = 0;
@@ -379,6 +392,29 @@ export abstract class Exploracion extends Phaser.Scene {
     } else if (this.quieto > this.proximoAdeman) {
       this.entretenerse(elegirAdeman(this.quieto, this.ultimoAdeman, this.enMano === null));
     }
+  }
+
+  /** Un brillo pasa por algo que se puede tocar, sirva o no ahora: distingue lo que es decorado. */
+  private relucir(): void {
+    const izquierda = borde(this);
+    const aLaVista = this.mecanismos.filter(
+      ({ active, input, x }) => active && input?.enabled && x > izquierda && x < izquierda + ANCHO,
+    );
+    const zona = aLaVista[this.turnoDeBrillo++ % aLaVista.length];
+    this.reluce++;
+    if (!zona) return;
+    const luz = pieza(this, zona.x + zona.width * 0.16, zona.y - zona.height * 0.18, 'destello')
+      .setScale(0)
+      .setAngle(-30);
+    this.tweens.add({
+      targets: luz,
+      scale: 0.42 / DENSIDAD,
+      angle: 30,
+      duration: 330,
+      yoyo: true,
+      ease: 'Sine.out',
+      onComplete: () => luz.destroy(),
+    });
   }
 
   private entretenerse(ademan: Ademan): void {
@@ -406,7 +442,9 @@ export abstract class Exploracion extends Phaser.Scene {
 
   protected objeto(objeto: Objeto): Phaser.GameObjects.Zone {
     const { x, y, ancho, alto, desde, alUsar, con, pasa } = objeto;
-    return zonaTactil(this, x, y, ancho, alto).on(Phaser.Input.Events.POINTER_UP, async () => {
+    const zona = zonaTactil(this, x, y, ancho, alto);
+    if (!pasa) this.mecanismos.push(zona);
+    return zona.on(Phaser.Input.Events.POINTER_UP, async () => {
       if (!this.atender()) return;
       this.marcarToque(x, y);
       const elegido = this.enMano;
@@ -955,9 +993,10 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   protected async combatir(criatura: IdCriatura): Promise<void> {
+    const equipo = await formarEquipo(this, criatura, candidatos(this.partida, criatura));
     this.cameras.main.fadeOut(300, 20, 16, 13);
     await this.esperar(320);
-    this.scene.start(DUELO[criatura], { partida: this.partida } satisfies DatosDuelo);
+    this.scene.start(DUELO[criatura], { partida: this.partida, equipo } satisfies DatosDuelo);
   }
 
   /** La herramienta sale de su escondite, luce un momento y va a la caja. */

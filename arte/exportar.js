@@ -613,6 +613,7 @@ const PIEZAS = {
   boton_silenciar: [[-80, -80, 80, 84], placa(60, '#a8922c', 'silencio')],
   boton_usarEscenario: [[-80, -80, 80, 84], placa(60, '#77497f', 'palanca')],
   boton_escuchar: [[-80, -80, 80, 84], placa(60, '#5d4a30', 'oreja')],
+  ...Object.fromEntries(['tapa', 'lleva', 'gira', 'llena', 'alumbra'].map((h) => ['oficio_' + h, [[-36, -36, 36, 38], oficio(h)]])),
   boton_oreja: [[-80, -80, 80, 84], placaHabilidad('oreja')],
   chapa_oreja: [[-8, -8, 8, 8], chapa('oreja')],
   boton_zancada: [[-80, -80, 80, 84], placaHabilidad('zancada')],

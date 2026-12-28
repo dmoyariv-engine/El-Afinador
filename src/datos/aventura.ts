@@ -333,7 +333,7 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   ascua: [['fuego']],
   galeria: [['diapason']],
   farola: [['farola'], ['diapason', 'farola']],
-  valvulas: [['valvula'], ['ondas3', 'ondas2', 'ondas1']],
+  valvulas: [['valvula'], ['ondas2', 'ondas2', 'ondas2']],
   jaula: [['jaula']],
   caldera: [['fuego']],
   junta: [['aceitera', 'cano']],

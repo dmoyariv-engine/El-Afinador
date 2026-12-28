@@ -66,10 +66,16 @@ exports.jugar = async (nombre, opciones, guion) => {
       await dormir(60);
     }
   };
+  /** Verdadero si hay que escoger con quién se entra en un combate. */
+  const escogiendo = () =>
+    pagina.evaluate(() =>
+      window.S()?.children.list.some((o) => o.list?.[2]?.frame?.name?.startsWith?.('oficio_')),
+    );
   m.libre = async (max = 45000) => {
     const desde = Date.now();
     for (;;) {
       if ((await m.clave()) === 'Cine') throw new Error('Cine');
+      if (await escogiendo()) throw new Error('escogiendo equipo');
       const libre = await pagina.evaluate(() => {
         const s = window.S();
         return !!s && s.ocupado === false && s.sys.settings.status === 5;
@@ -178,7 +184,7 @@ exports.jugar = async (nombre, opciones, guion) => {
   /** Hace lo que señala la mano hasta que ocurre algo. */
   m.seguir = async (cual, { cada = 0, max = 70 } = {}) => {
     for (let i = 0; i < max; i++) {
-      if ((await m.clave()) === 'Cine') return;
+      if (await m.fuera()) return;
       if (await m.hecho(cual)) {
         m.decir(`${cual} en ${i} toques`);
         return;
@@ -197,7 +203,7 @@ exports.jugar = async (nombre, opciones, guion) => {
     throw new Error(`no se resuelve ${cual}`);
   };
   /** Verdadero si ha empezado una cinemática o un combate. */
-  m.fuera = async () => /^(Cine|Combate)/.test((await m.clave()) ?? '');
+  m.fuera = async () => /^(Cine|Combate)/.test((await m.clave()) ?? '') || (await escogiendo());
   m.ir = async (destino) => {
     const desde = await pagina.evaluate(() => window.S().partida.pantalla);
     const salida = SALIDAS[`${desde}-${destino}`];
@@ -232,9 +238,21 @@ exports.jugar = async (nombre, opciones, guion) => {
     await m.pulsar(640 + (cual - (de - 1) / 2) * (de > 2 ? 412 : 536), 360);
     await dormir(300);
   };
+  /** Entra en un combate. Si hay que escoger con quién, da por buenos a los que ya están. */
+  m.entrar = async (escena) => {
+    for (let i = 0; i < 400 && (await m.clave()) !== escena && !(await escogiendo()); i++) {
+      await dormir(100);
+    }
+    if (await escogiendo()) {
+      await dormir(700);
+      await m.foto('equipo');
+      await m.pulsar(640, 606);
+    }
+    await m.en(escena);
+  };
   /** Gana un combate con su propio plan. */
   m.duelo = async (escena, vuelve) => {
-    await m.en(escena);
+    await m.entrar(escena);
     await m.libre();
     await m.foto(escena);
     const { logica, plan, toque } = DUELOS[escena];

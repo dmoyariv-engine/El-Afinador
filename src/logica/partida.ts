@@ -13,7 +13,8 @@ import {
   type Pantalla,
   type Rumbo,
 } from '../datos/aventura';
-import type { IdCompanero } from '../datos/companeros';
+import { OFICIOS, type IdCompanero } from '../datos/companeros';
+import type { IdCriatura } from '../datos/criaturas';
 import { HABILIDADES, SE_APRENDE_DE, type Habilidad } from '../datos/habilidades';
 import type { Herramienta } from '../datos/herramientas';
 import { HALLAZGOS, OBJETOS, SE_GASTA_EN, type Hallazgo, type Objeto } from '../datos/objetos';
@@ -513,8 +514,12 @@ export interface Ayudas extends Required<Preparacion> {
   readonly calma: boolean;
 }
 
-/** Lo que las decisiones anteriores cambian en los combates que vienen después. */
-export function ayudas(partida: Partida): Ayudas {
+/** Quiénes, de los que viajan, sirven de algo en un combate. */
+export const candidatos = (partida: Partida, criatura: IdCriatura): readonly IdCompanero[] =>
+  viajan(partida).filter((quien) => quien in OFICIOS[criatura]);
+
+/** Lo que las decisiones anteriores cambian en los combates que vienen después, y con quién se entra. */
+export function ayudas(partida: Partida, equipo = viajan(partida)): Ayudas {
   return {
     herramientas: [
       ...herramientas(partida),
@@ -535,7 +540,7 @@ export function ayudas(partida: Partida): Ayudas {
     // Sin campana de alarma, nadie avisa de que llega.
     impulso: partida.metal === 'campana',
     // Quien tiene su historia resuelta acude dos veces.
-    companeros: viajan(partida).flatMap((quien) =>
+    companeros: equipo.flatMap((quien) =>
       (quien === 'carcoma' && hecho(partida, 'remiendo')) ||
       (quien === 'zancuda' && hecho(partida, 'compas')) ||
       (quien === 'guardiana' && hecho(partida, 'consuelo')) ||

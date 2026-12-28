@@ -7,7 +7,14 @@ import {
   TUBOS_CON_AIRE,
   TUBOS_GALERIA,
 } from '../src/datos/aventura';
-import { AIRE_INICIAL, afinado, girar, planAire, type Aire } from '../src/logica/aire';
+import {
+  abrirValvula,
+  AIRE_INICIAL,
+  CABEN,
+  planAire,
+  UNISONO,
+  type Aire,
+} from '../src/logica/aire';
 import {
   alAlcance,
   BALANZA_INICIAL,
@@ -112,22 +119,30 @@ describe('calle: los ronquidos y la cesta', () => {
 });
 
 describe('galería: tres tubos que comparten el aire', () => {
-  it('se resuelve desde cualquier situación, y al principio hacen falta seis toques', () => {
-    const estados = alcanzables<Aire>(AIRE_INICIAL, (aire) => aire.map((_, i) => girar(aire, i)));
-    expect(estados).toHaveLength(64);
-    for (const aire of estados) expect(planAire(aire)).not.toBeNull();
+  it('desde cualquier reparto se llega al unísono, y no es cosa de dos toques', () => {
+    const estados = alcanzables<Aire>(AIRE_INICIAL, (aire) =>
+      aire.map((_, i) => abrirValvula(aire, i)),
+    );
+    expect(estados.length).toBeGreaterThan(5);
+    for (const aire of estados) {
+      expect(planAire(aire)).not.toBeNull();
+      aire.forEach((ondas, i) => expect(ondas).toBeLessThanOrEqual(CABEN[i]!));
+    }
     expect(planAire(AIRE_INICIAL)).toHaveLength(6);
   });
 
-  it('mover un tubo desajusta el siguiente', () => {
-    const tras = girar(AIRE_INICIAL, 0);
-    expect(tras[0]).toBe(AIRE_INICIAL[0]! - 1);
-    expect(tras[1]).toBe(AIRE_INICIAL[1]! + 1);
-    expect(tras[2]).toBe(AIRE_INICIAL[2]);
-    expect(afinado(tras)).toBe(false);
+  it('el aire ni se crea ni se pierde: lo que sale de un tubo entra en el siguiente', () => {
+    const suma = (aire: Aire): number => aire.reduce((a, b) => a + b, 0);
+    AIRE_INICIAL.forEach((_, i) => {
+      expect(suma(abrirValvula(AIRE_INICIAL, i))).toBe(suma(AIRE_INICIAL));
+    });
+    expect(suma(AIRE_INICIAL)).toBe(UNISONO * CABEN.length);
+    // Un tubo vacío no sopla, y a uno lleno no le cabe más.
+    expect(abrirValvula([0, 3, 2], 0)).toEqual([0, 3, 2]);
+    expect(abrirValvula([1, 3, 2], 1)).toEqual([1, 3, 2]);
   });
 
-  it('los tubos con aire son tres distintos', () => {
+  it('los tres tubos con válvula están en la galería', () => {
     expect(new Set(TUBOS_CON_AIRE).size).toBe(AIRE_INICIAL.length);
     for (const tubo of TUBOS_CON_AIRE) expect(tubo).toBeLessThan(TUBOS_GALERIA);
   });

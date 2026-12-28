@@ -55,7 +55,7 @@ export class CombateZancuda extends Duelo {
   protected override montar(): void {
     this.jugadas = 0;
     this.escuchando = false;
-    this.estado = iniciarZancos(ZANCUDA, ayudas(this.partida));
+    this.estado = iniciarZancos(ZANCUDA, ayudas(this.partida, this.equipo));
     pieza(this, 0, 0, 'fondo_zancos');
     this.luces = Array.from({ length: ZANCUDA.tablas }, (_, i) =>
       pieza(this, lugar(i), 579, 'tabla_luz').setAlpha(0).setBlendMode(Phaser.BlendModes.ADD),

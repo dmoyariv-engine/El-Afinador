@@ -32,6 +32,7 @@ Se les da una orden tocándolos, o desde la caja de herramientas, y después se 
 | **Guardiana** | Alumbrar | Su farol no lo tapan las polillas | Contra las Polillas, abre su farol un turno. Contra Bostezo, aletea y llena un poco el pulmón que se elija |
 | **Polillas** | Llegar lejos | Su polvo da sueño | Mueven una válvula que está lejos |
 
+- Antes de cada combate se eligen dos entre quienes hacen algo allí; una chapa enseña qué. Si solo hay uno o dos, entran sin preguntar.
 - Llamar a un compañero cuesta una acción. Con su historia resuelta (el remiendo de Carcoma, el huevo de la Guardiana), se le puede llamar dos veces.
 - Sustituye a las ayudas automáticas de antes (un soplido más o el primer golpe parado).
 - Todos los combates se siguen pudiendo ganar sin compañía ni habilidades. Con ellas son más cortos, y jugando al azar no se gana más del 8 %.

@@ -78,7 +78,7 @@ export class CombatePolillas extends Duelo {
     this.jugadas = 0;
     this.escuchando = false;
     this.farolera = null;
-    this.estado = iniciarEnjambre(POLILLAS, ayudas(this.partida));
+    this.estado = iniciarEnjambre(POLILLAS, ayudas(this.partida, this.equipo));
     const { datos } = this.estado;
     pieza(this, 0, 0, 'fondo_enjambre');
     polvo(this);

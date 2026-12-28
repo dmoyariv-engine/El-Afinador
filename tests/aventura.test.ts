@@ -14,6 +14,7 @@ import {
   afinacion,
   aprender,
   ayudas,
+  candidatos,
   completar,
   decidir,
   guardar,
@@ -349,6 +350,17 @@ describe('lo que cambia según lo hecho', () => {
       const { herramientas, companeros } = ayudas(partida);
       expect(herramientas.filter((h) => h === 'fuelle')).toHaveLength(acompana ? 1 : 2);
       expect(companeros.filter((quien) => quien === 'carcoma')).toHaveLength(acompana ? 2 : 0);
+    }
+  });
+
+  it('solo se elige entre quienes hacen algo en ese combate, y entran los elegidos', () => {
+    for (const partida of METALES) {
+      const viajeros = viajan(partida);
+      expect(candidatos(partida, 'carcoma')).toEqual([]);
+      for (const quien of candidatos(partida, 'trompeton')) expect(viajeros).toContain(quien);
+      if (!viajeros.includes('zancuda') || !viajeros.includes('carcoma')) continue;
+      expect(new Set(ayudas(partida, ['zancuda']).companeros)).toEqual(new Set(['zancuda']));
+      expect(ayudas(partida, []).companeros).toEqual([]);
     }
   });
 

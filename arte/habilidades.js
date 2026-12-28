@@ -12,6 +12,15 @@ Object.assign(IC,{
 });
 // Lo que le enseñan las criaturas se distingue de lo que lleva en la caja por su orla de esmalte.
 const placaHabilidad=h=>()=>{c.save();pieza(eli(0,0,72,71,1.2),{base:COLOR_HABILIDAD[h],tex:[['mancha',.5],'grano'],vol:.7,trama:.3,borde:5,tinta:2.4});c.scale(.86,.86);placa(60,'#3b2c1e',h)();c.restore()};
+// Lo que hace cada compañero en un combate: hacer de escudo, llevar en volandas, girar cosas, llenar de aire, alumbrar.
+Object.assign(IC,{
+ oficio_tapa(){relleno(tiembla(sm([[0,-36],[30,-26],[28,6],[0,36],[-28,6],[-30,-26]],true,4),.5));linea([[0,-26],[0,24]],4,1,'#3b2c1e',false)},
+ oficio_lleva(){trazo([[-34,22],[-22,-14],[4,-26],[24,-8]],6);relleno(tiembla(lin([[12,-6],[38,-12],[28,16]]),.4));linea([[-44,34],[-22,34]],5,1,'#f0dcae',false);linea([[18,34],[42,34]],5,1,'#f0dcae',false)},
+ oficio_gira(){trazo([[-26,10],[-24,-16],[2,-28],[24,-14]],6);trazo([[26,-8],[24,18],[-2,29],[-24,16]],6);relleno(tiembla(lin([[14,-10],[36,-22],[34,2]]),.4));relleno(tiembla(lin([[-14,12],[-36,24],[-34,0]]),.4))},
+ oficio_llena(){relleno(eli(-14,16,12,11,.4));relleno(eli(4,8,16,15,.4));relleno(eli(22,18,11,10,.4));linea([[2,-10],[2,-30]],6,1,'#f0dcae',false);relleno(tiembla(lin([[-12,-20],[2,-40],[16,-20]]),.4))},
+ oficio_alumbra(){relleno(eli(0,4,14,15,.4));for(let i=0;i<8;i++){const a=i*.785;linea([[Math.cos(a)*23,4+Math.sin(a)*23],[Math.cos(a)*36,4+Math.sin(a)*36]],5,1,'#f3e2b8',false)}},
+});
+const oficio=h=>()=>{c.save();c.scale(.48,.48);placa(60,'#4a3520','oficio_'+h)();c.restore()};
 // Chapa del gorro. Origen en el centro.
 const chapa=h=>()=>{pieza(eli(0,0,5.4,5.3,.2),{base:'#d8b25e',tex:[],vol:.8,borde:1,tinta:1.4});pieza(eli(0,0,3.6,3.5,.15),{base:COLOR_HABILIDAD[h],tex:[],vol:.7,borde:0,tinta:.9});c.fillStyle='rgba(255,245,215,.85)';c.beginPath();c.arc(-1.2,-1.3,1,0,7);c.fill()};
 

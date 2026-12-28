@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import type { Pantalla } from '../datos/aventura';
+import type { IdCompanero } from '../datos/companeros';
 import type { IdCriatura } from '../datos/criaturas';
 import type { Herramienta } from '../datos/herramientas';
 import type { Recurso } from '../datos/objetos';
@@ -20,6 +21,8 @@ import { ponerPausa } from './Pausa';
 
 export interface DatosDuelo {
   readonly partida: Partida;
+  /** Con quién se entra. */
+  readonly equipo: readonly IdCompanero[];
 }
 
 /** Nombre de la escena de cada combate. */
@@ -91,6 +94,7 @@ export function dondeActua(
 /** Lo común a todos los combates: temple, acciones, herramientas, compañeros, ayuda y salida. */
 export abstract class Duelo extends Phaser.Scene {
   protected partida!: Partida;
+  protected equipo!: readonly IdCompanero[];
   protected afinador!: Afinador;
   protected mano!: Mano;
   protected temple!: Marcador;
@@ -115,8 +119,9 @@ export abstract class Duelo extends Phaser.Scene {
     super(DUELO[criatura]);
   }
 
-  init({ partida }: DatosDuelo): void {
+  init({ partida, equipo }: DatosDuelo): void {
     this.partida = partida;
+    this.equipo = equipo;
     this.casillas = [];
     this.destinos = [];
     this.pidiendo = null;
@@ -446,7 +451,7 @@ export abstract class Duelo extends Phaser.Scene {
 
   /** Algo ha fallado: el combate empieza otra vez. */
   recomenzar(): void {
-    this.scene.restart({ partida: this.partida } satisfies DatosDuelo);
+    this.scene.restart({ partida: this.partida, equipo: this.equipo } satisfies DatosDuelo);
   }
 
   /** Después de cada jugada: cuánto se ha afinado ya la criatura, de 0 a 1. Se oye en su música. */

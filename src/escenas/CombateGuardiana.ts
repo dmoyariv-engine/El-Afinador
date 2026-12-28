@@ -77,7 +77,7 @@ export class CombateGuardiana extends Duelo {
   protected override montar(): void {
     this.jugadas = 0;
     this.escuchando = false;
-    this.estado = iniciarAcecho(GUARDIANA, ayudas(this.partida));
+    this.estado = iniciarAcecho(GUARDIANA, ayudas(this.partida, this.equipo));
     pieza(this, 0, 0, 'fondo_acecho');
     polvo(this);
     this.bocas = BOCAS.map(({ x, y, metal }) =>

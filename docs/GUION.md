@@ -76,8 +76,8 @@ La torre alumbra hacia donde hay ruido. Así se descubren los tres signos que fa
 - El campanario del medio no es un campanario. El **diapasón** a su lado lo despierta, y deja un paso al desván.
 
 ### 5. Galería
-El **diapasón** descubre tres tubos que comparten el aire: cada cuarto de vuelta le quita una onda a uno y se la pasa al siguiente. Hay que dejarlos a todos sin ondas.
-- Solución más corta: **cuarto tubo, dos veces; primero, tres; tercero, una**.
+El **diapasón** descubre tres tubos de distinto tamaño que se pasan el aire en corro: del cuarto al primero, del primero al tercero y del tercero al cuarto. Cada válvula sopla todo lo que le cabe al siguiente. Hay que dejarlos al unísono, con el aire en la marca de tiza de cada uno.
+- Solución más corta: **cuarto tubo, tercero, primero, tercero, cuarto, primero**.
 - En los otros dos tubos vive un vecino, que protesta.
 - Al parar el vapor, baja la jaula con el **fuelle**.
 
