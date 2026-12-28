@@ -43,7 +43,7 @@ export interface DatosGuardiana {
   /** Golpear un tubo en un puesto hace ruido en otra zona. */
   readonly tubos: readonly { readonly puesto: number; readonly zona: Zona }[];
   readonly barrido: readonly Zona[];
-  /** Barrido desde que hay dos telas en el nido: casi no aparta la vista de él. */
+  /** Barrido desde que solo le falta una tela: casi no aparta la vista de él. */
   readonly barridoNervioso: readonly Zona[];
   /** Turnos que se queda mirando hacia un ruido. */
   readonly turnosRuido: number;
@@ -54,7 +54,7 @@ export const GUARDIANA: DatosGuardiana = {
   nido: 3,
   salida: 1,
   columnas: [1, 5],
-  telas: [0, 4, 6],
+  telas: [0, 6],
   zonas: { izquierda: [0, 1, 2], centro: [2, 3, 4], derecha: [4, 5, 6] },
   tubos: [
     { puesto: 1, zona: 'derecha' },

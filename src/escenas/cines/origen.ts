@@ -7,6 +7,7 @@ import type { Cine, Guion } from '../Cine';
 
 /** Lo que pasó antes de que empiece el juego: la nota, el aullido y el tubo del correo. */
 export const origen: Guion = {
+  grupo: 'barrio1',
   fondos: [
     'fondo_nave',
     'fondo_ciudad',

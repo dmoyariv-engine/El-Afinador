@@ -108,7 +108,7 @@ Vacío hasta que Zancuda despierta. **Combate 2: Zancuda.** Después, tercera de
 | | Carcoma | Zancuda | Guardiana |
 | --- | --- | --- | --- |
 | **Tipo** | Memoria | Posición | Sigilo |
-| **Qué se hace** | Aprender un patrón y responder a cada gesto | Moverse por siete tablas y tensar las cuatro patas | Llevar tres telas rojas al nido |
+| **Qué se hace** | Aprender un patrón y responder a cada gesto | Moverse por siete tablas y tensar las cuatro patas | Llevar dos telas rojas al nido |
 | **Qué se ve** | Los gestos ya aprendidos | Dónde va a pisar cada pata | Hacia dónde mirará después |
 | **Qué quita temple** | Fallar | Que una pata caiga encima; se suelta la última tensada | Que lo vea; la tela que llevaba queda donde estaba |
 | **La gracia** | Acertar sin escuchar | Una pata tensada ocupa su tabla para siempre, salvo que se afloje | Golpear un tubo hace ruido en el otro lado y atrae la mirada |

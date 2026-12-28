@@ -100,7 +100,17 @@ export class CombateZancuda extends Duelo {
         this.tocarPie(i),
       );
     }
-    this.ayuda = this.ponerAyuda(74, 90, () => this.senalarPlan());
+    this.ayuda = this.ponerAyuda(74, 90, {
+      peligro: () =>
+        moverZancos(this.estado, { tipo: 'esperar' }).eventos.some(({ tipo }) => tipo === 'pisado')
+          ? [{ x: lugar(this.estado.sitio), y: SUELO - 30 }]
+          : [],
+      meta: () => {
+        const toca = planZancos(this.estado)?.find((accion) => accion.tipo === 'tocarPata');
+        return toca ? this.zancuda.sitioMariposa(toca.pata) : null;
+      },
+      jugada: () => this.senalarPlan(),
+    });
     this.pasar = new Boton(this, 1196, 660, {
       icono: 'esperar',
       lado: 112,
@@ -229,6 +239,7 @@ export class CombateZancuda extends Duelo {
     for (const luz of this.luces) luz.setAlpha(0);
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
     this.estado = estado;
+    this.afina(estado.patas.filter(({ tensada }) => tensada).length / estado.patas.length);
     for (const evento of eventos) await this.representar(evento);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }

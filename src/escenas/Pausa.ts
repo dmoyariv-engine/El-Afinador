@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { Boton } from '../graficos/Boton';
 import { Interruptor, Volumen } from '../graficos/controles';
-import { ALTO, ANCHO, encuadrar, pieza } from '../graficos/piezas';
+import { ALTO, ANCHO, encuadrar, pieza, traerGrupo } from '../graficos/piezas';
 import { ajustes, cambiarAjustes, VOLUMEN_MAXIMO } from '../movil/ajustes';
 
 export interface DatosPausa {
@@ -103,6 +103,8 @@ export function ponerPausa(scene: Phaser.Scene): Boton {
 
 export function abrirPausa(scene: Phaser.Scene, enMenu = false): void {
   sonido.efecto('boton');
-  scene.scene.pause();
-  scene.scene.launch('Pausa', { desde: scene.scene.key, enMenu } satisfies DatosPausa);
+  void traerGrupo(scene, 'menu').then(() => {
+    scene.scene.pause();
+    scene.scene.launch('Pausa', { desde: scene.scene.key, enMenu } satisfies DatosPausa);
+  });
 }

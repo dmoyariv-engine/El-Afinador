@@ -7,6 +7,7 @@ import {
   ALTO,
   ANCHO,
   cargarFondos,
+  cargarGrupos,
   DENSIDAD,
   encuadrar,
   type NombrePieza,
@@ -14,7 +15,7 @@ import {
   pieza,
 } from '../graficos/piezas';
 import { zonaTactil } from '../graficos/zona';
-import { afinacion, hecho, nuevaPartida, type Partida } from '../logica/partida';
+import { afinacion, barrio, hecho, nuevaPartida, type Partida } from '../logica/partida';
 import { ajustes } from '../movil/ajustes';
 import { cargarPartida, RECUERDOS, recuerdosVistos, type Recuerdo } from '../movil/guardado';
 import { llenarPantalla, puedeLlenarPantalla } from '../movil/pantalla';
@@ -40,6 +41,7 @@ export class Inicio extends Phaser.Scene {
   }
 
   preload(): void {
+    cargarGrupos(this, ['menu']);
     cargarFondos(this, ['fondo_ciudad', 'ciudad_luces_a', 'ciudad_luces_b', 'ciudad_luces_c']);
   }
 
@@ -77,7 +79,8 @@ export class Inicio extends Phaser.Scene {
     this.poner(1040, 612, 'recuerdos', 'texto_recuerdos', 0.66, () => this.abrirRecuerdos());
     this.poner(1190, 612, 'ajustes', 'texto_ajustes_pie', 0.66, () => abrirPausa(this, true));
     this.ponerPantallaCompleta();
-    sonido.musica(guardada ? afinacion(guardada) : 0);
+    sonido.musica(guardada ? afinacion(guardada) : 0, guardada ? barrio(guardada) : 0);
+    sonido.ambiente('llegada');
     this.cameras.main.fadeIn(350, 20, 16, 13);
   }
 

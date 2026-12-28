@@ -10,6 +10,7 @@ const FAROLAS = [560, 1220, 1790, 1970];
 
 /** Afinada Carcoma, el barrio se enciende. Alguien lo mira desde un tejado y no se alegra. */
 export const despertar: Guion = {
+  grupo: 'barrio1',
   fondos: [
     'fondo_calle_lejos',
     'fondo_calle',
@@ -51,7 +52,7 @@ async function calle(cine: Cine): Promise<void> {
     cine.encuadre({ x: 660 }, { x: 1900 }, 9000);
   });
   await cine.esperar(500);
-  sonido.concierto(2);
+  sonido.concierto(2, 1);
   cine.tweens.add({ targets: noche, fillAlpha: 0, duration: 7600 });
   for (const [i, luz] of luces.entries()) {
     sonido.efecto('farol');
@@ -62,12 +63,26 @@ async function calle(cine: Cine): Promise<void> {
       520,
       (['paseante_a', 'paseante_b', 'paseante_c'] as const)[i % 3]!,
     );
-    cine.tweens.add({ targets: vecino, y: 500, duration: 260, yoyo: true, repeat: -1, ease: 'Quad.out' });
+    cine.tweens.add({
+      targets: vecino,
+      y: 500,
+      duration: 260,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Quad.out',
+    });
     FAROLAS.forEach((x, n) => {
       if (x < TRAMOS[i + 1]!) cambiarPieza(farolillos[n]!, 'farolillo_si');
     });
     if (i === 3) {
-      cine.tweens.add({ targets: corcho, y: 500, duration: 300, yoyo: true, hold: 1500, ease: 'Back.out' });
+      cine.tweens.add({
+        targets: corcho,
+        y: 500,
+        duration: 300,
+        yoyo: true,
+        hold: 1500,
+        ease: 'Back.out',
+      });
     }
     await cine.esperar(900);
   }

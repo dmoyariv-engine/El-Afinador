@@ -574,4 +574,15 @@ function dibujarHoja({ lado, alto, suyas }) {
   for (const [nombre, [, x, y]] of suyas) pincel.drawImage(lienzoDe(nombre), x, y);
   return hoja.toDataURL('image/webp', 0.9);
 }
+
+/** Icono del juego: el afinador asomado a la boca de un tubo. Lo que importa cabe en el círculo central. */
+function dibujarIcono(lado) {
+  const lienzo = document.createElement('canvas');
+  lienzo.width = lienzo.height = lado;
+  c = lienzo.getContext('2d');
+  c.scale(lado / 200, lado / 200);
+  sem = 41;
+  icono();
+  return lienzo.toDataURL('image/png');
+}
 window.listo = true;

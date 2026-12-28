@@ -5,7 +5,17 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #14100d;
+  /* Los tubos del órgano, casi a oscuras: en un móvil alargado se ven a los lados. */
+  background:
+    linear-gradient(90deg, #14100d99, #14100d22 12%, #14100d22 88%, #14100d99),
+    repeating-linear-gradient(
+      90deg,
+      #0f0a07 0 4px,
+      #2a1c10 9px,
+      #4a3419 17px,
+      #2e1f11 26px,
+      #150e08 33px 36px
+    );
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -46,6 +56,33 @@ body {
 #girar .telefono {
   transform-origin: 60px 60px;
   animation: girar 2.4s ease-in-out infinite;
+}
+
+/* Falta algo de la red: se toca para volver a intentarlo. */
+#red {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  place-items: center;
+  border: 0;
+  background: #14100d;
+}
+
+#red[data-visible] {
+  display: grid;
+}
+
+#red svg {
+  width: min(26vmin, 160px);
+  fill: none;
+  stroke: #d9a441;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+#red .corte {
+  stroke: #c0563a;
 }
 
 @keyframes girar {

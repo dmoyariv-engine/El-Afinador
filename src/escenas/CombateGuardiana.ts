@@ -30,7 +30,7 @@ import {
   type EventoAcecho,
 } from '../logica/acecho';
 import { ayudas } from '../logica/partida';
-import { Duelo } from './Duelo';
+import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -54,7 +54,7 @@ const LARGO_HAZ = 480;
 const LECCION = 4;
 const NOTAS = ['largo', 'mediano', 'corto'] as const;
 
-/** Combate 3: devolver tres telas al nido sin que la Guardiana lo vea. Las reglas están en logica/acecho. */
+/** Combate 3: devolver las telas al nido sin que la Guardiana lo vea. Las reglas están en logica/acecho. */
 export class CombateGuardiana extends Duelo {
   private estado!: EstadoAcecho;
   private guardiana!: Guardiana;
@@ -114,10 +114,22 @@ export class CombateGuardiana extends Duelo {
     BOCAS.forEach(({ x, y }, i) => {
       zonaTactil(this, x, y, 104, 120).on(Phaser.Input.Events.POINTER_UP, () => this.tocarTubo(i));
     });
-    this.ayuda = this.ponerAyuda(74, 90, () => {
+    this.ayuda = this.ponerAyuda(74, 90, {
       // Si está encima de una tela, tocarlo es recogerla.
-      if (puedeTela(this.estado)) void this.jugar({ tipo: 'tela' });
-      else this.senalarPlan();
+      actuar: () => {
+        if (!puedeTela(this.estado)) return false;
+        void this.jugar({ tipo: 'tela' });
+        return true;
+      },
+      peligro: () =>
+        moverAcecho(this.estado, { tipo: 'esperar' }).eventos.some(({ tipo }) => tipo === 'visto')
+          ? [{ x: lugar(this.estado.puesto), y: SUELO - 80 }]
+          : [],
+      meta: () => {
+        const puesto = dondeActua(planAcecho(this.estado), this.estado.puesto);
+        return puesto === null ? null : { x: lugar(puesto), y: SUELO - 40 };
+      },
+      jugada: () => this.senalarPlan(),
     });
     this.pasar = new Boton(this, 1212, 400, {
       icono: 'esperar',
@@ -315,6 +327,7 @@ export class CombateGuardiana extends Duelo {
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
     const antes = this.estado;
     this.estado = estado;
+    this.afina(estado.telas.filter((tela) => tela === 'nido').length / estado.telas.length);
     for (const evento of eventos) await this.representar(evento, antes);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }
@@ -333,7 +346,7 @@ export class CombateGuardiana extends Duelo {
         this.afinador.actuar();
         this.tweens.add({
           targets: tela,
-          x: NIDO.x + (evento.tela - 1) * 34,
+          x: NIDO.x + (evento.tela - 0.5) * 48,
           y: NIDO.y - 20,
           scale: 0.7 / DENSIDAD,
           duration: 380,

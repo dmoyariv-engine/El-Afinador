@@ -8,6 +8,7 @@ const BARRIGA = { x: 1230, y: 560 };
 
 /** La cesta baja por el hueco y se abre el barrio de los Fuelles, dormido sobre un suelo que respira. */
 export const descenso: Guion = {
+  grupo: 'barrio2',
   fondos: ['fondo_abismo', 'fondo_fuelles_lejos', 'fondo_fuelles', 'panza'],
   async contar(cine) {
     await bajada(cine);
@@ -16,7 +17,12 @@ export const descenso: Guion = {
 };
 
 /** El afinador en su cesta, colgado de la cuerda. */
-function montarCesta(cine: Cine, x: number, y: number, tamano: number): Phaser.GameObjects.Container {
+function montarCesta(
+  cine: Cine,
+  x: number,
+  y: number,
+  tamano: number,
+): Phaser.GameObjects.Container {
   const cuerda = cine.add.rectangle(0, -150, 6, 1700, 0x9a7a48).setOrigin(0.5, 1);
   const afinador = new Afinador(cine, 0, -34).setScale(0.9);
   const cesta = cine.poner(0, 0, 'cesta');
@@ -97,7 +103,13 @@ async function barrio(cine: Cine): Promise<void> {
       yoyo: true,
       ease: 'Sine.inOut',
     });
-    cine.tweens.add({ targets: vecinos, y: '-=16', duration: 1300, yoyo: true, ease: 'Sine.inOut' });
+    cine.tweens.add({
+      targets: vecinos,
+      y: '-=16',
+      duration: 1300,
+      yoyo: true,
+      ease: 'Sine.inOut',
+    });
   };
   await cine.esperar(1500);
   sonido.efecto('inspira');

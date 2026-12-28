@@ -18,6 +18,7 @@ const VECINOS: readonly (readonly [NombrePieza, number, number])[] = [
 
 /** Cierre del segundo acto: el suelo del barrio abre los ojos y se levanta. */
 export const suelo: Guion = {
+  grupo: 'barrio2',
   fondos: [
     'fondo_fuelles_lejos',
     'fondo_fuelles',
@@ -58,7 +59,8 @@ async function parpados(cine: Cine): Promise<void> {
     montarPlaza(cine, true);
     panza = cine.poner(1230, 560, 'panza');
     for (const [nombre, x, tamano] of VECINOS) vecinos.push(cine.poner(x, 512, nombre, tamano));
-    for (const x of [1080, 1380]) ojos.push(cine.poner(x, 640, 'parpado_cara_no', 0.95).setAlpha(0));
+    for (const x of [1080, 1380])
+      ojos.push(cine.poner(x, 640, 'parpado_cara_no', 0.95).setAlpha(0));
     cine.encuadre({ x: 1230, y: 380, zoom: 1.04 }, { x: 1230, y: 476, zoom: 1.5 }, 4800);
   });
   for (let i = 0; i < 2; i++) {
@@ -131,7 +133,7 @@ async function quedarse(cine: Cine): Promise<void> {
   let bostezo!: Phaser.GameObjects.Image;
   await cine.plano(() => (bostezo = alzar(cine, 'bostezo_alzado')));
   await subir(cine, bostezo);
-  sonido.concierto(2);
+  sonido.concierto(2, 2);
   for (let i = 0; i < 3; i++) {
     cine.tweens.add({
       targets: bostezo,
@@ -158,7 +160,14 @@ async function marcharse(cine: Cine): Promise<void> {
     cine.poner(ALZADO.x, 560, 'hueco_plaza');
     for (const [i, [nombre, , tamano]] of VECINOS.entries()) {
       const vecino = cine.poner(800 + i * 96, 662 + (i % 2) * 10, nombre, tamano * 1.1);
-      cine.tweens.add({ targets: vecino, y: '-=22', duration: 280, yoyo: true, repeat: -1, delay: i * 70 });
+      cine.tweens.add({
+        targets: vecino,
+        y: '-=22',
+        duration: 280,
+        yoyo: true,
+        repeat: -1,
+        delay: i * 70,
+      });
     }
     const luz = cine.poner(2080, 380, 'destello', 14).setTint(0xfff0c8).setBlendMode('ADD');
     cine.tweens.add({ targets: luz, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
@@ -197,7 +206,7 @@ async function soplo(cine: Cine): Promise<void> {
     cine.encuadre({ x: 640, y: 460, zoom: 1.4 }, { x: 640, y: 270, zoom: 1.25 }, 4200);
   });
   sonido.efecto('soplido');
-  sonido.concierto(1);
+  sonido.concierto(1, 2);
   await cine.esperar(3600);
 }
 

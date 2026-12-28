@@ -8,6 +8,7 @@ const PIE = 570;
 
 /** Cuatro farolas de la calle levantan el pie: eran las patas de alguien que dormía en los tejados. */
 export const marcha: Guion = {
+  grupo: 'barrio1',
   fondos: [
     'fondo_calle_lejos',
     'fondo_calle',
@@ -36,19 +37,23 @@ async function calle(cine: Cine): Promise<void> {
       pata.add([poste, luz]);
       patas.push(pata);
     }
-    ([
-      [1290, 'paseante_a'],
-      [1470, 'paseante_b'],
-      [1680, 'paseante_c'],
-      [1880, 'paseante_a'],
-    ] as const).forEach(([x, nombre]) => vecinos.push(cine.poner(x, 610, nombre, 1.2)));
+    (
+      [
+        [1290, 'paseante_a'],
+        [1470, 'paseante_b'],
+        [1680, 'paseante_c'],
+        [1880, 'paseante_a'],
+      ] as const
+    ).forEach(([x, nombre]) => vecinos.push(cine.poner(x, 610, nombre, 1.2)));
     cine.encuadre({ x: 1640 }, { x: 1660, y: 380, zoom: 1.06 }, 9000);
   });
   await cine.esperar(700);
   for (let i = 0; i < 2; i++) {
-    for (const pata of patas) cambiarPieza(pata.getAt(1) as Phaser.GameObjects.Image, 'farolillo_no');
+    for (const pata of patas)
+      cambiarPieza(pata.getAt(1) as Phaser.GameObjects.Image, 'farolillo_no');
     await cine.esperar(150);
-    for (const pata of patas) cambiarPieza(pata.getAt(1) as Phaser.GameObjects.Image, 'farolillo_si');
+    for (const pata of patas)
+      cambiarPieza(pata.getAt(1) as Phaser.GameObjects.Image, 'farolillo_si');
     await cine.esperar(260);
   }
   // Una a una prueban a moverse...

@@ -41,7 +41,7 @@ describe('la mirada', () => {
   it('si lo ve, pierde temple, suelta la tela y corre a la columna más cercana', () => {
     // La mirada va a la izquierda, al centro, a la derecha y otra vez al centro.
     const conTela = jugar(inicio, ESPERAR, mover(0), TELA, mover(1), mover(2));
-    expect(conTela).toMatchObject({ mirada: 'derecha', temple: 5, telas: ['mano', 'suelo', 'suelo'] });
+    expect(conTela).toMatchObject({ mirada: 'derecha', temple: 5, telas: ['mano', 'suelo'] });
     const visto = moverAcecho(conTela, ESPERAR);
     expect(visto.eventos.map(({ tipo }) => tipo)).toEqual([
       'mira',
@@ -138,7 +138,10 @@ describe('victoria', () => {
     const muestra = alEmpezar.filter((_, i) => i % 7 === 0);
     for (const estado of muestra) {
       const plan = planAcecho(estado)!;
-      expect(jugar(estado, ...plan)).toMatchObject({ resultado: 'victoria', temple: estado.temple });
+      expect(jugar(estado, ...plan)).toMatchObject({
+        resultado: 'victoria',
+        temple: estado.temple,
+      });
     }
   });
 });

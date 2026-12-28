@@ -11,6 +11,7 @@ const MORADO = 0x6a5a8c;
  * una lechera tapada.
  */
 export const siesta: Guion = {
+  grupo: 'barrio2',
   fondos: ['fondo_fuelles_lejos', 'fondo_fuelles', 'fuelles_luces', 'panza', 'fondo_pozo'],
   async contar(cine) {
     await arrullo(cine);

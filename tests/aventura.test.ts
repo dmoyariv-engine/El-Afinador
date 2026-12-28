@@ -31,6 +31,7 @@ import {
   pista,
   porAprender,
   puedeEntrar,
+  rescatar,
   sabe,
   tiene,
   toca,
@@ -270,6 +271,24 @@ describe('guardado', () => {
       });
       expect(leer(antigua)).toEqual(partida);
       expect(puedeEntrar(leer(antigua)!, 'pozo')).toBe(true);
+    }
+  });
+
+  it('de una partida con cosas que no conoce salva todo lo demás', () => {
+    for (const partida of FUELLES.filter((_, i) => i % 40 === 0)) {
+      const rara = JSON.stringify({
+        ...(JSON.parse(guardar(partida)) as object),
+        version: 9,
+        pantalla: 'azotea',
+        hechos: ['ascensor', ...partida.hechos],
+      });
+      expect(leer(rara)).toBeNull();
+      const salvada = rescatar(rara)!;
+      expect([...salvada.hechos].sort()).toEqual([...partida.hechos].sort());
+      expect(salvada.visitadas).toContain(salvada.pantalla);
+    }
+    for (const nada of [null, '', 'roto{', '7', 'null', '{}', '{"hechos":[]}']) {
+      expect(rescatar(nada)).toBeNull();
     }
   });
 

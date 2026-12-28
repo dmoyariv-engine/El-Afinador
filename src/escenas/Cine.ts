@@ -5,9 +5,11 @@ import {
   ALTO,
   ANCHO,
   cargarFondos,
+  cargarGrupos,
   DENSIDAD,
   encuadrar,
   pieza,
+  type Grupo,
   type NombreFondo,
   type NombrePieza,
 } from '../graficos/piezas';
@@ -23,6 +25,8 @@ import { siesta } from './cines/siesta';
 import { suelo } from './cines/suelo';
 
 export interface Guion {
+  /** Barrio del que son sus dibujos. */
+  readonly grupo: Grupo;
   readonly fondos: readonly NombreFondo[];
   readonly contar: (cine: Cine) => Promise<void>;
 }
@@ -67,7 +71,9 @@ export class Cine extends Phaser.Scene {
   }
 
   preload(): void {
-    cargarFondos(this, GUIONES[this.datos.recuerdo].fondos);
+    const { grupo, fondos } = GUIONES[this.datos.recuerdo];
+    cargarGrupos(this, [grupo]);
+    cargarFondos(this, fondos);
   }
 
   create(): void {
@@ -91,12 +97,18 @@ export class Cine extends Phaser.Scene {
       escala: 0.6,
       alPulsar: () => this.terminar(),
     }).setDepth(9);
-    sonido.musica(null);
+    sonido.silencio();
+    sonido.ambiente(null);
     void GUIONES[this.datos.recuerdo].contar(this).then(() => this.terminar());
   }
 
   override update(_tiempo: number, delta: number): void {
     for (const vivo of this.vivos) vivo.actualizar(delta);
+  }
+
+  /** Si algo falla a mitad, se da por vista: la historia sigue. */
+  recomenzar(): void {
+    this.terminar();
   }
 
   private terminar(): void {

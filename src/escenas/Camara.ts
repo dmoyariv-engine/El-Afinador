@@ -197,7 +197,7 @@ export class Camara extends Exploracion {
   private async tocarRegistro(): Promise<void> {
     this.afinador.actuar();
     if (hecho(this.partida, 'guardiana')) {
-      sonido.concierto();
+      sonido.concierto(1, 1);
       this.onda(REGISTRO.x, REGISTRO.y);
       return;
     }

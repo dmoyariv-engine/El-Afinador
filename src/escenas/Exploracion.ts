@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
-import type { Dibujo, Pantalla } from '../datos/aventura';
+import { DECISIONES, type Decision, type Dibujo, type Pantalla } from '../datos/aventura';
 import { esCompanero, type IdCompanero } from '../datos/companeros';
 import type { IdCriatura } from '../datos/criaturas';
 import { esHabilidad, type Habilidad } from '../datos/habilidades';
@@ -20,6 +20,7 @@ import {
   borde,
   cambiarPieza,
   cargarFondos,
+  cargarGrupos,
   COLOR,
   DENSIDAD,
   encuadrar,
@@ -33,6 +34,7 @@ import { zonaTactil } from '../graficos/zona';
 import {
   afinacion,
   aprender,
+  barrio,
   completar,
   hecho,
   herramientas,
@@ -41,13 +43,14 @@ import {
   pista,
   porAprender,
   toca,
+  tocaDecidir,
   viajan,
   type Partida,
 } from '../logica/partida';
 import { guardarPartida, type Recuerdo } from '../movil/guardado';
 import { verCine } from './Cine';
 import { DUELO, type DatosDuelo } from './Duelo';
-import { ESCENA } from './nombres';
+import { ESCENA, grupoDe } from './nombres';
 import { ponerPausa } from './Pausa';
 
 /** Línea por la que camina el afinador, por delante de los objetos. */
@@ -216,6 +219,11 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   preload(): void {
+    // Las viñetas de una decisión tienen que estar listas en cuanto toque decidir.
+    const decide = (Object.keys(DECISIONES) as Decision[]).some((d) =>
+      tocaDecidir(this.partida, d),
+    );
+    cargarGrupos(this, [grupoDe(this.partida), ...(decide ? (['decisiones'] as const) : [])]);
     cargarFondos(this, this.fondos);
   }
 
@@ -275,7 +283,8 @@ export abstract class Exploracion extends Phaser.Scene {
     ponerPausa(this);
     if (carcoma) this.ponerMapa();
     this.enfocar(1);
-    sonido.musica(afinacion(this.partida));
+    sonido.musica(afinacion(this.partida), barrio(this.partida));
+    sonido.ambiente(this.partida.pantalla);
     this.cameras.main.fadeIn(350, 20, 16, 13);
     void this.actuar(async () => {
       await this.entrar();
@@ -510,8 +519,16 @@ export abstract class Exploracion extends Phaser.Scene {
   /** Bloquea los toques mientras ocurre algo. */
   protected async actuar(algo: () => Promise<void> | void): Promise<void> {
     this.ocupado = true;
-    await algo();
-    this.ocupado = false;
+    try {
+      await algo();
+    } finally {
+      this.ocupado = false;
+    }
+  }
+
+  /** Algo ha fallado: la pantalla vuelve a empezar tal y como está guardada. */
+  recomenzar(): void {
+    this.scene.restart({ partida: this.partida, por: 'dentro' } satisfies Llegada);
   }
 
   /** Qué hace el diapasón en esta pantalla, además de sonar. */

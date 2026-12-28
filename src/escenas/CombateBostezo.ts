@@ -24,7 +24,7 @@ import {
   type EstadoPulmones,
   type EventoPulmones,
 } from '../logica/pulmones';
-import { Duelo } from './Duelo';
+import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -124,7 +124,19 @@ export class CombateBostezo extends Duelo {
         this.tocarCompuerta(i),
       );
     });
-    this.ayuda = this.ponerAyuda(80, 110, () => this.senalarPlan());
+    this.ayuda = this.ponerAyuda(80, 110, {
+      peligro: () =>
+        moverPulmones(this.estado, { tipo: 'esperar' }).eventos.flatMap((evento): { x: number; y: number }[] => {
+          if (evento.tipo === 'tose') return [{ x: PULMON_X[evento.pulmon]!, y: 200 }];
+          if (evento.tipo !== 'arrastrado') return [];
+          return [{ x: COMPUERTA_X[this.estado.sitio]!, y: SUELO - 90 }];
+        }),
+      meta: () => {
+        const cual = dondeActua(planPulmones(this.estado), this.estado.sitio);
+        return cual === null ? null : { x: COMPUERTA_X[cual]!, y: COMPUERTA_Y };
+      },
+      jugada: () => this.senalarPlan(),
+    });
     this.pasar = new Boton(this, 1216, 420, {
       icono: 'esperar',
       lado: 112,
@@ -353,6 +365,8 @@ export class CombateBostezo extends Duelo {
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
     const antes = this.estado;
     this.estado = estado;
+    const aire = estado.pulmones.reduce((suma, lleno) => suma + lleno, 0);
+    this.afina(aire / (estado.pulmones.length * estado.datos.lleno));
     for (const evento of eventos) await this.representar(evento, accion, antes);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }

@@ -1,8 +1,11 @@
 # Estado
 
-**Fase actual:** habilidades, compañeros y puzles con varias soluciones, en los dos barrios hechos. Está terminado en su pull request, sin fusionar. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2.
+**Fase actual:** el juego completo, hasta la versión final. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2; lo posterior está en el pull request, sin fusionar hasta que David diga que se publica.
 
-**Siguiente paso:** que David pruebe los tres sistemas y diga si los aprueba. Hasta entonces no se fusiona ni se empieza el bloque 3 (La Trompetería), que se construirá sobre ellos.
+**Siguiente paso:** terminar las mejoras de la primera ronda de evaluación (`docs/EVALUACIONES.md`) y construir los barrios III, IV y V.
+
+## Encargo de la versión final (David, 28/12/2026)
+«Me gusta. Continúa con el juego hasta tener la versión final. Si consideras que necesita alguna mejora o cambio, siéntete libre de hacerlo.» Pide además que otros Claude lo evalúen en hilos nuevos y sin sesgo, que propongan mejoras y que se actúe en consecuencia, una y otra vez, hasta tener una versión terminada que enseñarle. Sustituye a esperar su aprobación entre bloques. No dice que se publique: `main` se queda como está.
 
 ## Encargo del juego completo (David, 27/12/2026)
 La demo le gusta («Está bien como demo»), pero los puzles son algo simples y el combate es idéntico en todos los casos. Pide:
@@ -43,7 +46,8 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 - **Menú:** continuar, partida nueva, recuerdos, ajustes, pantalla completa y pausa desde cualquier pantalla.
 - **Mapa:** una hoja por barrio. Una flecha pasa de una a otra.
 - **Pistas:** al tocar al afinador. La mano solo aparece sola tras unos 22 segundos sin avanzar y 5 sin tocar nada. Salen del buscador de soluciones (`logica/busqueda.ts`), así que valen desde cualquier estado del puzle o del combate.
-- **Sonido:** la melodía empieza incompleta y desafinada en cada barrio, y se arregla al avanzar.
+- **Sonido:** cada barrio tiene su música, hecha con la misma melodía, que empieza incompleta y desafinada y se arregla al avanzar. Cada criatura tiene su tema, que se va afinando durante el combate. Cada pantalla tiene su eco y su rumor de fondo. En las cinemáticas de cierre suena el himno con las voces recuperadas: una por barrio. Los sonidos graves llevan armónicos para que se oigan en el altavoz de un móvil, y hacen vibrar.
+- **Sin conexión:** se puede añadir a la pantalla de inicio y jugar sin red. Si falla la red a media carga, se avisa con un icono y se reintenta; si falla una pantalla, vuelve a empezar desde lo guardado.
 - **Guardado:** en localStorage, en cada paso. Las partidas de los bloques 1 y 2 siguen valiendo: al continuar, el afinador aprende lo que le faltaba. Las de la demo, no.
 
 ## Decisiones
@@ -54,7 +58,7 @@ De David:
 - 27/12/2026: `docs/JUEGO.md`, con ocho combates de reglas distintas.
 
 De Claude, fáciles de cambiar:
-- Los combates 2 a 5 no tienen nada oculto: se ve lo que va a pasar y hay que planear. Tocar al afinador enseña la siguiente jugada.
+- Los combates 2 a 5 no tienen nada oculto: se ve lo que va a pasar y hay que planear. Tocar al afinador da una pista cada vez más clara, y a la tercera enseña la jugada.
 - Las decisiones dan un compañero, un uso más de una herramienta o una clavija más. Los compañeros ya no ayudan solos: hay que llamarlos, y cuesta una acción.
 - Cada habilidad se aprende afinando a la criatura, decida lo que decida el jugador. Lo que cambia con la decisión es la compañía.
 - Las pistas al tocar al afinador enseñan primero la solución de siempre y después las otras que tenga a mano en esa partida. Los objetos opcionales están para quien explora: nada obliga a cogerlos.

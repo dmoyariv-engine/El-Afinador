@@ -28,7 +28,7 @@ import {
   type EventoEnjambre,
 } from '../logica/enjambre';
 import { ayudas } from '../logica/partida';
-import { Duelo } from './Duelo';
+import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -127,7 +127,18 @@ export class CombatePolillas extends Duelo {
         this.tocarColumna(i),
       );
     }
-    this.ayuda = this.ponerAyuda(80, 110, () => this.senalarPlan());
+    this.ayuda = this.ponerAyuda(80, 110, {
+      peligro: () =>
+        moverEnjambre(this.estado, { tipo: 'esperar' }).eventos.flatMap((evento) =>
+          evento.tipo === 'muerden' ? [sitioDe(evento.en)] : [],
+        ),
+      meta: () => {
+        const columna = dondeActua(planEnjambre(this.estado), this.estado.sitio);
+        const lampara = columna === null ? -1 : lamparaEn(this.estado, columna);
+        return lampara < 0 ? null : sitioDe(this.estado.datos.lamparas[lampara]!);
+      },
+      jugada: () => this.senalarPlan(),
+    });
     this.pasar = new Boton(this, 1220, 420, {
       icono: 'esperar',
       lado: 104,
@@ -356,6 +367,7 @@ export class CombatePolillas extends Duelo {
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
     const antes = this.estado;
     this.estado = estado;
+    this.afina(estado.nubes.filter((nube) => !nube).length / estado.nubes.length);
     for (const evento of eventos) await this.representar(evento, antes, eventos);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }

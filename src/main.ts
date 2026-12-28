@@ -26,7 +26,8 @@ import { Puente } from './escenas/Puente';
 import { Sotano } from './escenas/Sotano';
 import { Taller } from './escenas/Taller';
 import { Tejados } from './escenas/Tejados';
-import { ALTO, ANCHO, DENSIDAD } from './graficos/piezas';
+import { ALTO, ANCHO, DENSIDAD, IMAGENES } from './graficos/piezas';
+import { remediarAverias } from './movil/averias';
 import {
   acompasar,
   bloquearGestosDelNavegador,
@@ -35,6 +36,7 @@ import {
   puedeLlenarPantalla,
   seguirTamano,
 } from './movil/pantalla';
+import { jugarSinConexion } from './movil/red';
 import './estilos.css';
 
 const contenedor = document.querySelector<HTMLElement>('#juego');
@@ -89,6 +91,10 @@ const juego = new Phaser.Game({
 
 acompasar(juego);
 seguirTamano(juego, contenedor);
-juego.events.once(Phaser.Core.Events.READY, () => pausarEnVertical(juego));
+juego.events.once(Phaser.Core.Events.READY, () => {
+  pausarEnVertical(juego);
+  remediarAverias(juego);
+  jugarSinConexion(IMAGENES);
+});
 // Solo en desarrollo: las pruebas en navegador necesitan llegar a la escena.
 if (import.meta.env.DEV) Object.assign(window, { juego });

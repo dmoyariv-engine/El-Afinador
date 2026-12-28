@@ -490,13 +490,41 @@ export function leer(texto: string | null): Partida | null {
   return porAprender(partida).slice(0, -1).reduce(aprender, partida);
 }
 
+/**
+ * Cuando un guardado no se puede leer tal cual, salva lo que se pueda: repite lo que reconoce, en el orden
+ * en que tenga sentido, y se salta el resto.
+ */
+export function rescatar(texto: string | null): Partida | null {
+  let datos: Record<string, unknown> | null = null;
+  try {
+    datos = JSON.parse(texto ?? '') as typeof datos;
+  } catch {
+    return null;
+  }
+  const hechos = lista(datos?.['hechos'], HECHOS);
+  if (!datos || !hechos.length) return null;
+  const buenos: Hecho[] = [];
+  for (let antes = -1; antes < buenos.length;) {
+    antes = buenos.length;
+    for (const cual of hechos) {
+      if (!buenos.includes(cual) && reconstruir(datos, [...buenos, cual], true)) buenos.push(cual);
+    }
+  }
+  return buenos.length ? reconstruir(datos, buenos, true) : null;
+}
+
 /** De un dato guardado, solo lo que se reconoce. */
 function lista<T>(dato: unknown, posibles: readonly T[]): readonly T[] {
   return Array.isArray(dato) ? posibles.filter((posible) => dato.includes(posible)) : [];
 }
 
 /** Repite la partida paso a paso: así nunca se acepta un estado al que no se puede llegar. */
-function reconstruir(datos: Record<string, unknown>, hechos: readonly unknown[]): Partida | null {
+function reconstruir(
+  datos: Record<string, unknown>,
+  hechos: readonly unknown[],
+  /** Si no se puede estar donde dice, se le deja en el último sitio al que se llega. */
+  tolerante = false,
+): Partida | null {
   let partida = nuevaPartida();
   for (const guardado of hechos) {
     // Cuando solo había un barrio, el registro de la cámara era el final.
@@ -523,5 +551,6 @@ function reconstruir(datos: Record<string, unknown>, hechos: readonly unknown[])
     if (visitadas.includes(pantalla)) partida = irA(partida, pantalla);
   }
   const pantalla = PANTALLAS.find((p) => p === datos['pantalla']);
-  return pantalla && puedeEntrar(partida, pantalla) ? irA(partida, pantalla) : null;
+  if (pantalla && puedeEntrar(partida, pantalla)) return irA(partida, pantalla);
+  return tolerante ? irA(partida, partida.visitadas.at(-1)!) : null;
 }

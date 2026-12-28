@@ -85,7 +85,7 @@ describe('contra la Guardiana', () => {
   });
 
   it('Zancuda lo lleva a cualquier puesto sin que lo vean ese turno', () => {
-    const estado = jugar(inicio, { tipo: 'llevar', a: 4 }, { tipo: 'tela' }, ESPERAR);
+    const estado = jugar(inicio, { tipo: 'llevar', a: 4 }, ESPERAR, ESPERAR);
     expect(estado.temple).toBe(inicio.temple - 1);
     const sana = jugar(inicio, { tipo: 'llevar', a: 0 }, { tipo: 'tela' });
     expect(sana).toMatchObject({ puesto: 0, temple: inicio.temple, aSalvo: false });

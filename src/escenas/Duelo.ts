@@ -10,12 +10,12 @@ import { Boton } from '../graficos/Boton';
 import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
-import { cargarFondos, COLOR, DENSIDAD, encuadrar, pieza } from '../graficos/piezas';
+import { cargarFondos, cargarGrupos, COLOR, DENSIDAD, encuadrar, pieza } from '../graficos/piezas';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
-import { afinacion, completar, hecho, sabe, type Partida } from '../logica/partida';
+import { completar, hecho, sabe, type Partida } from '../logica/partida';
 import { guardarPartida } from '../movil/guardado';
-import { ESCENA } from './nombres';
+import { ESCENA, grupoDe } from './nombres';
 import { ponerPausa } from './Pausa';
 
 export interface DatosDuelo {
@@ -61,6 +61,32 @@ export interface Destino<T> {
   readonly valor: T;
 }
 
+type Sitio = { readonly x: number; readonly y: number };
+
+/** Lo que cada combate sabe señalar cuando se le pide ayuda. */
+export interface Ayuda {
+  /** Si tocar al afinador ya sirve para algo, eso es lo que hace. */
+  readonly actuar?: () => boolean;
+  /** Dónde se va a perder algo si se deja pasar el turno. */
+  readonly peligro: () => readonly Sitio[];
+  /** Dónde está lo próximo que hay que tocar. */
+  readonly meta: () => Sitio | null;
+  readonly jugada: () => void;
+}
+const PELIGRO = 0xd8482e;
+
+/** Siguiendo un plan, en qué sitio estará cuando haga por primera vez algo que no sea andar o esperar. */
+export function dondeActua(
+  plan: readonly { readonly tipo: string; readonly a?: number }[] | null,
+  sitio: number,
+): number | null {
+  for (const { tipo, a } of plan ?? []) {
+    if (tipo === 'mover') sitio = a ?? sitio;
+    else if (tipo !== 'esperar') return sitio;
+  }
+  return null;
+}
+
 /** Lo común a todos los combates: temple, acciones, herramientas, compañeros, ayuda y salida. */
 export abstract class Duelo extends Phaser.Scene {
   protected partida!: Partida;
@@ -77,6 +103,8 @@ export abstract class Duelo extends Phaser.Scene {
   private destinos: readonly Phaser.GameObjects.GameObject[] = [];
   /** De qué botón son los destinos que se están ofreciendo. */
   private pidiendo: Recurso | null = null;
+  /** Pistas pedidas desde la última jugada. */
+  private pedidas = 0;
 
   constructor(
     private readonly criatura: IdCriatura,
@@ -91,12 +119,14 @@ export abstract class Duelo extends Phaser.Scene {
     this.casillas = [];
     this.destinos = [];
     this.pidiendo = null;
+    this.pedidas = 0;
     this.plantada = null;
     this.invitados.clear();
     this.ocupado = true;
   }
 
   preload(): void {
+    cargarGrupos(this, [grupoDe(this.partida)]);
     cargarFondos(this, [this.fondo]);
   }
 
@@ -105,8 +135,8 @@ export abstract class Duelo extends Phaser.Scene {
     this.montar();
     this.mano = new Mano(this);
     ponerPausa(this);
-    // Cuanto más afinado está el barrio, menos rota suena la música de fondo.
-    sonido.musica(afinacion(this.partida));
+    sonido.duelo(this.criatura, 0);
+    sonido.ambiente(null);
     this.cameras.main.fadeIn(300, 20, 16, 13);
     void this.empezar();
     this.entretener();
@@ -338,13 +368,33 @@ export abstract class Duelo extends Phaser.Scene {
     await this.esperar(420);
   }
 
-  /** Tocar al afinador enseña la siguiente jugada. */
-  protected ponerAyuda(ancho: number, alto: number, alPedir: () => void): Phaser.GameObjects.Zone {
+  /**
+   * Tocar al afinador da una pista, cada vez más clara: primero, lo que le va a pasar si no hace nada;
+   * luego, a dónde hay que ir; y a la tercera, la jugada. Con cada jugada se vuelve a empezar.
+   */
+  protected ponerAyuda(ancho: number, alto: number, ayuda: Ayuda): Phaser.GameObjects.Zone {
     return zonaTactil(this, 0, 0, ancho, alto).on(Phaser.Input.Events.POINTER_UP, () => {
-      if (this.ocupado) return;
-      sonido.efecto('boton');
-      alPedir();
+      if (this.ocupado || ayuda.actuar?.()) return;
+      const [peligro, meta] = [ayuda.peligro(), ayuda.meta()];
+      if (this.pedidas === 0 && peligro.length > 0) {
+        this.pedidas = 1;
+        sonido.efecto('latido');
+        for (const sitio of peligro) this.latir(sitio, PELIGRO);
+      } else if (this.pedidas <= 1 && meta) {
+        this.pedidas = 2;
+        sonido.efecto('escuchar');
+        this.latir(meta, COLOR.luz);
+      } else {
+        sonido.efecto('boton');
+        ayuda.jugada();
+      }
     });
+  }
+
+  private latir({ x, y }: Sitio, color: number): void {
+    for (const espera of [0, 280, 560]) {
+      this.time.delayedCall(espera, () => this.onda(x, y, color));
+    }
   }
 
   /** La herramienta sale, suena y se guarda. */
@@ -390,6 +440,17 @@ export abstract class Duelo extends Phaser.Scene {
       ease: 'Quad.out',
       onComplete: () => circulo.destroy(),
     });
+  }
+
+  /** Algo ha fallado: el combate empieza otra vez. */
+  recomenzar(): void {
+    this.scene.restart({ partida: this.partida } satisfies DatosDuelo);
+  }
+
+  /** Después de cada jugada: cuánto se ha afinado ya la criatura, de 0 a 1. Se oye en su música. */
+  protected afina(parte: number): void {
+    this.pedidas = 0;
+    sonido.duelo(this.criatura, parte);
   }
 
   protected async ganado(): Promise<void> {

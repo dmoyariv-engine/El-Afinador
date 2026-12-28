@@ -23,7 +23,7 @@ Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se 
 - Mantener `docs/ESTADO.md` al día en cada pull request.
 
 ## Reglas de combate
-Comunes: 5 de temple, 2 acciones por turno y máximo -1 de temple por turno. Con 0 de temple se vuelve a la pantalla anterior sin perder progreso. Cada herramienta tiene un uso por combate y solo al empezar el turno. Con qué se llega (herramientas, compañeros, habilidades y temple) lo dice `ayudas` en `logica/partida.ts`. Todo combate se puede ganar sin nada de ello. El sonido nunca es el único canal.
+Comunes: 5 de temple, 2 acciones por turno y máximo -1 de temple por turno. Con 0 de temple se vuelve a la pantalla anterior sin perder progreso. Cada herramienta tiene un uso por combate y solo al empezar el turno. Con qué se llega (herramientas, compañeros, habilidades y temple) lo dice `ayudas` en `logica/partida.ts`. Todo combate se puede ganar sin nada de ello. El sonido nunca es el único canal. Tocar al afinador da una pista cada vez más clara: qué peligro corre, a dónde ir y, a la tercera, la jugada.
 
 Compañeros y habilidades, en los combates 2 a 5 (`logica/preparacion.ts`):
 - Llamar a un compañero cuesta 1 y se puede una vez por combate, o dos con su historia resuelta (remiendo, huevo). Al contrario que las herramientas, en cualquier momento del turno.
@@ -51,8 +51,8 @@ Compañeros y habilidades, en los combates 2 a 5 (`logica/preparacion.ts`):
 - Acciones: moverse, coger o dejar una tela, y golpear el tubo de una columna, que atrae la mirada al otro lado dos turnos. El mismo tubo no suena dos veces seguidas.
 - Si lo ve: -1 de temple, vuelve a la columna más cercana y suelta la tela, que regresa a su sitio.
 - Diapasón: hace ruido en la zona que se elija. Fuelle: apaga el farol ese turno.
-- Con dos telas en el nido se pone nerviosa y mira más al centro. No lo hace si se le devolvió el huevo.
-- Victoria: las tres telas en el nido.
+- Cuando solo le falta una tela se pone nerviosa y mira más al centro. No lo hace si se le devolvió el huevo.
+- Victoria: las dos telas en el nido.
 
 **4. Polillas, rutas** (`logica/enjambre.ts`)
 - Tres nubes vuelan a la vez una casilla por turno, también en diagonal, hacia la lámpara encendida más cercana y, a igual distancia, a la última que se encendió. Se ve hacia dónde irán. Sin luces van al cuero más cercano.
@@ -78,8 +78,8 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 | `src/logica/` | Reglas puras. Solo importa de `logica/` y `datos/` (lo vigila `tests/arquitectura.test.ts`) |
 | `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas. Las de la aventura extienden `Exploracion` y los combates, `Duelo`. `Cine` proyecta los guiones de `cines/` |
 | `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`), su sitio en las hojas (`hojas.json`) y su animación. Sustituibles sin tocar la lógica |
-| `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos |
-| `src/movil/` | Giro, pantalla completa, zonas táctiles, bloqueo de gestos del navegador, ajustes y guardado |
+| `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos: `motor` (timbres, eco), `efectos`, `partituras`, `entornos` (lo que se oye en cada pantalla) y `Musico`, que las toca más o menos rotas |
+| `src/movil/` | Giro, pantalla completa, zonas táctiles, bloqueo de gestos del navegador, ajustes, guardado, `red` (cortes y juego sin conexión) y `averias` (un fallo reinicia la pantalla, no el juego) |
 | `simulador/` | Estrategias y partidas simuladas |
 | `arte/` | Código que dibuja las imágenes del juego. No se incluye en el build |
 
@@ -96,7 +96,7 @@ En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.
 - Las imágenes salen de `arte/*.js`: cada pieza se declara en `arte/exportar.js` con su caja y su origen, que es su punto de giro. No editar a mano `src/graficos/imagenes/`, `piezas.json` ni `hojas.json`.
-- Los fondos y las capas grandes (`esLamina` en `arte/exportar.js`) van sueltos y cada escena declara los suyos. Las demás piezas van juntas en `hoja_N.webp`. Colocarlas siempre con `pieza`, `cambiarPieza` y `particulas`.
+- Los fondos y las capas grandes (`esLamina` en `arte/exportar.js`) van sueltos y cada escena declara los suyos. Las demás piezas van juntas en `hoja_N.webp`, repartidas por grupos (`arte/grupos.cjs` mira qué archivos nombran cada una): `comun` está siempre en memoria y cada barrio carga el suyo. Colocarlas siempre con `pieza`, `cambiarPieza` y `particulas`.
 - Tras cambiar un dibujo: `node arte/generar.cjs` (necesita Playwright) y subir también las imágenes.
 - Los fondos terminan con `acabar(zona)`: da a la pantalla su color (`ZONA`, en `arte/detalles.js`), le pinta encima los detalles de `arte/escenas.js` y la cierra con penumbra. `arte/detalles.js` es el catálogo de plantas y objetos; `arte/ambiente.js`, lo que se mueve y el primer término.
 - Todos los archivos de `arte/` comparten un único ámbito: un nombre repetido pisa al anterior sin avisar, y también una pieza repetida en `PIEZAS`.

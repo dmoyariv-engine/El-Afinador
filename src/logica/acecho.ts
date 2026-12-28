@@ -120,9 +120,9 @@ export function iniciarAcecho(
   };
 }
 
-/** Con dos telas en el nido se da cuenta de que hay alguien y casi no aparta la vista de él. */
+/** Cuando ya solo le falta una tela se da cuenta de que hay alguien y casi no aparta la vista de él. */
 export function nerviosa({ calma, telas }: EstadoAcecho): boolean {
-  return !calma && telas.filter((sitio) => sitio === 'nido').length >= 2;
+  return !calma && telas.filter((sitio) => sitio === 'nido').length >= telas.length - 1;
 }
 
 function barrido(estado: EstadoAcecho): readonly Zona[] {
