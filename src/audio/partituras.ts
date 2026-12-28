@@ -261,4 +261,19 @@ export const VOZ_DE: Record<IdCriatura, Pieza> = {
       { timbre: 'tubo', volumen: 0.03, entra: 0.5, notas: 'F4:4 C5:4 D5:2 C5:2 A4:4' },
     ],
   },
+  // Un heraldo que no se acuerda de lo que venía a anunciar.
+  trompeton: {
+    golpe: 0.21,
+    descanso: 4,
+    voces: [
+      {
+        timbre: 'laton',
+        volumen: 0.055,
+        rota: true,
+        notas: 'G4 G4 C5:2 G4 G4 E5:2 C5 E5 G5:4 E5:2 D5 D5 G4:2 C5:4 -:2',
+      },
+      { timbre: 'tambor', volumen: 0.035, notas: 'C2:2 C2 C2 C2:2 C2:2 C2:2 C2 C2 C2:2 C2:2 C2:2 C2:2 C2:2 C2:4' },
+      { timbre: 'bajo', volumen: 0.04, entra: 0.5, notas: 'C3:4 G2:4 C3:4 G2:4 G2:4 C3:6' },
+    ],
+  },
 };

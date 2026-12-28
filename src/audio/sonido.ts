@@ -30,6 +30,9 @@ const HIMNOS = HIMNO.voces.map((_, i) => ({
   ],
 }));
 
+/** Las notas que da una corneta de tres pistones, de aguda a grave. */
+const ESCALA = [783.99, 698.46, 659.25, 587.33, 523.25, 440, 392];
+
 /** Sonido sintetizado con Web Audio. El navegador solo lo permite tras un toque. */
 class Sonido {
   private contexto: AudioContext | null = null;
@@ -128,6 +131,12 @@ class Sonido {
     this.tocar(tonos, giro);
     const temblor = TEMBLORES[efecto];
     if (temblor) vibrar(temblor);
+  }
+
+  /** Una nota de corneta. Cuanto más hondo el peldaño, más grave. */
+  corneta(peldano: number, volumen = 0.11): void {
+    const desde = ESCALA[Math.min(peldano, ESCALA.length - 1)]!;
+    this.tocar([{ onda: 'laton', desde, duracion: 0.42, volumen }]);
   }
 
   private despierto(): Motor | null {

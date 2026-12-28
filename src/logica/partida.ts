@@ -36,7 +36,16 @@ const VERSION = 4;
 /** Partidas de antes de que hubiera habilidades: les falta esa parte, pero lo demás vale. */
 const VERSION_SIN_HABILIDADES = 3;
 /** Lo que no hace falta para terminar. */
-const OPCIONALES: readonly Hecho[] = ['huevo', 'consuelo', 'retal', 'remiendo'];
+const OPCIONALES: readonly Hecho[] = [
+  'huevo',
+  'consuelo',
+  'retal',
+  'remiendo',
+  'plomada',
+  'compas',
+  'tulipa',
+  'cobijo',
+];
 /** Lo que no hace falta porque un compañero lo suple. */
 const SUPLIDO: { readonly [H in Hecho]?: (partida: Partida) => boolean } = {
   // Carcoma ablanda el óxido con su calor, y Zancuda mueve el eje pedaleando.
@@ -44,6 +53,8 @@ const SUPLIDO: { readonly [H in Hecho]?: (partida: Partida) => boolean } = {
   rueda: (p) => p.zancuda === 'acompana',
   // Si Zancuda ya viaja con el afinador, no hay reja que abrir.
   manivela: (p) => p.zancuda === 'acompana',
+  // Con el morrión puesto se cuela en la formación sin contestar a nadie.
+  corneta: (p) => tiene(p, 'morrion'),
 };
 
 export function nuevaPartida(): Partida {
@@ -57,6 +68,8 @@ export function nuevaPartida(): Partida {
     nido: null,
     polillas: null,
     bostezo: null,
+    metal: null,
+    trompeton: null,
     habilidades: [],
     hallazgos: [],
   };
@@ -125,6 +138,27 @@ const REQUISITOS: Record<Hecho | Decision, (partida: Partida) => boolean> = {
   boca: (p) => hecho(p, 'ritmo') && hecho(p, 'nivel') && p.polillas !== null,
   bostezo: (p) => hecho(p, 'boca'),
   aliento: (p) => p.bostezo !== null,
+  rafagas: (p) => hecho(p, 'aliento'),
+  // En cuanto entra en el patio, Pío le quita el diapasón.
+  robo: (p) => hecho(p, 'rafagas'),
+  corneta: (p) => hecho(p, 'rafagas') && !hecho(p, 'desfile'),
+  desfile: (p) => hecho(p, 'robo') && (hecho(p, 'corneta') || tiene(p, 'morrion')),
+  pio: (p) => hecho(p, 'robo'),
+  // Lo enciende con el farol que trae de Los Fuelles.
+  horno: (p) => hecho(p, 'desfile'),
+  metal: (p) => hecho(p, 'horno'),
+  molde: (p) => hecho(p, 'desfile'),
+  colada: (p) => p.metal !== null && hecho(p, 'molde'),
+  // Una lengüeta recién fundida está desafinada: hace falta el diapasón.
+  lengueta: (p) => hecho(p, 'colada') && hecho(p, 'pio'),
+  plomada: (p) => hecho(p, 'colada'),
+  compas: (p) => hecho(p, 'plomada'),
+  senal: (p) => hecho(p, 'desfile'),
+  tulipa: (p) => hecho(p, 'senal'),
+  cobijo: (p) => hecho(p, 'tulipa'),
+  muro: (p) => hecho(p, 'senal'),
+  trompeton: (p) => hecho(p, 'muro'),
+  metales: (p) => p.trompeton !== null && hecho(p, 'lengueta'),
 };
 
 const REQUISITOS_HALLAZGO: Record<Hallazgo, (partida: Partida) => boolean> = {
@@ -136,6 +170,8 @@ const REQUISITOS_HALLAZGO: Record<Hallazgo, (partida: Partida) => boolean> = {
   pano: (p) => p.nido === 'campana',
   // Alguien la dejó en un saliente al que solo se llega de una zancada.
   vela: (p) => sabe(p, 'zancada'),
+  // Con un morrión puesto y sin pestañear, cualquiera parece de plomo.
+  morrion: (p) => sabe(p, 'quieto') && hecho(p, 'robo'),
 };
 
 /** Las decisiones sobre una criatura llevan su nombre, igual que el hecho de haberla afinado. */
@@ -146,6 +182,8 @@ const DECISION_TRAS: Partial<Record<Hecho, Decision>> = {
   guardiana: 'nido',
   polillas: 'polillas',
   bostezo: 'bostezo',
+  horno: 'metal',
+  trompeton: 'trompeton',
 };
 
 /** Aún no ha ocurrido y ya puede ocurrir. */
@@ -187,13 +225,15 @@ export function aprender(partida: Partida, habilidad: Habilidad): Partida {
 
 /** Quiénes viajan con el afinador. */
 export function viajan(partida: Partida): readonly IdCompanero[] {
-  const { carcoma, zancuda, nido, polillas } = partida;
+  const { carcoma, zancuda, nido, polillas, trompeton } = partida;
   return [
     ...(carcoma === 'acompana' ? (['carcoma'] as const) : []),
     ...(zancuda === 'acompana' ? (['zancuda'] as const) : []),
     // La Guardiana no se separa de su nido hasta que se abre el registro.
     ...(nido === 'viaje' && hecho(partida, 'registro') ? (['guardiana'] as const) : []),
     ...(polillas === 'acompana' ? (['polillas'] as const) : []),
+    // Trompetón no se mueve de su sitio hasta que dé el toque.
+    ...(trompeton === 'acompana' && hecho(partida, 'metales') ? (['trompeton'] as const) : []),
   ];
 }
 
@@ -249,6 +289,18 @@ const ABIERTO: Record<ClavePaso, (partida: Partida) => boolean> = {
   'entonadores-columnas': () => true,
   'columnas-garganta': (p) => hecho(p, 'nivel'),
   'mina-garganta': (p) => p.bostezo !== null,
+  // Con el aire de vuelta se abre la compuerta de la muralla.
+  'entonadores-muralla': (p) => hecho(p, 'aliento'),
+  'muralla-patio': (p) => hecho(p, 'rafagas'),
+  'patio-banda': () => true,
+  'banda-palomar': () => true,
+  'patio-fundicion': (p) => hecho(p, 'desfile'),
+  'fundicion-torre': () => true,
+  'torre-bastion': (p) => hecho(p, 'senal'),
+  // El muro que tira Trompetón es el del patio.
+  'bastion-patio': (p) => hecho(p, 'muro'),
+  // Las trompetas giran y se convierten en puentes.
+  'pasarela-muralla': (p) => hecho(p, 'metales'),
 };
 const CONTRARIO: Record<Rumbo, Rumbo> = {
   izquierda: 'derecha',
@@ -316,7 +368,9 @@ export function irA(partida: Partida, pantalla: Pantalla): Partida {
 /** Herramientas que ya están en la caja. */
 export function herramientas(partida: Partida): readonly Herramienta[] {
   const tiene: Herramienta[] = [];
-  if (hecho(partida, 'cajon')) tiene.push('diapason');
+  // Pío se lo lleva, y hay que quitárselo.
+  const robado = hecho(partida, 'robo') && !hecho(partida, 'pio');
+  if (hecho(partida, 'cajon') && !robado) tiene.push('diapason');
   if (hecho(partida, 'jaula')) tiene.push('fuelle');
   return tiene;
 }
@@ -360,6 +414,9 @@ export function lugarDe(partida: Partida, cual: Hecho | Decision): Pantalla {
   if (cual === 'remiendo' && partida.carcoma === 'acompana') return 'curtiduria';
   // Y ella misma le enciende el farol donde estén.
   if (cual === 'llama' && partida.carcoma === 'acompana') return partida.pantalla;
+  // A quien viaja con él se le da lo suyo en cualquier sitio.
+  if (cual === 'compas' && partida.zancuda === 'acompana') return partida.pantalla;
+  if (cual === 'cobijo' && partida.polillas === 'acompana') return partida.pantalla;
   return LUGAR_DE[cual];
 }
 
@@ -402,6 +459,32 @@ export function otraManera(
       sabe(partida, 'chispa') && ['chispa', 'bostezo'],
       con.includes('polillas') && ['polillas', 'bostezo'],
     ],
+    rafagas: [
+      sabe(partida, 'aguante') && ['aguante', 'trompeta'],
+      partida.bostezo === 'pulmon' && ['bostezo', 'trompeta'],
+      con.includes('carcoma') && ['carcoma', 'trompeta'],
+    ],
+    desfile: [
+      tiene(partida, 'morrion') && ['morrion', 'quieto'],
+      sabe(partida, 'quieto') && !tiene(partida, 'morrion') && ['quieto', 'soldado'],
+    ],
+    pio: [
+      sabe(partida, 'chispa') && ['chispa', 'pajaro'],
+      con.includes('polillas') && ['polillas', 'pajaro'],
+      con.includes('guardiana') && ['guardiana', 'pajaro'],
+    ],
+    colada: [
+      con.includes('zancuda') && ['zancuda', 'cazo'],
+      con.includes('carcoma') && ['carcoma', 'horno'],
+    ],
+    senal: [
+      con.includes('zancuda') && ['zancuda', 'espejo'],
+      con.includes('guardiana') && ['guardiana', 'torre'],
+    ],
+    muro: [
+      con.includes('carcoma') && ['carcoma', 'platillo'],
+      sabe(partida, 'chispa') && ['chispa', 'trompeton'],
+    ],
   };
   return (dibujos[cual] ?? []).filter((dibujo) => dibujo !== false);
 }
@@ -438,13 +521,25 @@ export function ayudas(partida: Partida): Ayudas {
       // Desde su fragua, Carcoma remendada le forja otro fuelle; con el órgano despierto todo resuena más.
       ...(partida.carcoma === 'seQueda' && hecho(partida, 'remiendo') ? (['fuelle'] as const) : []),
       ...(partida.vapor === 'organo' ? (['diapason'] as const) : []),
+      // Zancuda le marca el compás desde el puente, y Trompetón le presta sus pulmones desde la torre.
+      ...(partida.zancuda === 'seQueda' && hecho(partida, 'compas') ? (['diapason'] as const) : []),
+      ...(partida.trompeton === 'seQueda' && hecho(partida, 'metales')
+        ? (['fuelle'] as const)
+        : []),
     ],
-    // Con algo caliente en el cuerpo y el faro encendido se aguanta más.
-    templeExtra: (partida.vapor === 'casas' ? 1 : 0) + (partida.polillas === 'seQueda' ? 1 : 0),
+    // Con algo caliente en el cuerpo, el faro encendido y flores en el patio se aguanta más.
+    templeExtra:
+      (partida.vapor === 'casas' ? 1 : 0) +
+      (partida.polillas === 'seQueda' ? 1 : 0) +
+      (partida.metal === 'canones' ? 1 : 0),
+    // Sin campana de alarma, nadie avisa de que llega.
+    impulso: partida.metal === 'campana',
     // Quien tiene su historia resuelta acude dos veces.
     companeros: viajan(partida).flatMap((quien) =>
       (quien === 'carcoma' && hecho(partida, 'remiendo')) ||
-      (quien === 'guardiana' && hecho(partida, 'consuelo'))
+      (quien === 'zancuda' && hecho(partida, 'compas')) ||
+      (quien === 'guardiana' && hecho(partida, 'consuelo')) ||
+      (quien === 'polillas' && hecho(partida, 'cobijo'))
         ? [quien, quien]
         : [quien],
     ),
@@ -525,7 +620,10 @@ function reconstruir(
   /** Si no se puede estar donde dice, se le deja en el último sitio al que se llega. */
   tolerante = false,
 ): Partida | null {
-  let partida = nuevaPartida();
+  const habilidades = lista(datos['habilidades'], HABILIDADES);
+  const hallazgos = lista(datos['hallazgos'], HALLAZGOS);
+  // Hay hechos que dependen de lo aprendido o de lo encontrado: se da por bueno y se comprueba al final.
+  let partida: Partida = { ...nuevaPartida(), habilidades, hallazgos };
   for (const guardado of hechos) {
     // Cuando solo había un barrio, el registro de la cámara era el final.
     const cual = guardado === 'final' ? 'registro' : HECHOS.find((h) => h === guardado);
@@ -536,15 +634,11 @@ function reconstruir(
     const opcion = DECISIONES[decision].find((o) => o === datos[decision]);
     if (opcion) partida = decidir(partida, decision, opcion);
   }
-  for (const habilidad of lista(datos['habilidades'], HABILIDADES)) {
-    partida = aprender(partida, habilidad);
-  }
+  partida = habilidades.reduce(aprender, { ...partida, habilidades: [] });
   // Lo gastado ya no se puede volver a encontrar, pero estar en la lista no estorba.
   partida = {
     ...partida,
-    hallazgos: lista(datos['hallazgos'], HALLAZGOS).filter((cual) =>
-      REQUISITOS_HALLAZGO[cual](partida),
-    ),
+    hallazgos: hallazgos.filter((cual) => REQUISITOS_HALLAZGO[cual](partida)),
   };
   const visitadas: readonly unknown[] = Array.isArray(datos['visitadas']) ? datos['visitadas'] : [];
   for (const pantalla of PANTALLAS) {

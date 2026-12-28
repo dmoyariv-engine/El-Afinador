@@ -29,6 +29,7 @@ export const DUELO: Record<IdCriatura, string> = {
   guardiana: 'CombateGuardiana',
   polillas: 'CombatePolillas',
   bostezo: 'CombateBostezo',
+  trompeton: 'CombateTrompeton',
 };
 
 /** Lo que hace el afinador mientras se piensa la jugada: gestos cortos y casi sin ruido. */

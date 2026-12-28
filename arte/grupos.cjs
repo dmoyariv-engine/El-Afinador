@@ -19,6 +19,10 @@ const GRUPOS = {
     ...['Pozo', 'Plaza', 'Curtiduria', 'Entonadores', 'Mina', 'Columnas', 'Garganta'],
     ...['CombatePolillas', 'CombateBostezo', 'mesa', 'descenso', 'siesta', 'suelo'],
   ],
+  barrio3: [
+    ...['Muralla', 'Patio', 'Banda', 'Palomar', 'Fundicion', 'Torre', 'Bastion'],
+    ...['CombateTrompeton', 'Trompeton', 'corneta', 'nido', 'crisol', 'fuera', 'heraldo', 'toque'],
+  ],
   menu: ['Inicio', 'Pausa'],
   mapa: ['Mapa'],
   decisiones: ['Eleccion'],

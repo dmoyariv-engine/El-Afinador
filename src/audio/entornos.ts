@@ -152,4 +152,61 @@ export const ENTORNOS: Record<Pantalla, Entorno> = {
     ],
   },
   garganta: { sala: 'cueva', soplos: [soplo(150, 0.7, 0.24, 5.2)], sueltos: [['latido', 9]] },
+  muralla: {
+    sala: 'calle',
+    soplos: [soplo(460, 1.8, 0.13, 4), soplo(980, 5, 0.035, 9)],
+    sueltos: [
+      ['viento', 7],
+      ['aleteo', 19],
+    ],
+  },
+  patio: {
+    sala: 'calle',
+    soplos: [FONDO, soplo(620, 2, 0.05, 8)],
+    sueltos: [
+      ['carraca', 13],
+      ['polluelo', 17],
+      ['tintineo', 29],
+    ],
+  },
+  banda: {
+    sala: 'cuarto',
+    soplos: [soplo(230, 1.4, 0.05, 4.4)],
+    sueltos: [
+      ['ronquido', 8],
+      ['crujido', 17],
+    ],
+  },
+  palomar: {
+    sala: 'cuarto',
+    soplos: [soplo(520, 3, 0.06, 7)],
+    sueltos: [
+      ['aleteo', 7],
+      ['polluelo', 9],
+    ],
+  },
+  fundicion: {
+    sala: 'cueva',
+    soplos: [soplo(120, 0.9, 0.17, 5), soplo(2600, 0.7, 0.012, 3)],
+    sueltos: [
+      ['vapor', 9],
+      ['golpeSeco', 15],
+    ],
+  },
+  torre: {
+    sala: 'cueva',
+    soplos: [soplo(700, 4, 0.05, 10)],
+    sueltos: [
+      ['viento', 12],
+      ['tintineo', 11],
+    ],
+  },
+  bastion: {
+    sala: 'calle',
+    soplos: [FONDO, soplo(420, 1.6, 0.09, 6)],
+    sueltos: [
+      ['viento', 9],
+      ['crujido', 19],
+    ],
+  },
 };

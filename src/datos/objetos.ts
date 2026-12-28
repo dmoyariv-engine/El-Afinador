@@ -15,12 +15,17 @@ export const OBJETOS = [
   'parche',
   'retal',
   'rueda',
+  'corneta',
+  'molde',
+  'lengueta',
+  'plomada',
+  'tulipa',
 ] as const;
 /**
  * Lo que no hace falta para nada, pero abre otra manera de resolver un puzle. No son hechos: se guardan
  * aparte, y cada uno sale solo con una decisión o una habilidad.
  */
-export const HALLAZGOS = ['aceite', 'hierro', 'pano', 'vela'] as const;
+export const HALLAZGOS = ['aceite', 'hierro', 'pano', 'vela', 'morrion'] as const;
 export type Hallazgo = (typeof HALLAZGOS)[number];
 export type Objeto = (typeof OBJETOS)[number] | Hallazgo;
 
@@ -41,8 +46,14 @@ export const SE_GASTA_EN: Record<Objeto, Hecho> = {
   parche: 'fuelles',
   retal: 'remiendo',
   rueda: 'eje',
+  corneta: 'desfile',
+  molde: 'colada',
+  lengueta: 'metales',
+  plomada: 'compas',
+  tulipa: 'cobijo',
   aceite: 'cuerda',
   hierro: 'carros',
   pano: 'parche',
   vela: 'galerias',
+  morrion: 'desfile',
 };

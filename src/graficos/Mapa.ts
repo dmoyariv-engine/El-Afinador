@@ -24,6 +24,13 @@ const SITIO: Record<Pantalla, readonly [x: number, y: number]> = {
   mina: [410, 446],
   columnas: [1010, 446],
   garganta: [720, 610],
+  muralla: [190, 480],
+  patio: [470, 480],
+  banda: [470, 300],
+  palomar: [470, 120],
+  fundicion: [760, 480],
+  torre: [790, 230],
+  bastion: [1050, 300],
 };
 const FICHA = { ancho: 196, alto: 116 };
 /** Por dónde se pasa de un barrio al de arriba o al de abajo. */

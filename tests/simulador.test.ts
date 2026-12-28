@@ -5,12 +5,20 @@ import {
   simularAcecho,
   simularEnjambre,
   simularPulmones,
+  simularRebote,
   simularZancos,
   type EstrategiaDuelo,
 } from '../simulador/duelos';
 import { ESTRATEGIAS, simular } from '../simulador/simulador';
 import type { IdCompanero } from '../src/datos/companeros';
-import { BOSTEZO, GUARDIANA, PATRON_CARCOMA, POLILLAS, ZANCUDA } from '../src/datos/criaturas';
+import {
+  BOSTEZO,
+  GUARDIANA,
+  PATRON_CARCOMA,
+  POLILLAS,
+  TROMPETON,
+  ZANCUDA,
+} from '../src/datos/criaturas';
 import { HABILIDADES } from '../src/datos/habilidades';
 
 /** Con las que piensan bastan menos partidas: juegan casi siempre igual. */
@@ -35,6 +43,9 @@ const resultados: Record<string, Record<string, Resumen>> = {
   ),
   bostezo: Object.fromEntries(
     DUELOS.map((nombre) => [nombre, simularPulmones(BOSTEZO, nombre, PARTIDAS[nombre])]),
+  ),
+  trompeton: Object.fromEntries(
+    DUELOS.map((nombre) => [nombre, simularRebote(TROMPETON, nombre, PARTIDAS[nombre])]),
   ),
 };
 
@@ -84,4 +95,6 @@ it.each(AYUDAS)('las ayudas no regalan ningún combate: %j', (ayuda) => {
   expect(gana(simularEnjambre(POLILLAS, 'azar', 500, polillas))).toBeLessThan(0.15);
   const bostezo = { ...ayuda, habilidades: HABILIDADES.slice(0, 4) };
   expect(gana(simularPulmones(BOSTEZO, 'azar', 500, bostezo))).toBeLessThan(0.15);
+  const trompeton = { ...ayuda, habilidades: HABILIDADES.slice(0, 5) };
+  expect(gana(simularRebote(TROMPETON, 'azar', 500, trompeton))).toBeLessThan(0.15);
 });

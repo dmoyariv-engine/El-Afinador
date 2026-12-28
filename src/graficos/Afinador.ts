@@ -34,6 +34,8 @@ const CHAPAS = [
   [-7, -37],
   [9, -49],
   [-3, -47],
+  [4, -56],
+  [-12, -46],
 ] as const;
 
 /** El protagonista: diminuto, con gorro y caja de herramientas. El origen está entre las botas. */

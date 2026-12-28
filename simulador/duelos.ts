@@ -2,6 +2,7 @@ import type {
   DatosBostezo,
   DatosGuardiana,
   DatosPolillas,
+  DatosTrompeton,
   DatosZancuda,
 } from '../src/datos/criaturas';
 import {
@@ -30,6 +31,15 @@ import {
   type EstadoPulmones,
   recursosPulmones,
 } from '../src/logica/pulmones';
+import {
+  accionesRebote,
+  gritoDesde,
+  iniciarRebote,
+  moverRebote,
+  planRebote,
+  recursosRebote,
+  type EstadoRebote,
+} from '../src/logica/rebote';
 import {
   accionesZancos,
   iniciarZancos,
@@ -195,6 +205,32 @@ export function simularPulmones(
       plan: (estado) => planPulmones(estado),
       // Vale más el aire que ha llegado más adentro.
       avance: ({ pulmones }) => pulmones.reduce((suma, aire, i) => suma + aire * (i + 1) * 2, 0),
+    },
+    estrategia,
+    partidas,
+  );
+}
+
+export function simularRebote(
+  datos: DatosTrompeton,
+  estrategia: EstrategiaDuelo,
+  partidas: number,
+  preparacion: Preparacion = {},
+): Resumen {
+  return simularDuelo<EstadoRebote, ReturnType<typeof accionesRebote>[number]>(
+    {
+      inicio: iniciarRebote(datos, preparacion),
+      acciones: (estado) => [...accionesRebote(estado), ...recursosRebote(estado)],
+      aplicar: (estado, accion) => moverRebote(estado, accion).estado,
+      plan: (estado) => planRebote(estado),
+      // Va mejor cuantas más vueltas dé el próximo grito.
+      avance: (estado) => {
+        const { alcanza, planchas } = gritoDesde(estado);
+        return (
+          estado.oidos * 14 +
+          (alcanza === 'trompeton' ? 8 : alcanza === 'afinador' ? -3 : planchas.length * 2)
+        );
+      },
     },
     estrategia,
     partidas,

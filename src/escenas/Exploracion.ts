@@ -29,6 +29,7 @@ import {
   type NombreFondo,
 } from '../graficos/piezas';
 import { Guardiana } from '../graficos/Guardiana';
+import { Trompeton } from '../graficos/Trompeton';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
 import {
@@ -81,7 +82,7 @@ const SUAVIDAD_CAMARA = 260;
 
 export type Puerta = 'izquierda' | 'derecha' | 'dentro';
 
-export type Companero = Criatura | Zancuda | Guardiana;
+export type Companero = Criatura | Zancuda | Guardiana | Trompeton;
 
 type Accion = () => Promise<void> | void;
 
@@ -262,6 +263,9 @@ export abstract class Exploracion extends Phaser.Scene {
       }
       if (zancuda === 'acompana') this.acompanar(new Zancuda(this, entrada, CAMINO, 'afinada'));
       if (viaja) this.acompanar(new Guardiana(this, entrada, CAMINO, 'afinada'));
+      if (viajan(this.partida).includes('trompeton')) {
+        this.acompanar(new Trompeton(this, entrada, CAMINO).arreglar());
+      }
       if (this.por === 'dentro') this.esparcir();
     }
     if (polillas === 'acompana') this.enjambre = new Polillas(this, entrada, CAMINO - 190);
@@ -626,9 +630,13 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   protected companero(quien: IdCompanero): Companero | null {
-    const clase = { carcoma: Criatura, zancuda: Zancuda, guardiana: Guardiana, polillas: null }[
-      quien
-    ];
+    const clase = {
+      carcoma: Criatura,
+      zancuda: Zancuda,
+      guardiana: Guardiana,
+      trompeton: Trompeton,
+      polillas: null,
+    }[quien];
     return (clase && this.companeros.find((criatura) => criatura instanceof clase)) ?? null;
   }
 
@@ -831,13 +839,10 @@ export abstract class Exploracion extends Phaser.Scene {
     criatura.setScale(TAMANO_COMPANERO);
     this.children.moveBelow(criatura, this.afinador);
     this.companeros.push(criatura);
-    this.ponerZonaCompanero(
-      criatura instanceof Criatura
-        ? 'carcoma'
-        : criatura instanceof Zancuda
-          ? 'zancuda'
-          : 'guardiana',
+    const quien = (['carcoma', 'zancuda', 'guardiana', 'trompeton'] as const).find(
+      (cual) => this.companero(cual) === criatura,
     );
+    if (quien) this.ponerZonaCompanero(quien);
   }
 
   /**

@@ -319,6 +319,53 @@ export const EFECTOS = {
       volumen: 0.025,
     },
   ]),
+  // La Trompetería: metal por todas partes.
+  trompetazo: [
+    { onda: 'laton', desde: 174.6, hasta: 233, duracion: 0.55, volumen: 0.13 },
+    { onda: 'laton', desde: 187, hasta: 251, duracion: 0.55, volumen: 0.11 },
+    { onda: 'aire', desde: 700, hasta: 2400, duracion: 0.5, volumen: 0.2 },
+  ],
+  fanfarria: [
+    ...notas([392, 523.25, 659.25, 784], 0.14, { onda: 'laton', duracion: 0.42, volumen: 0.1 }),
+    ...notas([523.25, 659.25, 1046.5], 0, {
+      onda: 'laton',
+      retraso: 0.56,
+      duracion: 1.1,
+      volumen: 0.07,
+    }),
+  ],
+  rafaga: [
+    { onda: 'aire', desde: 420, hasta: 1900, duracion: 0.34, volumen: 0.34, rendija: 1 },
+    { onda: 'laton', desde: 146.8, hasta: 185, duracion: 0.3, volumen: 0.04 },
+  ],
+  platillos: [
+    { onda: 'aire', desde: 6400, duracion: 0.8, volumen: 0.3, golpe: true, rendija: 0.6 },
+    ...metal(517, 0.05, 0.9),
+  ],
+  tuba: [
+    { onda: 'laton', desde: 65.4, duracion: 0.6, volumen: 0.17 },
+    { onda: 'bajo', desde: 65.4, duracion: 0.6, volumen: 0.14 },
+  ],
+  colar: [
+    { onda: 'aire', desde: 700, hasta: 2300, duracion: 1, volumen: 0.14 },
+    { onda: 'bajo', desde: 120, hasta: 210, duracion: 0.9, volumen: 0.08 },
+  ],
+  marchar: [0, 0.27, 0.54, 0.81].flatMap((retraso) => madera(250, 0.1, retraso)),
+  carraca: [0, 0.06, 0.12, 0.18, 0.24, 0.3].flatMap((retraso) => madera(1050, 0.05, retraso)),
+  planchazo: metal(660, 0.09, 0.45),
+  vidrio: [
+    { onda: 'aire', desde: 7200, duracion: 0.1, volumen: 0.3, golpe: true },
+    ...notas([3136, 2489, 3729, 2794, 2093], 0.055, {
+      onda: 'caja',
+      duracion: 0.35,
+      volumen: 0.05,
+    }),
+  ],
+  derrumbe: [
+    { onda: 'bajo', desde: 90, hasta: 34, duracion: 0.9, volumen: 0.34, golpe: true },
+    { onda: 'aire', desde: 900, hasta: 140, duracion: 1.3, volumen: 0.6, rendija: 0.7 },
+    ...[0.18, 0.31, 0.5, 0.74].flatMap((retraso) => madera(150, 0.16, retraso)),
+  ],
   crujido: [
     { onda: 'aire', desde: 380, hasta: 560, duracion: 0.24, volumen: 0.16, rendija: 7 },
     { onda: 'sawtooth', desde: 170, hasta: 240, duracion: 0.22, volumen: 0.012 },
@@ -334,5 +381,7 @@ export const TEMBLORES: Partial<Record<Efecto, number>> = {
   pasoGigante: 60,
   granBostezo: 90,
   porton: 25,
+  trompetazo: 40,
+  derrumbe: 130,
   palmada: 15,
 };

@@ -21,9 +21,16 @@ export const ESCENA: Record<Pantalla, string> = {
   mina: 'Mina',
   columnas: 'Columnas',
   garganta: 'Garganta',
+  muralla: 'Muralla',
+  patio: 'Patio',
+  banda: 'Banda',
+  palomar: 'Palomar',
+  fundicion: 'Fundicion',
+  torre: 'Torre',
+  bastion: 'Bastion',
 };
 
-const GRUPO_DE_BARRIO: readonly Grupo[] = ['barrio1', 'barrio2'];
+const GRUPO_DE_BARRIO: readonly Grupo[] = ['barrio1', 'barrio2', 'barrio3'];
 
 /** Los dibujos del barrio en el que está. */
 export const grupoDe = (partida: Partida): Grupo => GRUPO_DE_BARRIO[barrio(partida)]!;

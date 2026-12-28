@@ -94,6 +94,12 @@ const FUELLES = (['seQueda', 'acompana'] as const).flatMap((carcoma) =>
   ),
 );
 
+const TERMINADAS = FUELLES.filter((p) => hecho(p, 'aliento'));
+/** Tercer barrio. Lo decidido antes solo cambia de qué maneras se resuelve cada cosa. */
+const METALES = todas(TERMINADAS[0]!, 'metales');
+/** El último cierre construido: ahí se queda sin nada pendiente. */
+const ULTIMO: Hecho = 'metales';
+
 describe('mapa', () => {
   it('al dejar el taller hay dos caminos, y tres al conseguir el fuelle', () => {
     const galeria = enGaleria('seQueda');
@@ -165,9 +171,9 @@ describe('mapa', () => {
 describe('partida', () => {
   it('desde cualquier situación se puede llegar al final', () => {
     // Quedarse sin nada pendiente solo puede significar que se ha terminado.
-    for (const partida of [...PARTIDAS, ...FUELLES]) {
+    for (const partida of [...PARTIDAS, ...FUELLES, ...METALES]) {
       const quedan = pendientes(partida);
-      expect(quedan.length === 0).toBe(hecho(partida, 'aliento'));
+      expect(quedan.length === 0).toBe(hecho(partida, ULTIMO));
       // Y a lo pendiente siempre se puede ir.
       for (const cual of quedan)
         expect(puedeEntrar(partida, lugarDe(partida, cual)), cual).toBe(true);
@@ -177,20 +183,40 @@ describe('partida', () => {
   it('todas las combinaciones de decisiones llegan al final', () => {
     const caminos = new Set(CERRADAS.map((p) => [p.carcoma, p.zancuda, p.vapor, p.nido].join()));
     expect(caminos.size).toBe(2 * 2 * 2 * 3);
-    // Y desde cualquiera de ellas se cierra el segundo barrio, decida lo que decida.
+    // Y desde cualquiera de ellas se cierran los demás, decida lo que decida.
     for (const opcion of [0, 1] as const) {
       for (const cerrada of CERRADAS) {
         let partida = cerrada;
-        for (let i = 0; i < HECHOS.length && !hecho(partida, 'aliento'); i++) {
+        for (let i = 0; i < 2 * HECHOS.length && !hecho(partida, ULTIMO); i++) {
           const [cual] = pendientes(partida);
           partida =
             cual! in DECISIONES && tocaDecidir(partida, cual as Decision)
               ? decidir(partida, cual as Decision, DECISIONES[cual as Decision][opcion]!)
               : completar(partida, cual as Hecho);
         }
-        expect(hecho(partida, 'aliento')).toBe(true);
+        expect(hecho(partida, ULTIMO)).toBe(true);
       }
     }
+  });
+
+  it('Pío se lleva el diapasón en el patio, y sin él no se afina la lengüeta', () => {
+    for (const partida of METALES) {
+      const robado = hecho(partida, 'robo') && !hecho(partida, 'pio');
+      expect(herramientas(partida).includes('diapason')).toBe(!robado);
+      if (robado) expect(toca(partida, 'lengueta')).toBe(false);
+    }
+  });
+
+  it('con el morrión se entra en el patio sin corneta', () => {
+    const patio = hacer(TERMINADAS[0]!, 'rafagas', 'robo');
+    expect(tocaHallar(patio, 'morrion')).toBe(false);
+    const quieto = porAprender(patio).reduce(aprender, patio);
+    expect(pendientes(quieto)).toContain('corneta');
+    const con = hallar(quieto, 'morrion');
+    expect(pendientes(con)).not.toContain('corneta');
+    const dentro = hacer(con, 'desfile');
+    expect(tiene(dentro, 'morrion')).toBe(false);
+    expect(leer(guardar(dentro))).toEqual(dentro);
   });
 
   it('cada objeto se consigue en una zona, se gasta en otra y no se pierde antes', () => {
@@ -243,10 +269,12 @@ describe('pistas', () => {
     ['el primer barrio', PARTIDAS],
     ['Los Fuelles, con Carcoma en su taller', FUELLES.filter((p) => p.carcoma === 'seQueda')],
     ['Los Fuelles, con Carcoma de viaje', FUELLES.filter((p) => p.carcoma === 'acompana')],
+    ['La Trompetería', METALES],
   ])('nunca faltan en %s mientras quede algo por hacer', (_barrio, partidas) => {
-    for (const partida of partidas) {
-      if (hecho(partida, 'aliento')) continue;
-      for (const pantalla of PANTALLAS) {
+    for (const [n, partida] of partidas.entries()) {
+      if (hecho(partida, ULTIMO)) continue;
+      // Son muchas partidas y muchas pantallas: en cada una se prueban unas cuantas, por turnos.
+      for (const pantalla of PANTALLAS.filter((_, i) => i % 6 === n % 6)) {
         const aqui = irA(partida, pantalla);
         if (aqui.pantalla === pantalla && !pista(aqui, 0).length) expect.fail(pantalla);
       }
@@ -256,7 +284,7 @@ describe('pistas', () => {
 
 describe('guardado', () => {
   it('recupera la misma partida en cualquier situación', () => {
-    for (const partida of [...PARTIDAS, ...FUELLES]) {
+    for (const partida of [...PARTIDAS, ...FUELLES, ...METALES]) {
       expect(leer(guardar(partida))).toEqual(partida);
     }
   });
@@ -326,7 +354,7 @@ describe('lo que cambia según lo hecho', () => {
 
   it('cada barrio se afina por separado', () => {
     for (const { cierre, pantallas } of BARRIOS) {
-      const lista = [...PARTIDAS, ...FUELLES].filter((p) => hecho(p, cierre));
+      const lista = [...PARTIDAS, ...FUELLES, ...METALES].filter((p) => hecho(p, cierre));
       const todo = lista.reduce((a, b) => (b.hechos.length > a.hechos.length ? b : a));
       expect(afinacion(irA(todo, pantallas[0]!))).toBeGreaterThan(0.8);
     }

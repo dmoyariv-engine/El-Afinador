@@ -30,6 +30,16 @@ const ZONA={
  acecho:{tono:'#3f8a5c',al:.24,luz:'#fbf6d4',sombra:'#061c12',oscuro:'4,13,8'},
  enjambre:{tono:'#c79a2c',al:.14,luz:'#fff3cc',sombra:'#1c1028',oscuro:'14,8,14'},
  pulmones:{tono:'#c4506a',al:.18,luz:'#fff0e4',sombra:'#220a1c',oscuro:'18,5,12'},
+ muralla:{tono:'#6f93b8',al:.34,luz:'#fff6dc',sombra:'#0a1a34',oscuro:'6,12,24'},
+ patio:{tono:'#b8563c',al:.18,luz:'#fff0d4',sombra:'#160c1c',oscuro:'14,8,14'},
+ patioLejos:{tono:'#7fa0c0',al:.34,luz:'#fff4d8',sombra:'#101a34',oscuro:'8,12,24'},
+ banda:{tono:'#9a3a58',al:.26,luz:'#fff0d8',sombra:'#1e0a1a',oscuro:'18,5,12'},
+ palomar:{tono:'#8fb0b8',al:.36,luz:'#fffaea',sombra:'#0c1c26',oscuro:'8,14,20'},
+ fundicion:{tono:'#d0702c',al:.22,luz:'#fff0d0',sombra:'#04161e',oscuro:'10,6,8'},
+ torre:{tono:'#4a5fa8',al:.36,luz:'#fff6d0',sombra:'#080f2c',oscuro:'5,7,20'},
+ bastion:{tono:'#a08a4c',al:.2,luz:'#fff6de',sombra:'#14121a',oscuro:'10,9,12'},
+ rebote:{tono:'#b8483a',al:.2,luz:'#fff2d8',sombra:'#160a1c',oscuro:'14,6,14'},
+ fuera:{tono:'#6f8fc0',al:.3,luz:'#fff2d6',sombra:'#0a1230',oscuro:'6,8,22'},
  garganta:{tono:'#c4506a',al:.22,luz:'#fff0e4',sombra:'#220a18',oscuro:'18,5,10',velo:'rgba(60,20,26,.2)'},
 };
 let OSCURO='14,7,2';
@@ -194,3 +204,14 @@ const gorras=()=>{linea([[-64,0],[64,0]],5,1,'#3a2a1c');for(const[x,e,q]of[[-42,
 /** Taza de lata. */
 const taza=(col='#4f7a9a')=>{linea([[8,-14],[16,-11],[8,-4]],2.4);pieza(rec(-8,-17,16,17,.7),{base:col,...HIE,cil:.7,borde:2,tinta:1.6})};
 /** Color de una casa entera: tiñe lo que ya está pintado dentro de un contorno. */
+
+/* ---------- Cosas del regimiento ---------- */
+/** Cesta de mimbre volcada. */
+function cesta_(){pieza(tiembla(sm([[-34,-30],[34,-30],[27,0],[-27,0]],true,4),1),{base:'#a5803f',...MAD,vol:.5,trama:.4,borde:4,tinta:2});for(let i=0;i<4;i++)linea([[-33+i*1.6,-25+i*7],[33-i*1.6,-25+i*7]],1.4,.6);linea([[-28,-30],[-16,-58],[16,-58],[28,-30]],3.4,1,'#7a5a34')}
+/** Jaula abierta: aquí no se encierra a nadie. */
+function jaula_(){for(let i=0;i<7;i++){const x=-27+i*9;linea([[x,-2],[x*1.05,-44],[x*.3,-70]],1.9,.95,'#6f7a78')}pieza(rec(-32,-6,64,9,.8),{base:'#6f7a78',...HIE,borde:2,tinta:1.7});linea([[-30,-34],[30,-34]],1.8,.9,'#6f7a78');linea([[0,-70],[0,-80]],2.4);pieza(rec(30,-38,3,32,.5),{base:'#6f7a78',tex:[],borde:0,tinta:1.3})}
+function tenaza_(){for(const s of[-1,1]){linea([[s*3,0],[s*9,44],[s*3,70],[s*6,92]],5.4,1,'#1a1210');linea([[s*3,0],[s*9,44],[s*3,70],[s*6,92]],2.8,1,'#7a766c')}remache(0,62,3)}
+function martillo_(){pieza(rec(-4,0,8,70,.8),{base:'#8a6236',...MAD,borde:2,tinta:1.8});pieza(rec(-22,62,44,22,1.2),{base:'#6a665e',...HIE,vol:.5,borde:3,tinta:2.1})}
+function cazoColgado_(){pieza(rec(-3.4,0,7,60,.6),{base:'#6a665e',...HIE,borde:2,tinta:1.7});pieza(tiembla(sm([[-24,58],[24,58],[19,82],[0,92],[-19,82]],true,4),.9),{base:'#6a665e',...HIE,vol:.7,trama:.3,borde:3,tinta:2.1})}
+/** Catalejo en su trípode, apuntando a donde no hay nada que vigilar. */
+function telescopio_(){for(const x of[-34,2,36])linea([[0,-84],[x,0]],5,1,'#5a3d22',false);c.save();c.translate(0,-92);c.rotate(-.5);for(const[x,w,h]of[[-52,40,16],[-14,44,22],[28,46,28]])pieza(rec(x,-h/2,w,h,.8),{base:'#a5823f',...HIE,vol:.4,borde:3,tinta:2});pieza(eli(75,0,5,14,.5),{base:'#cfe0e6',tex:[],borde:1,tinta:1.7});c.restore();remache(0,-86,4)}

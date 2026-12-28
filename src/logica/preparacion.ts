@@ -9,21 +9,23 @@ export interface Preparacion {
   readonly companeros?: readonly IdCompanero[];
   readonly habilidades?: readonly Habilidad[];
   readonly templeExtra?: number;
+  /** El primer turno trae una acción más. */
+  readonly impulso?: boolean;
 }
 
 /** Turnos que Carcoma aguanta plantada en un sitio. */
 export const TURNOS_PLANTADA = 3;
 
 /** Carcoma, sentada en un sitio del tablero: mientras dure, allí no pasa nada malo. */
-export interface Plantada {
-  readonly sitio: number;
+export interface Plantada<S = number> {
+  readonly sitio: S;
   readonly turnos: number;
 }
 
-export const plantar = (sitio: number): Plantada => ({ sitio, turnos: TURNOS_PLANTADA });
+export const plantar = <S>(sitio: S): Plantada<S> => ({ sitio, turnos: TURNOS_PLANTADA });
 
 /** Lo que queda de ella al terminar un turno. */
-export const cansar = (plantada: Plantada | null): Plantada | null =>
+export const cansar = <S>(plantada: Plantada<S> | null): Plantada<S> | null =>
   plantada && plantada.turnos > 1 ? { ...plantada, turnos: plantada.turnos - 1 } : null;
 
 /** Quita de una lista una sola vez lo que se acaba de usar. */

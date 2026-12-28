@@ -361,6 +361,23 @@ export const ADEMANES = {
     yo.sonar('suspiro');
     await yo.llevar('cuello', { scaleX: 1, scaleY: 1 }, 220);
   },
+  /** Con las manos alrededor de la boca, llama a voces. */
+  async pregona(yo) {
+    yo.poner('atras', 'cara');
+    await yo.llevar('cuello', { x: -4, angle: -9 }, 240);
+    yo.poner('sopla', 'cara');
+    yo.sonar('trompetazo');
+    void yo.llevar('cuello', { x: 9, angle: 8, scaleX: 1.08 }, 110, 'Back.out');
+    for (const [dx, dy] of [
+      [96, -34],
+      [116, 0],
+      [96, 30],
+    ] as const) {
+      yo.soltar('onda', 30, -96, [dx, dy], 0.5);
+    }
+    await yo.esperar(620);
+    await yo.llevar('cuello', { x: 0, angle: 0, scaleX: 1 }, 220);
+  },
   /** Se encoge de hombros: por ahí no hay nada que hacer. */
   async ni(yo) {
     yo.poner('harto');
@@ -406,4 +423,5 @@ export const GESTO_DE: Record<Exclude<Habilidad, 'zancada'>, Ademan> = {
   quieto: 'estatua',
   chispa: 'chispazo',
   aguante: 'aguanta',
+  voz: 'pregona',
 };
