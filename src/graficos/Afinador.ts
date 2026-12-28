@@ -223,8 +223,8 @@ export class Afinador extends Phaser.GameObjects.Container {
   }
 
   /** Enseña el diapasón asomando de la caja de herramientas. */
-  llevarDiapason(): this {
-    this.diapason.setVisible(true);
+  llevarDiapason(lo = true): this {
+    this.diapason.setVisible(lo);
     return this;
   }
 

@@ -312,7 +312,9 @@ export type Dibujo =
   | 'espejo'
   | 'platillo'
   | 'grieta'
-  | 'canon';
+  | 'canon'
+  | 'tapa'
+  | 'palmada';
 
 /** Pistas de cada cosa, de menos a más clara. */
 export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = {
@@ -384,7 +386,10 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   robo: [['pajaro']],
   corneta: [['corneta'], ['fuelle', 'tuba']],
   desfile: [['soldado'], ['banderas', 'corneta']],
-  pio: [['pajaro', 'diapason']],
+  pio: [
+    ['pajaro', 'diapason'],
+    ['tapa', 'pajaro'],
+  ],
   horno: [['farol', 'horno']],
   metal: [['horno']],
   molde: [['molde']],

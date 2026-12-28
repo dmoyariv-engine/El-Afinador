@@ -41,7 +41,7 @@ export const SE_GASTA_EN: Record<Objeto, Hecho> = {
   manivela: 'puerta',
   huevo: 'consuelo',
   tapon: 'fuga',
-  farol: 'llama',
+  farol: 'horno',
   patron: 'parche',
   parche: 'fuelles',
   retal: 'remiendo',

@@ -22,6 +22,7 @@ const GRUPOS = {
   barrio3: [
     ...['Muralla', 'Patio', 'Banda', 'Palomar', 'Fundicion', 'Torre', 'Bastion'],
     ...['CombateTrompeton', 'Trompeton', 'corneta', 'nido', 'crisol', 'fuera', 'heraldo', 'toque'],
+    ...['Soldado'],
   ],
   menu: ['Inicio', 'Pausa'],
   mapa: ['Mapa'],

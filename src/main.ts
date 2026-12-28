@@ -18,6 +18,11 @@ import { Garganta } from './escenas/Garganta';
 import { Inicio } from './escenas/Inicio';
 import { Llegada } from './escenas/Llegada';
 import { Mina } from './escenas/Mina';
+import { Muralla } from './escenas/Muralla';
+import { Banda } from './escenas/Banda';
+import { Palomar } from './escenas/Palomar';
+import { Patio } from './escenas/Patio';
+import { Fundicion } from './escenas/Fundicion';
 import { Pasarela } from './escenas/Pasarela';
 import { aplicarVolumen, Pausa } from './escenas/Pausa';
 import { Plaza } from './escenas/Plaza';
@@ -80,6 +85,11 @@ const juego = new Phaser.Game({
     Mina,
     Garganta,
     Columnas,
+    Muralla,
+    Patio,
+    Banda,
+    Palomar,
+    Fundicion,
     CombateCarcoma,
     CombateZancuda,
     CombateGuardiana,

@@ -139,6 +139,14 @@ class Sonido {
     this.tocar([{ onda: 'laton', desde, duracion: 0.42, volumen }]);
   }
 
+  /** Dos notas casi iguales a la vez: cuanto más se parecen, más despacio ondulan. */
+  batido(desvio: number): void {
+    this.tocar([
+      { onda: 'tubo', desde: 440, duracion: 1.3, volumen: 0.1 },
+      { onda: 'lengueta', desde: 440 + desvio * 2.6, duracion: 1.3, volumen: 0.05 },
+    ]);
+  }
+
   private despierto(): Motor | null {
     return this.contexto?.state === 'running' ? this.motor : null;
   }

@@ -361,6 +361,10 @@ export const EFECTOS = {
       volumen: 0.05,
     }),
   ],
+  lima: [0, 0.13, 0.26].flatMap((retraso) => [
+    { onda: 'aire', desde: 2600, hasta: 4300, retraso, duracion: 0.1, volumen: 0.14 },
+    { onda: 'sawtooth', desde: 900, hasta: 1250, retraso, duracion: 0.1, volumen: 0.01 },
+  ]),
   derrumbe: [
     { onda: 'bajo', desde: 90, hasta: 34, duracion: 0.9, volumen: 0.34, golpe: true },
     { onda: 'aire', desde: 900, hasta: 140, duracion: 1.3, volumen: 0.6, rendija: 0.7 },

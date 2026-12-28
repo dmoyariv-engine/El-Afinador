@@ -2,8 +2,8 @@
   "barrio1": [0,1],
   "barrio2": [2,3],
   "barrio3": [4],
-  "comun": [5,6,7,8,9],
-  "decisiones": [10,11],
-  "mapa": [12],
-  "menu": [13]
+  "comun": [5,6,7,8],
+  "decisiones": [9,10],
+  "mapa": [11],
+  "menu": [12]
 }

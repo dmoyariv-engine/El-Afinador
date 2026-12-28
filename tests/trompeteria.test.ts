@@ -80,10 +80,11 @@ describe('adarve: cruzar entre bocanadas', () => {
   const con = (ayudas: Partial<AyudasViento>): AyudasViento => ({
     aguante: false,
     carcoma: false,
+    bostezo: false,
     ...ayudas,
   });
 
-  it.each([con({}), con({ aguante: true }), con({ carcoma: true })])(
+  it.each([con({}), con({ aguante: true }), con({ carcoma: true }), con({ bostezo: true })])(
     'desde cualquier paso se llega al otro lado: %j',
     (ayudas) => {
       const estados = alcanzables(iniciarViento(ayudas), (e) =>
@@ -106,6 +107,9 @@ describe('adarve: cruzar entre bocanadas', () => {
     for (const ayudas of [con({ aguante: true }), con({ carcoma: true })]) {
       expect(planViento(iniciarViento(ayudas))!.length).toBeLessThan(plan.length - 3);
     }
+    // Con Bostezo los pasos son los mismos o menos, y sobra tiempo.
+    const conBostezo = planViento(iniciarViento(con({ bostezo: true })))!;
+    expect(conBostezo.length).toBeLessThan(plan.length);
   });
 
   it('andar sin mirar no sirve', () => {

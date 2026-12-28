@@ -108,7 +108,8 @@ export function iniciarPulmones(
     temple: TEMPLE_INICIAL + templeExtra,
     herramientas: [...herramientas],
     habilidades,
-    companeros,
+    // Trompetón llega después: para entonces, Bostezo ya duerme.
+    companeros: companeros.filter((quien) => quien !== 'trompeton'),
     plantada: null,
     aSalvo: false,
     chispa: habilidades.includes('chispa'),

@@ -92,6 +92,8 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   platillo: [0.9, ['pista_platillo', 0, 0]],
   grieta: [0.85, ['pista_grieta', 0, 0]],
   canon: [0.95, ['pista_canon', 0, 6]],
+  tapa: [0.68, ['tapa_nido', 0, 0]],
+  palmada: [0.5, ['boton_palmada', 0, 0]],
 };
 
 const CENTRO = { x: 30, y: -104 };
