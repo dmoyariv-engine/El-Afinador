@@ -463,6 +463,14 @@ export abstract class Exploracion extends Phaser.Scene {
     });
   }
 
+  /**
+   * Deja una zona por debajo de las demás, pero por encima del suelo. Con una profundidad negativa quedaría
+   * bajo la de caminar, que ocupa toda la pantalla, y no le llegaría ningún toque.
+   */
+  protected alFondo(zona: Phaser.GameObjects.Zone): void {
+    this.children.moveTo(zona, 1);
+  }
+
   private acercarse(desde: Objeto['desde']): Promise<boolean> {
     const lugar = typeof desde === 'function' ? desde() : desde;
     return lugar === null ? Promise.resolve(true) : this.caminar(lugar);
@@ -838,7 +846,7 @@ export abstract class Exploracion extends Phaser.Scene {
       else this.convocar(quien);
     });
     // Por debajo de las de los puzles: a él también se le puede llamar desde la caja.
-    this.children.moveTo(zona, 1);
+    this.alFondo(zona);
     this.zonasCompanero.set(quien, zona);
   }
 

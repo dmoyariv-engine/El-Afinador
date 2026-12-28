@@ -125,18 +125,20 @@ export class Bastion extends Exploracion {
       pasa: hayPaso(partida, 'bastion', 'patio'),
     });
     if (this.suelto) {
-      this.objeto({
-        x: enX(3.5),
-        y: enY(2),
-        ancho: LOSA.ancho * 8,
-        alto: LOSA.alto * 5,
-        desde: null,
-        alUsar: () => this.tocarPatio(),
-        con: {
-          carcoma: () => this.sentarCarcoma(this.losaTocada()),
-          chispa: () => this.echarChispa(this.losaTocada()),
-        },
-      }).setDepth(-0.5);
+      this.alFondo(
+        this.objeto({
+          x: enX(3.5),
+          y: enY(2),
+          ancho: LOSA.ancho * 8,
+          alto: LOSA.alto * 5,
+          desde: null,
+          alUsar: () => this.tocarPatio(),
+          con: {
+            carcoma: () => this.sentarCarcoma(this.losaTocada()),
+            chispa: () => this.echarChispa(this.losaTocada()),
+          },
+        }),
+      );
     }
     for (const hacia of PLATILLOS) {
       const { x, y } = DISCOS[hacia];

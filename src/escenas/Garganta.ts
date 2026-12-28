@@ -159,14 +159,16 @@ export class Garganta extends Exploracion {
       alUsar: () => this.salir('derecha', 'columnas'),
       pasa: true,
     });
-    this.objeto({
-      x: 780,
-      y: 440,
-      ancho: 560,
-      alto: 200,
-      desde: null,
-      alUsar: () => this.tocarBoca(),
-    }).setDepth(-0.5);
+    this.alFondo(
+      this.objeto({
+        x: 780,
+        y: 440,
+        ancho: 560,
+        alto: 200,
+        desde: null,
+        alUsar: () => this.tocarBoca(),
+      }),
+    );
     this.objeto({
       x: PULPITO.x,
       y: 400,
