@@ -35,6 +35,9 @@ Está aplicada en los dos y vale para los siguientes:
 - **Sonido:** la melodía empieza incompleta y desafinada en cada barrio, y se arregla al avanzar.
 - **Guardado:** en localStorage, en cada paso. Las partidas del bloque 1 siguen valiendo; las de la demo, no.
 
+## Fallos corregidos
+- 28/12/2026: si se perdía contra Bostezo, o se cerraba el juego antes de ganarle, no se podía volver a entrar en el combate. La zona de la boca quedaba por debajo de la de caminar. Las partidas que se quedaron ahí siguen sin perder nada.
+
 ## Decisiones
 De David:
 - 26/12/2026: tras fallar en el combate 1, el gesto queda a la vista y acertar en el segundo intento suma.
