@@ -378,6 +378,48 @@ export const ADEMANES = {
     await yo.esperar(620);
     await yo.llevar('cuello', { x: 0, angle: 0, scaleX: 1 }, 220);
   },
+  /** Algo se ha quejado bajo sus pies: baja la vista y espera, por si vuelve. */
+  async abajo(yo) {
+    yo.poner('asombro');
+    await yo.menear('figura', { x: 2 }, 45, 5);
+    await yo.llevar('cuello', { x: 4, y: 5, angle: 24 }, 280);
+    await yo.esperar(620);
+    yo.poner('atras');
+    await yo.llevar('cuello', { x: -3, y: 4, angle: 14 }, 220);
+    await yo.esperar(520);
+    yo.poner('normal');
+    await yo.llevar('cuello', { x: 0, y: 0, angle: 0 }, 260);
+  },
+  /** Mira abajo, mira el mazo y lo baja despacio: puede que sea cosa suya. */
+  async pesar(yo) {
+    yo.poner('asombro');
+    await yo.llevar('cuello', { x: 4, y: 5, angle: 24 }, 300);
+    await yo.esperar(700);
+    void yo.llevar('cuello', { x: 0, y: 0, angle: 6 }, 300);
+    await yo.llevar('hombro', { angle: -34 }, 380, 'Sine.out');
+    yo.poner('normal');
+    await yo.esperar(900);
+    yo.poner('parpado');
+    void yo.llevar('cuello', { x: 2, y: 6, angle: 18 }, 700);
+    await yo.llevar('hombro', { angle: 34 }, 760);
+    await yo.esperar(620);
+    void yo.llevar('cuello', { x: 0, y: 0, angle: 0 }, 300);
+    await yo.llevar('hombro', { angle: 0 }, 300);
+  },
+  /** Levanta el mazo, no se atreve y lo esconde detrás. */
+  async duda(yo) {
+    yo.poner('normal');
+    await yo.llevar('hombro', { angle: -62 }, 300, 'Back.out');
+    await yo.esperar(260);
+    yo.poner('atras');
+    await yo.menear('hombro', { angle: -50 }, 90, 3);
+    void yo.llevar('cuello', { angle: 12 }, 300);
+    await yo.llevar('hombro', { x: -14, angle: 46 }, 420);
+    yo.poner('parpado');
+    await yo.esperar(700);
+    void yo.llevar('cuello', { angle: 0 }, 260);
+    await yo.llevar('hombro', { x: 0, angle: 0 }, 260);
+  },
   /** Se encoge de hombros: por ahí no hay nada que hacer. */
   async ni(yo) {
     yo.poner('harto');

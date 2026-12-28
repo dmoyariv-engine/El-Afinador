@@ -717,7 +717,50 @@ export abstract class Exploracion extends Phaser.Scene {
       sonido.efecto('aprender');
       this.onda(afinador.sitioGorro.x, afinador.sitioGorro.y);
       await this.esperar(900);
+      await this.quejarseAbajo(this.partida.habilidades.length);
     }
+  }
+
+  /**
+   * Cada criatura que se afina le duele a alguien, muy abajo. Al principio apenas se nota; luego tiembla
+   * todo, y el afinador empieza a mirarse el mazo.
+   */
+  protected async quejarseAbajo(veces: number): Promise<void> {
+    const fuerza = Math.min(1, (veces - 1) / 5);
+    const centro = borde(this) + ANCHO / 2;
+    sonido.queja(fuerza);
+    this.cameras.main.shake(500 + 1500 * fuerza, 0.0008 + 0.0034 * fuerza);
+    for (let i = 0; i < 2 + Math.round(3 * fuerza); i++) {
+      this.time.delayedCall(i * 420, () => {
+        // Sube del suelo como los anillos en un charco, y del techo cae polvo.
+        const anillo = this.add
+          .ellipse(centro, ALTO + 6, 300, 60)
+          .setStrokeStyle(6, 0xc8432c, 0.35 + 0.4 * fuerza);
+        this.tweens.add({
+          targets: anillo,
+          scaleX: 5,
+          scaleY: 2 + 3 * fuerza,
+          alpha: 0,
+          duration: 1500,
+          ease: 'Sine.out',
+          onComplete: () => anillo.destroy(),
+        });
+        const x = centro + Phaser.Math.Between(-560, 560);
+        const polvo = pieza(this, x, 20, 'nube')
+          .setAlpha(0.7)
+          .setScale(0.4 / DENSIDAD);
+        this.tweens.add({
+          targets: polvo,
+          y: 190 + 160 * fuerza,
+          alpha: 0,
+          scale: 1.2 / DENSIDAD,
+          duration: 1300,
+          onComplete: () => polvo.destroy(),
+        });
+      });
+    }
+    await this.esperar(500);
+    await this.afinador.hacer(veces < 4 ? 'abajo' : 'pesar');
   }
 
   /** La criatura se hincha, orgullosa de lo que sabe. */

@@ -133,6 +133,12 @@ class Sonido {
     if (temblor) vibrar(temblor);
   }
 
+  /** El de abajo se duele de lo que se acaba de afinar. De 0, casi nada, a 1, que tiembla el suelo. */
+  queja(fuerza: number): void {
+    this.tocar(EFECTOS.aullido, 0.86, 0.3 + 0.7 * fuerza);
+    vibrar(20 + 110 * fuerza);
+  }
+
   /** Una nota de corneta. Cuanto más hondo el peldaño, más grave. */
   corneta(peldano: number, volumen = 0.11): void {
     const desde = ESCALA[Math.min(peldano, ESCALA.length - 1)]!;
