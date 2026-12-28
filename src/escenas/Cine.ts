@@ -18,9 +18,12 @@ import { ajustes } from '../movil/ajustes';
 import { anotarRecuerdo, type Recuerdo } from '../movil/guardado';
 import { descenso } from './cines/descenso';
 import { despertar } from './cines/despertar';
+import { fuera } from './cines/fuera';
+import { heraldo } from './cines/heraldo';
 import { marcha } from './cines/marcha';
 import { ojo } from './cines/ojo';
 import { origen } from './cines/origen';
+import { puentes } from './cines/puentes';
 import { siesta } from './cines/siesta';
 import { suelo } from './cines/suelo';
 
@@ -47,6 +50,9 @@ const GUIONES: Record<Recuerdo, Guion> = {
   descenso,
   siesta,
   suelo,
+  fuera,
+  heraldo,
+  puentes,
 };
 const BANDA = 58;
 const SOBRA = 80;

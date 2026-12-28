@@ -3,7 +3,7 @@ import { sonido } from '../audio/sonido';
 import { sacudir } from '../graficos/efectos';
 import { polvo } from '../graficos/escenario';
 import { cambiarPieza, DENSIDAD, pieza, resplandor, type NombrePieza } from '../graficos/piezas';
-import { completar, hecho, reunidos, toca } from '../logica/partida';
+import { completar, hayPaso, hecho, irA, reunidos, toca } from '../logica/partida';
 import {
   acompasados,
   aprieta,
@@ -172,7 +172,9 @@ export class Entonadores extends Exploracion {
       ancho: 170,
       alto: 200,
       desde: COMPUERTA.x - 60,
-      alUsar: () => this.tocarCompuerta(),
+      alUsar: () =>
+        hayPaso(this.partida, 'entonadores', 'muralla') ? this.salirFuera() : this.tocarCompuerta(),
+      pasa: hayPaso(partida, 'entonadores', 'muralla'),
     });
   }
 
@@ -510,6 +512,20 @@ export class Entonadores extends Exploracion {
     }
     const puntos = this.oidos;
     this.tweens.add({ targets: puntos, alpha: 0, delay: 6500, duration: 600 });
+  }
+
+  /** Con el aire de vuelta se sale por donde sale él. La primera vez se ve dónde vivía. */
+  private async salirFuera(): Promise<void> {
+    sonido.efecto('soplido');
+    this.bocanada(COMPUERTA.x, 440, 150, 2.6);
+    this.tweens.add({ targets: this.afinador, x: COMPUERTA.x, y: 500, scale: 0.8, duration: 600 });
+    await this.esperar(620);
+    if (this.partida.visitadas.includes('muralla')) {
+      await this.viajar('muralla', 'izquierda');
+      return;
+    }
+    this.progresar(irA(this.partida, 'muralla'));
+    await this.contar('fuera', 'Muralla', 130);
   }
 
   private async tocarCompuerta(): Promise<void> {

@@ -73,7 +73,9 @@ const SE_ENTRETIENE_TRAS = 5000;
 const ENTRE_ADEMANES = { min: 3000, max: 6000 };
 const PASO_UTIL = 134;
 /** Los botones de la caja, sobre la cabeza del afinador y sin tapar el mapa. */
-const CAJA_ABIERTA = { alto: 250, minimo: 268, fila: 132 };
+const CAJA_ABIERTA = { alto: 250, minimo: 74, fila: 132 };
+/** Botones que caben en una fila. */
+const CABEN = 9;
 /** Cada cuánto avisa un compañero de que puede echar una mano, y desde cuánta distancia. */
 const AVISO = { cada: 3600, radio: 340 };
 /** Con tantas pistas pedidas en el mismo sitio, la mano ya señala qué tocar. */
@@ -261,14 +263,20 @@ export abstract class Exploracion extends Phaser.Scene {
         const criatura = new Criatura(this, entrada, CAMINO, 'afinada');
         this.acompanar(hecho(this.partida, 'remiendo') ? criatura.remendar() : criatura);
       }
-      if (zancuda === 'acompana') this.acompanar(new Zancuda(this, entrada, CAMINO, 'afinada'));
+      if (zancuda === 'acompana') {
+        const criatura = new Zancuda(this, entrada, CAMINO, 'afinada');
+        this.acompanar(hecho(this.partida, 'compas') ? criatura.aplomar() : criatura);
+      }
       if (viaja) this.acompanar(new Guardiana(this, entrada, CAMINO, 'afinada'));
       if (viajan(this.partida).includes('trompeton')) {
         this.acompanar(new Trompeton(this, entrada, CAMINO).arreglar());
       }
       if (this.por === 'dentro') this.esparcir();
     }
-    if (polillas === 'acompana') this.enjambre = new Polillas(this, entrada, CAMINO - 190);
+    if (polillas === 'acompana') {
+      this.enjambre = new Polillas(this, entrada, CAMINO - 190);
+      if (hecho(this.partida, 'cobijo')) this.enjambre.cobijar();
+    }
     this.zonaCaja = zonaTactil(this, entrada, CAMINO - 40, 96).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.tocarCaja(),
@@ -548,8 +556,70 @@ export abstract class Exploracion extends Phaser.Scene {
 
   /** Darle a un compañero lo que se lleva en la mano. */
   protected dar(util: Util, quien: IdCompanero): (() => Promise<void>) | null {
-    if (util !== 'farol' || quien !== 'carcoma' || !toca(this.partida, 'llama')) return null;
-    return () => this.soplarFarol();
+    const { partida } = this;
+    if (util === 'farol' && quien === 'carcoma' && toca(partida, 'llama')) {
+      return () => this.soplarFarol();
+    }
+    if (util === 'plomada' && quien === 'zancuda' && toca(partida, 'compas')) {
+      return () => this.colgarPlomada(this.companero('zancuda') as Zancuda);
+    }
+    if (util === 'tulipa' && quien === 'polillas' && toca(partida, 'cobijo')) {
+      return () => this.darCobijo(this.enjambre!);
+    }
+    return null;
+  }
+
+  /** Un regalo pasa de la mano a quien le hacía falta. */
+  private async entregar(util: Util, x: number, y: number): Promise<void> {
+    const { afinador } = this;
+    this.empunar(null);
+    afinador.mirarA(x);
+    afinador.actuar();
+    const regalo = pieza(this, afinador.x, afinador.y - 100 * this.escala, util).setDepth(1);
+    const desde = { x: regalo.x, y: regalo.y };
+    await this.durante(560, (t) =>
+      regalo.setPosition(
+        desde.x + (x - desde.x) * t,
+        desde.y + (y - desde.y) * t - 80 * Math.sin(Math.PI * t),
+      ),
+    );
+    regalo.destroy();
+    this.destellar(x, y, 150, 900);
+  }
+
+  /** Zancuda siempre iba adelantada o atrasada. Con un peso que tira hacia abajo, clava el compás. */
+  protected async colgarPlomada(zancuda: Zancuda): Promise<void> {
+    await this.entregar('plomada', zancuda.x, zancuda.y - 200 * zancuda.scaleY);
+    zancuda.aplomar();
+    sonido.efecto('corcho');
+    this.progresar(completar(this.partida, 'compas'));
+    await this.esperar(500);
+    zancuda.mostrar('embestir');
+    await this.esperar(420);
+    zancuda.mostrar('afinada');
+    for (const peldano of [0, 2, 4, 2, 4]) {
+      sonido.efecto('golpeSeco');
+      sonido.corneta(peldano, 0.14);
+      this.onda(zancuda.x, zancuda.y - 210 * zancuda.scaleY);
+      await this.esperar(330);
+    }
+    await this.afinador.hacer('reverencia');
+  }
+
+  /** Las polillas ya no tienen que buscar luz: la llevan puesta. */
+  protected async darCobijo(nube: Polillas): Promise<void> {
+    await this.entregar('tulipa', nube.x, nube.y);
+    nube.cobijar();
+    this.progresar(completar(this.partida, 'cobijo'));
+    sonido.efecto('aleteo');
+    nube.ensanchar(110, 260);
+    await this.esperar(420);
+    nube.ensanchar(46, 700);
+    sonido.efecto('farol');
+    this.destellar(nube.x, nube.y, 230, 1500, 0xffe2a0);
+    await this.esperar(760);
+    sonido.efecto('polluelo');
+    await this.afinador.hacer('asombro');
   }
 
   /** Carcoma lleva el fuego dentro: enciende el farol donde estén. */
@@ -1060,13 +1130,20 @@ export abstract class Exploracion extends Phaser.Scene {
       return;
     }
     // Abajo, lo que lleva; arriba, con quién viaja y lo que sabe hacer.
+    const amigos = this.presentes();
+    const { habilidades } = this.partida;
     const filas: readonly (readonly Recurso[])[] = [
       [...herramientas(this.partida), ...objetos(this.partida)],
-      [...this.presentes(), ...this.partida.habilidades],
+      ...(amigos.length + habilidades.length > CABEN
+        ? [habilidades, amigos]
+        : [[...amigos, ...habilidades]]),
     ];
     const ayuda = this.dibujosPista(0);
     const izquierda = borde(this);
-    const y = Math.max(this.afinador.y - CAJA_ABIERTA.alto, CAJA_ABIERTA.minimo);
+    const y = Math.max(
+      this.afinador.y - CAJA_ABIERTA.alto,
+      CAJA_ABIERTA.minimo + (filas.length - 1) * CAJA_ABIERTA.fila,
+    );
     this.utiles = filas.flatMap((fila, n) => {
       const medio = ((fila.length - 1) / 2) * PASO_UTIL;
       const centro = Phaser.Math.Clamp(

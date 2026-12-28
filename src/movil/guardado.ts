@@ -48,6 +48,9 @@ export const RECUERDOS = [
   'descenso',
   'siesta',
   'suelo',
+  'fuera',
+  'heraldo',
+  'puentes',
 ] as const;
 export type Recuerdo = (typeof RECUERDOS)[number];
 

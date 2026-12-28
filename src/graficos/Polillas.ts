@@ -15,6 +15,7 @@ interface Polilla {
 export class Polillas extends Phaser.GameObjects.Container {
   private readonly todas: readonly Polilla[];
   private tiempo = 0;
+  private casa: Phaser.GameObjects.Image | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -66,6 +67,15 @@ export class Polillas extends Phaser.GameObjects.Container {
   /** Cuántas se ven. */
   mostrar(cuantas: number): this {
     this.todas.forEach(({ imagen }, i) => imagen.setVisible(i < cuantas));
+    return this;
+  }
+
+  /** Con la tulipa de cristal tienen una casa que va con ellas. */
+  cobijar(): this {
+    this.casa ??= pieza(this.scene, 0, 0, 'tulipa')
+      .setScale(0.62 / DENSIDAD)
+      .setAngle(180);
+    this.addAt(this.casa, 0);
     return this;
   }
 

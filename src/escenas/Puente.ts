@@ -45,7 +45,17 @@ export class Puente extends Exploracion {
     this.limites = [130, ORILLA];
     if (zancuda === 'seQueda') {
       this.zancuda = new Zancuda(this, VACIO, SUELO, 'puente');
+      if (hecho(this.partida, 'compas')) this.zancuda.aplomar();
       this.pasear();
+      this.objeto({
+        x: VACIO,
+        y: SUELO - 300,
+        ancho: 170,
+        alto: 220,
+        desde: ORILLA - 130,
+        alUsar: () => this.saludarZancuda(),
+        con: { plomada: () => this.ponerPlomada() },
+      });
     } else if (!zancuda && hecho(this.partida, 'farola')) {
       this.limites = [130, PASO_CORTADO];
       const porAfinar = toca(this.partida, 'zancuda');
@@ -163,6 +173,19 @@ export class Puente extends Exploracion {
       alUsar: () => this.cruzar(),
       con: { manivela: () => this.abrirReja() },
     });
+  }
+
+  /** Desde lo alto no se le puede dar nada en mano: se le lanza. */
+  private async ponerPlomada(): Promise<void> {
+    if (!toca(this.partida, 'compas')) return this.saludarZancuda();
+    await this.colgarPlomada(this.zancuda!);
+    this.zancuda!.mostrar('puente');
+  }
+
+  private async saludarZancuda(): Promise<void> {
+    if (toca(this.partida, 'compas')) this.pensar(['plomada', 'zancuda'], 2200);
+    sonido.efecto('golpeSeco');
+    await this.afinador.hacer('saludo');
   }
 
   private async pasarPuente(): Promise<void> {

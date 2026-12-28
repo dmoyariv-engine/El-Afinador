@@ -25,12 +25,12 @@ import { ESCENA } from './nombres';
 import { abrirPausa } from './Pausa';
 
 const PIE = 104;
-const RECUERDOS_POR_FILA = 3;
+const RECUERDOS_POR_FILA = 5;
 /** Cada cuánto hace algo el afinador mientras se elige. */
 const ENTRE_ADEMANES = 5200;
 
 /** Tamaño de cada recuerdo en el álbum. */
-const RECUERDO = 0.82;
+const RECUERDO = 0.68;
 
 /** Menú de inicio, con la ciudad detrás tan encendida como la deje la partida. */
 export class Inicio extends Phaser.Scene {
@@ -193,8 +193,8 @@ export class Inicio extends Phaser.Scene {
     RECUERDOS.forEach((recuerdo, i) => {
       const fila = Math.floor(i / RECUERDOS_POR_FILA);
       const enFila = Math.min(RECUERDOS_POR_FILA, RECUERDOS.length - fila * RECUERDOS_POR_FILA);
-      const x = 640 + ((i % RECUERDOS_POR_FILA) - (enFila - 1) / 2) * 246;
-      const y = 236 + fila * 142;
+      const x = 640 + ((i % RECUERDOS_POR_FILA) - (enFila - 1) / 2) * 176;
+      const y = 214 + fila * 108;
       const visto = vistos.includes(recuerdo);
       const lamina = pieza(this, x, y, visto ? `recuerdo_${recuerdo}` : 'recuerdo_tapado');
       this.panel.push(lamina.setScale(RECUERDO / DENSIDAD).setDepth(3));
@@ -203,7 +203,7 @@ export class Inicio extends Phaser.Scene {
         .rectangle(x, y, 254 * RECUERDO, 150 * RECUERDO)
         .setStrokeStyle(5, 0x1a0f07)
         .setDepth(3);
-      const zona = zonaTactil(this, x, y, 230, 136)
+      const zona = zonaTactil(this, x, y, 172, 104)
         .setDepth(3)
         .once(Phaser.Input.Events.POINTER_UP, () => {
           sonido.efecto('boton');

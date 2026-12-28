@@ -333,7 +333,7 @@ export abstract class Duelo extends Phaser.Scene {
   }
 
   /** Zancuda pasa de una zancada, lo levanta y lo deja en otro sitio. */
-  protected async llevarEnZancos(x: number): Promise<void> {
+  protected async llevarEnZancos(x: number, hasta = this.afinador.y): Promise<void> {
     const { afinador } = this;
     const suelo = afinador.y;
     const zancuda = new Zancuda(this, FUERA, suelo, 'afinada').setScale(-0.62, 0.62);
@@ -345,9 +345,10 @@ export abstract class Duelo extends Phaser.Scene {
     this.tweens.add({ targets: afinador, y: suelo - 150, duration: 240, ease: 'Back.out' });
     await this.esperar(250);
     sonido.efecto('zancada');
-    this.tweens.add({ targets: [zancuda, afinador], x, duration: 460, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: zancuda, x, y: hasta, duration: 460, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: afinador, x, y: hasta - 150, duration: 460, ease: 'Sine.inOut' });
     await this.esperar(480);
-    this.tweens.add({ targets: afinador, y: suelo, duration: 240, ease: 'Quad.in' });
+    this.tweens.add({ targets: afinador, y: hasta, duration: 240, ease: 'Quad.in' });
     this.tweens.add({
       targets: zancuda,
       x: x < 640 ? FUERA : 1390,

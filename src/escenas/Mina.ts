@@ -164,6 +164,7 @@ export class Mina extends Exploracion {
     this.grandes = new Polillas(this, fx, fy - 8, 14, 58, 0.36).setVisible(
       partida.polillas !== 'acompana',
     );
+    if (partida.polillas === 'seQueda' && hecho(partida, 'cobijo')) this.grandes.cobijar();
     this.montarSombra();
     this.marcas = SALAS.map(({ x, y }) => resplandor(this, x, y, 62, 0xffe2a8).setAlpha(0));
     this.quedan = Array.from({ length: VELAS + 1 }, (_, i) =>
@@ -186,6 +187,7 @@ export class Mina extends Exploracion {
         alto: 112,
         desde: null,
         alUsar: () => this.tocarSala(i),
+        ...(que === 'faro' ? { con: { tulipa: () => this.colgarTulipa() } } : {}),
         // El afinador se queda justo delante del faro y lo taparía.
       }).setDepth(que === 'faro' ? 0.5 : 0);
     });
@@ -571,6 +573,13 @@ export class Mina extends Exploracion {
     this.grandes.ensanchar(58, 500);
     await this.esperar(600);
     this.sugerir({ x: SALAS[SALA.faro]!.x, y: SALAS[SALA.faro]!.y - 20 });
+  }
+
+  /** Las del faro se turnaban para no quemarse. Con la tulipa caben todas. */
+  private async colgarTulipa(): Promise<void> {
+    if (this.partida.polillas !== 'seQueda' || !toca(this.partida, 'cobijo')) return;
+    if (this.sala !== SALA.faro) await this.pasear(SALA.faro);
+    await this.darCobijo(this.grandes);
   }
 
   private async tocarFaro(): Promise<void> {

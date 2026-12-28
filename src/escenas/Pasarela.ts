@@ -17,7 +17,7 @@ import {
   type EstadoBalanza,
   type Lado,
 } from '../logica/balanza';
-import { completar, hecho, tiene, toca, viajan } from '../logica/partida';
+import { completar, hayPaso, hecho, tiene, toca, viajan } from '../logica/partida';
 import { CAMINO, Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -133,6 +133,22 @@ export class Pasarela extends Exploracion {
     this.colocar();
     polvo(this);
     this.arco('izquierda', 'galeria');
+    if (hayPaso(this.partida, 'pasarela', 'muralla')) this.abrirPuente();
+  }
+
+  /** Una de las trompetas de la muralla llega ahora hasta aquí, y tapa el hueco. */
+  private abrirPuente(): void {
+    pieza(this, 1420, 652, 'trompeta_puente').setScale(-0.92 / DENSIDAD, 0.92 / DENSIDAD);
+    this.limites = [130, 1230];
+    this.objeto({
+      x: 1190,
+      y: 560,
+      ancho: 160,
+      alto: 150,
+      desde: 1180,
+      alUsar: () => this.salir('derecha', 'muralla'),
+      pasa: true,
+    });
   }
 
   protected override alEntrar(): void {}

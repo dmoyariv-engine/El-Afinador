@@ -544,6 +544,15 @@ const PIEZAS = {
     [-124, -72, 124, 72],
     mini(() => (fondoFuellesLejos(), c.translate(-560, 0), fondoFuelles(), fuellesLuces()), [100, 10, 1080, 620], 244, 140),
   ],
+  recuerdo_fuera: [[-124, -72, 124, 72], mini(fondoFuera, [220, 330, 840, 488], 244, 140)],
+  recuerdo_heraldo: [
+    [-124, -72, 124, 72],
+    mini(() => (fondoBastion(), c.translate(640, 590), c.scale(2, 2), trompetonCuerpo(), c.translate(0, -136), trompetonBocina(), trompetonCabeza('triste')), [220, 130, 840, 488], 244, 140),
+  ],
+  recuerdo_puentes: [
+    [-124, -72, 124, 72],
+    mini(() => (fondoCiudad(), c.translate(0, 440), c.scale(1.3, 1.3), trompetaPuente()), [60, 160, 840, 488], 244, 140),
+  ],
   mini_llegada: [[-96, -56, 96, 56], mini(fondoLlegada)],
   mini_calle: [
     [-96, -56, 96, 56],

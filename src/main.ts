@@ -9,6 +9,7 @@ import { CombateBostezo } from './escenas/CombateBostezo';
 import { CombateCarcoma } from './escenas/CombateCarcoma';
 import { CombateGuardiana } from './escenas/CombateGuardiana';
 import { CombatePolillas } from './escenas/CombatePolillas';
+import { CombateTrompeton } from './escenas/CombateTrompeton';
 import { CombateZancuda } from './escenas/CombateZancuda';
 import { Curtiduria } from './escenas/Curtiduria';
 import { Desvan } from './escenas/Desvan';
@@ -22,6 +23,8 @@ import { Muralla } from './escenas/Muralla';
 import { Banda } from './escenas/Banda';
 import { Palomar } from './escenas/Palomar';
 import { Patio } from './escenas/Patio';
+import { Bastion } from './escenas/Bastion';
+import { Torre } from './escenas/Torre';
 import { Fundicion } from './escenas/Fundicion';
 import { Pasarela } from './escenas/Pasarela';
 import { aplicarVolumen, Pausa } from './escenas/Pausa';
@@ -90,11 +93,14 @@ const juego = new Phaser.Game({
     Banda,
     Palomar,
     Fundicion,
+    Torre,
+    Bastion,
     CombateCarcoma,
     CombateZancuda,
     CombateGuardiana,
     CombatePolillas,
     CombateBostezo,
+    CombateTrompeton,
     Pausa,
   ],
 });

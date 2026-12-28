@@ -703,6 +703,6 @@ export class Plaza extends Exploracion {
       await this.esperar(330);
     }
     await this.esperar(500);
-    await this.contar('suelo', 'Inicio');
+    await this.contar('suelo');
   }
 }

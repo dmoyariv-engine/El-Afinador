@@ -30,6 +30,7 @@ const FRAGUA = { x: 836, tamano: 0.75, boca: 1010 };
 /** Hasta aquí se puede caminar mientras Carcoma tapa el paso. */
 const PASO_CORTADO = 500;
 const MARCAS = { x: 432, y: 492 };
+const MOLDE = { x: 268, y: 268 };
 const TELA_MURAL = { x: 782, y: 112 };
 /** Notas pintadas en lo alto del mural: cada una es una campana del desván. */
 const NOTAS_X = [545, 621];
@@ -110,6 +111,27 @@ export class Taller extends Exploracion {
     if (carcoma) this.arco('derecha', 'galeria');
     if (carcoma === 'seQueda') this.abrirFragua();
     if (carcoma) this.abrirPared();
+    if (!hecho(this.partida, 'molde')) this.ponerMolde();
+  }
+
+  /** Encima de la cajonera, desde siempre: el molde con el que la Maestra hacía lengüetas. */
+  private ponerMolde(): void {
+    const molde = pieza(this, MOLDE.x, MOLDE.y, 'molde').setAngle(-3);
+    this.objeto({
+      ...MOLDE,
+      ancho: 104,
+      alto: 74,
+      desde: 380,
+      alUsar: async () => {
+        if (!toca(this.partida, 'molde')) {
+          await this.afinador.hacer('mirar');
+          return;
+        }
+        molde.setVisible(false);
+        await this.recoger('molde', MOLDE.x, MOLDE.y);
+        this.progresar(completar(this.partida, 'molde'));
+      },
+    });
   }
 
   protected override maestro(habilidad: Habilidad): Maestro | null {
