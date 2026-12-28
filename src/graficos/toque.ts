@@ -14,9 +14,11 @@ import { Mano } from './Mano';
 import { ALTO, ANCHO, COLOR, DENSIDAD, pieza, resplandor } from './piezas';
 import { zonaTactil } from './zona';
 
-const BANCO = { x: 300, y: 620, escala: 3.6 };
+const BANCO = { x: 300, y: 668 };
+/** Donde descansa la rasqueta entre pasada y pasada. */
+const REPISA = { x: 560, y: 520 };
 /** A qué altura se rasca cada zona, y dónde se apoya la rasqueta. */
-const ALTURA: Record<Zona, number> = { punta: 170, medio: 318, base: 466 };
+const ALTURA: Record<Zona, number> = { punta: 204, medio: 364, base: 516 };
 const ONDA = { x: 540, ancho: 640, crestas: 9, alto: 46 };
 const DIAPASON_Y = 210;
 const LENGUETA_Y = 360;
@@ -32,7 +34,7 @@ export async function afinarLengueta(scene: Phaser.Scene): Promise<boolean> {
   let fase = 0;
   let ocupado = false;
   const capa = scene.add.container(0, 0).setDepth(2).setAlpha(0);
-  const rasqueta = pieza(scene, BANCO.x + 200, ALTURA.medio, 'rasqueta').setScale(2.4 / DENSIDAD);
+  const rasqueta = pieza(scene, REPISA.x, REPISA.y, 'rasqueta').setScale(2.4 / DENSIDAD);
   const ondas = scene.add.graphics();
   const sitioDe = (zona: Zona): { readonly x: number; readonly y: number } => ({
     x: BANCO.x,
@@ -41,7 +43,7 @@ export async function afinarLengueta(scene: Phaser.Scene): Promise<boolean> {
   capa.add([
     scene.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x140a06, 0.86).setInteractive(),
     resplandor(scene, BANCO.x, 330, 330).setAlpha(0.35),
-    pieza(scene, BANCO.x, BANCO.y, 'tornillo_banco').setScale(BANCO.escala / DENSIDAD),
+    pieza(scene, BANCO.x, BANCO.y, 'lengueta_grande'),
     rasqueta,
     pieza(scene, ONDA.x - 24, DIAPASON_Y + 6, 'diapason').setScale(1.1 / DENSIDAD),
     pieza(scene, ONDA.x - 24, LENGUETA_Y, 'lengueta').setScale(0.9 / DENSIDAD),
@@ -117,7 +119,7 @@ export async function afinarLengueta(scene: Phaser.Scene): Promise<boolean> {
       }
       estado = nuevo;
       sonido.batido(estado.desvio);
-      scene.tweens.add({ targets: rasqueta, x: BANCO.x + 200, duration: 200 });
+      scene.tweens.add({ targets: rasqueta, ...REPISA, duration: 200 });
       await esperar(480);
       ocupado = false;
       if (afinada(estado)) acabar(true);

@@ -438,6 +438,7 @@ const PIEZAS = {
   molde_3: [[-74, -42, 74, 42], moldeColada(3)],
   cubeta: [[-38, -14, 38, 56], cubeta],
   tornillo_banco: [[-60, -152, 42, 8], tornilloBanco],
+  lengueta_grande: [[-226, -546, 160, 16], lenguetaGrande],
   rasqueta: [[-42, -10, 42, 18], rasqueta],
   fondo_torre: [[0, 0, 1280, 720], fondoTorre],
   soporte_torre: [[-40, -36, 40, 36], soporteTorre],

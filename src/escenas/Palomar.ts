@@ -21,7 +21,8 @@ import { Exploracion } from './Exploracion';
 type Imagen = Phaser.GameObjects.Image;
 
 /** Quien tapa un agujero: la tapa de madera o un compañero. */
-type Tapador = 'tapa' | 'polillas' | 'guardiana';
+type Amigo = 'polillas' | 'guardiana';
+type Tapador = 'tapa' | Amigo;
 
 const agujero = (i: number): { readonly x: number; readonly y: number } => ({
   x: 420 + (i % 3) * 200,
@@ -59,7 +60,7 @@ export class Palomar extends Exploracion {
     return toca(this.partida, 'pio');
   }
 
-  private get amigos(): readonly Tapador[] {
+  private get amigos(): readonly Amigo[] {
     return viajan(this.partida).filter((quien) => quien === 'polillas' || quien === 'guardiana');
   }
 
@@ -167,7 +168,8 @@ export class Palomar extends Exploracion {
     if (!this.suelto || veces < 2) return generales;
     const accion = this.plan();
     if (!accion) return generales;
-    return accion.tipo === 'palmada' ? ['palmada', 'pajaro'] : ['tapa', 'pajaro'];
+    if (accion.tipo === 'palmada') return ['palmada', 'pajaro'];
+    return [this.falta(accion.en) ?? 'tapa', 'pajaro'];
   }
 
   private plan(): AccionPalomar | undefined {
@@ -178,15 +180,14 @@ export class Palomar extends Exploracion {
     const accion = this.suelto ? this.plan() : undefined;
     if (!accion) return null;
     if (accion.tipo === 'palmada') return this.palmada;
-    const quita = this.palomar.tapados.includes(accion.en);
-    if (!quita && this.puestos.has('tapa')) {
-      const amigo = this.amigos.find((quien) => !this.puestos.has(quien));
-      if (amigo && this.enMano !== amigo) {
-        if (amigo === 'guardiana') return this.companero('guardiana');
-        return this.enjambre;
-      }
-    }
-    return agujero(accion.en);
+    const amigo = this.falta(accion.en);
+    return amigo && this.enMano !== amigo ? this.paraLlamar(amigo) : agujero(accion.en);
+  }
+
+  /** Quién puede tapar ese agujero cuando la tapa ya está puesta en otro. */
+  private falta(en: number): Amigo | undefined {
+    if (this.palomar.tapados.includes(en) || !this.puestos.has('tapa')) return undefined;
+    return this.amigos.find((quien) => !this.puestos.has(quien));
   }
 
   private async tocarAgujero(en: number, quien: Tapador): Promise<void> {

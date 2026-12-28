@@ -592,6 +592,11 @@ export class Mina extends Exploracion {
       await this.combatir('polillas');
       return;
     }
+    // Aquí es tan pequeño que no se le puede abrir la caja: la saca él.
+    if (this.partida.polillas === 'seQueda' && toca(this.partida, 'cobijo')) {
+      await this.colgarTulipa();
+      return;
+    }
     sonido.efecto('farol');
     this.destellar(this.faro.x, this.faro.y - 70, 150);
   }

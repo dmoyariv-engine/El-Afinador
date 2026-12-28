@@ -50,6 +50,7 @@ export class Afinador extends Phaser.GameObjects.Container {
   /** Cambia con cada ademán, para que el anterior no siga. */
   private turno = 0;
   private enAdeman = false;
+  private alDejarlo: (() => void) | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
@@ -131,8 +132,10 @@ export class Afinador extends Phaser.GameObjects.Container {
     this.componer();
     const turno = ++this.turno;
     this.enAdeman = true;
-    await ADEMANES[ademan](this.cuerpo(turno));
-    this.componer();
+    // Si otra cosa lo interrumpe, quien lo estuviera esperando sigue adelante.
+    const dejado = new Promise<void>((seguir) => (this.alDejarlo = seguir));
+    await Promise.race([ADEMANES[ademan](this.cuerpo(turno)), dejado]);
+    if (turno === this.turno) this.componer();
   }
 
   private cuerpo(turno: number): Cuerpo {
@@ -213,6 +216,7 @@ export class Afinador extends Phaser.GameObjects.Container {
     if (!this.enAdeman) return;
     this.turno++;
     this.enAdeman = false;
+    this.alDejarlo?.();
     for (const nombre of Object.keys(REPOSO) as (keyof Partes)[]) {
       const { x, y, escala } = REPOSO[nombre];
       this.scene.tweens.killTweensOf(this.partes[nombre]);

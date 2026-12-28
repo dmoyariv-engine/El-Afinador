@@ -80,6 +80,10 @@ const moldeColada=n=>()=>{pieza(rec(-66,-34,132,68,1.8),{base:'#6a4a3a',tex:[['m
 function cubeta(){pieza(tiembla(lin([[-30,-2],[30,-2],[24,48],[-24,48]]),1),{base:'#5a6a72',...HIE,cil:.7,trama:.3,borde:4,tinta:2.5});pieza(eli(0,-2,30,8,.7),{base:'#120c0a',tex:[],borde:0,tinta:2.2});linea([[-28,16],[28,16]],2,.7)}
 // Tornillo de banco con la lengüeta recién fundida. El alambre que la acorta va aparte. Origen en la mesa.
 function tornilloBanco(){pieza(rec(-34,-26,68,28,1.4),{base:'#5f5b54',tex:[['oxido',.9],'grano'],vol:.5,borde:4,tinta:2.6});pieza(rec(-46,-20,14,14,.8),{base:'#8b6a35',...LATON,borde:2,tinta:1.9});linea([[-52,-28],[-52,0]],4,1,'#3a342e',false);pieza(tiembla(sm([[-11,-18],[-12,-130],[0,-142],[12,-130],[11,-18]],true,6),.9),{base:'#d08a4e',tex:[['oxido',.3],'grano'],vol:.6,cil:.5,borde:4,tinta:2.5})}
+// La misma, de cerca: con la mordaza, la veta del metal y las tres partes que se rascan. Origen en la base.
+function lenguetaGrande(){pieza(tiembla(sm([[-44,-60],[-50,-250],[-46,-470],[-26,-524],[0,-536],[26,-524],[46,-470],[50,-250],[44,-60]],true,8),1.6),{base:'#d08a4e',tex:[['oxido',.35],['vetaH',.4],'grano'],vol:.6,cil:.5,trama:.25,borde:7,tinta:3.2,dentro(){for(let i=0;i<46;i++)linea([[rr(-40,40),rr(-500,-90)],[rr(-40,40),rr(-500,-90)]].map((q,n,a)=>n?[a[0][0]+rr(-3,3),a[0][1]+rr(20,60)]:q),1.2,rr(.12,.35),i%3?'#7a4420':'#ffe0b0')}});
+ pieza(rec(-150,-104,300,112,3),{base:'#5f5b54',tex:[['oxido',.9],'grano','mancha'],vol:.5,trama:.3,borde:9,tinta:3.4});pieza(rec(-196,-78,48,56,2),{base:'#8b6a35',...LATON,vol:.6,borde:4,tinta:2.8});linea([[-216,-112],[-216,8]],11,1,'#1d150e',false);linea([[-216,-112],[-216,8]],6.4,1,'#6a655c',false);for(const x of[-120,120])remache(x,-20,6);
+ for(const y of[-378,-230])for(const s of[-1,1])linea([[s*50,y],[s*66,y]],3.4,.9,'#e8c46a',false);linea([[-28,-480],[-33,-300],[-30,-120]],3,.5,'#ffe6bc')}
 function rasqueta(){linea([[-30,6],[-18,0],[18,0],[30,6]],6,1,'#1a1410');linea([[-30,6],[-18,0],[18,0],[30,6]],3,1,'#d8cfb4');for(const s of[-1,1])pieza(eli(s*32,8,5,5,.4),{base:'#d8a43c',tex:[],vol:.7,borde:1,tinta:1.7})}
 
 /* ---------- La torre ---------- */

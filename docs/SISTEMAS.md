@@ -16,6 +16,7 @@ El afinador aprende algo de cada criatura al afinarla, decida lo que decida sobr
 | **Quieto** | Guardiana | Se queda como una estatua, y los tímidos se acercan | Si pasa el turno entero sin hacer nada, nada le alcanza |
 | **Chispa** | Polillas | Salta donde se elija y atrae las miradas | Una vez por combate, la criatura se salta su próximo movimiento |
 | **Aguante** | Bostezo | Contiene la respiración entre vapor o viento | Aguanta el primer golpe |
+| **Voz** | Trompetón | Llama y le contestan | Eco tiene otra cosa que repetir, y los amigos acuden una vez más |
 
 - Aguante se aprende al final del segundo barrio, así que se estrena en el tercero.
 - Las habilidades no se gastan ni se pierden. Salen al tocar la caja de herramientas, y en las pantallas que se ven de lejos tienen su propio botón mientras sirvan.
@@ -64,6 +65,17 @@ La solución de siempre funciona en todos. Las demás dependen de lo decidido o 
 | | | La Guardiana viaja | El farol tarda más en taparse |
 | Garganta | Girar a los vecinos | Chispa | Los que la ven se giran hacia ella |
 | | | Las polillas viajan | Se posan en un hueco: quien mire hacia su polvo también bosteza |
+| Muralla | Sordina y paciencia | Carcoma viaja | Tapa otra trompeta con la tripa |
+| | | Aguante | Encaja una bocanada sin salir volando |
+| | | Bostezo se quedó un pulmón | Al oír el diapasón, contiene la respiración |
+| Patio de armas | Contestar a la corneta | Quieto | Los soldados le ponen un **morrión** y lo pasan en volandas |
+| Palomar | Una tapa | Las polillas o la Guardiana viajan | Tapan otro agujero cada una |
+| | | Quieto o Chispa | Lo siguiente no asusta a Pío |
+| Horno | Farol | Carcoma viaja | Lo enciende ella |
+| Colada | Echar metal de más para cambiar las paletas | Zancuda o Carcoma viajan | Sujetan una paleta |
+| Torre | Un espejo y dos prismas | Zancuda viaja | Sostiene otro espejo |
+| | | La Guardiana viaja | Alumbra una ventana |
+| Bastión | Doce platillos | Carcoma viaja o Chispa | Se frena a Trompetón donde se quiera |
 
 Ninguna opción es la buena. Todas abren unas puertas y dejan otras.
 

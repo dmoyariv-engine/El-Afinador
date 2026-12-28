@@ -282,7 +282,7 @@ export abstract class Exploracion extends Phaser.Scene {
       () => this.tocarCaja(),
     );
     // De lejos, la caja es tan pequeña que solo estorbaría al dedo.
-    if (this.escala < 1) this.zonaCaja.disableInteractive();
+    if (this.escala < 0.7) this.zonaCaja.disableInteractive();
     const alto = this.escala < 1 ? 96 : 170;
     this.zonaAfinador = zonaTactil(this, entrada, CAMINO - alto / 2, 96, alto).on(
       Phaser.Input.Events.POINTER_UP,
@@ -768,6 +768,16 @@ export abstract class Exploracion extends Phaser.Scene {
     const interes = this.cercanos(quien);
     if (interes) this.senalar(quien, interes.x);
     else if (criatura) this.brincar(criatura);
+  }
+
+  /** Dónde se toca para llamar a un compañero: a él, o la caja si hay otro delante. */
+  protected paraLlamar(quien: IdCompanero): { readonly x: number; readonly y: number } {
+    const suya = this.zonasCompanero.get(quien);
+    if (!suya) return this.afinador.sitioCaja;
+    const tapada = [...this.zonasCompanero.values()].some(
+      (otra) => otra !== suya && Math.hypot(otra.x - suya.x, otra.y - suya.y) < 90,
+    );
+    return tapada ? this.afinador.sitioCaja : suya;
   }
 
   private colocarZonas(): void {

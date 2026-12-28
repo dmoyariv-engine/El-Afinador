@@ -120,7 +120,7 @@ async function noche(cine: Cine): Promise<void> {
     cine.meter(dormido);
     lengueta = cine.poner(ALMENA.x - 20, ALMENA.y - 70, 'lengueta', 0.7).setAlpha(0);
     maestra = cine.poner(300, 610, 'maestra_corta', 1.05);
-    cine.encuadre({ x: 700, y: 470, zoom: 1.35 }, { x: 930, y: 490, zoom: 1.75 }, 6400);
+    cine.encuadre({ x: 700, y: 470, zoom: 1.35 }, { x: 910, y: 490, zoom: 1.75 }, 6400);
   });
   sonido.nana();
   cine.tweens.add({ targets: maestra, x: 850, duration: 3000, ease: 'Sine.inOut' });
@@ -148,7 +148,7 @@ async function despertar(cine: Cine): Promise<void> {
     cine.poner(0, 0, 'fondo_bastion');
     trompeton = cine.animar(new Trompeton(cine, ALMENA.x, ALMENA.y, 'triste'));
     cine.meter(trompeton);
-    cine.encuadre({ x: 960, y: 470, zoom: 1.7 }, { x: 980, y: 480, zoom: 2 }, 5200);
+    cine.encuadre({ x: 900, y: 470, zoom: 1.7 }, { x: 955, y: 480, zoom: 2 }, 5200);
   });
   trompeton.mirar('izquierda');
   await cine.esperar(500);

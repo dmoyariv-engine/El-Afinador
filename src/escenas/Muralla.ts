@@ -237,7 +237,7 @@ export class Muralla extends Exploracion {
       case 'esperar':
         return this.pasar;
       case 'carcoma':
-        if (this.enMano !== 'carcoma') return this.companero('carcoma');
+        if (this.enMano !== 'carcoma') return this.paraLlamar('carcoma');
         return accion.en === null ? null : { x: enX(accion.en), y: BOCA_Y };
       case 'diapason':
         return this.afinador.sitioCaja;
