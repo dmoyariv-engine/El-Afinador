@@ -99,6 +99,21 @@ export class Boton extends Phaser.GameObjects.Container {
     return { x: this.x + scrollX, y: this.y + scrollY };
   }
 
+  /** Es nuevo: late hasta que se toca. */
+  latir(): void {
+    const { scale } = this;
+    const { tweens } = this.scene;
+    tweens.add({
+      targets: this,
+      scale: { from: scale, to: scale * 1.12 },
+      duration: 420,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
+    });
+    this.once(Phaser.GameObjects.Events.DESTROY, () => tweens.killTweensOf(this));
+  }
+
   activar(activo: boolean): void {
     this.activo = activo;
     // Se apaga como una pieza sin luz; así no se transparenta el suelo.

@@ -37,3 +37,10 @@ export function gastarUno<T>(lista: readonly T[], cual: T): readonly T[] {
 /** Hasta cuántos sitios llega con una acción. */
 export const alcance = (habilidades: readonly Habilidad[]): number =>
   habilidades.includes('zancada') ? 2 : 1;
+
+/** Hacer de estatua protege todo el turno, pero cansa: hay que empezarlo así, y no sale dos veces seguidas. */
+export const puedeQuieto = (estado: {
+  readonly habilidades: readonly Habilidad[];
+  readonly acciones: number;
+  readonly posado: boolean;
+}): boolean => estado.habilidades.includes('quieto') && estado.acciones >= 2 && !estado.posado;

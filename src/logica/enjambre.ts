@@ -7,9 +7,10 @@ import {
   alcance,
   cansar,
   gastarUno,
-  plantar,
   type Plantada,
+  plantar,
   type Preparacion,
+  puedeQuieto,
 } from './preparacion';
 
 /**
@@ -31,6 +32,8 @@ export interface EstadoEnjambre {
   readonly nubes: readonly (Punto | null)[];
   /** El diapasón hace temblar los cueros, o el afinador no mueve un músculo: este turno no los tocan. */
   readonly tiembla: boolean;
+  /** Se quedó quieto el turno pasado: dos seguidos no aguanta. */
+  readonly posado: boolean;
   /** El fuelle las sujeta: en este turno no vuelan. */
   readonly sujetas: boolean;
   readonly temple: number;
@@ -97,6 +100,7 @@ export function iniciarEnjambre(
     encendidas: [...datos.encendidas],
     nubes: [...datos.nubes],
     tiembla: false,
+    posado: false,
     sujetas: false,
     temple: TEMPLE_INICIAL + templeExtra,
     herramientas: [...herramientas],
@@ -242,8 +246,7 @@ export function moverEnjambre(estado: EstadoEnjambre, accion: AccionEnjambre): P
       return gastar({ ...estado, companeros, guardiana: en }, [{ tipo: 'alumbra', en }]);
     }
     case 'esperar': {
-      const quieto =
-        estado.habilidades.includes('quieto') && estado.acciones === ACCIONES_POR_TURNO;
+      const quieto = puedeQuieto(estado);
       return quieto ? volar({ ...estado, tiembla: true }, [{ tipo: 'quieto' }]) : volar(estado, []);
     }
   }
@@ -289,6 +292,7 @@ function volar(estado: EstadoEnjambre, previos: readonly EventoEnjambre[]): Paso
     encendidas,
     nubes,
     tiembla: false,
+    posado: previos.some(({ tipo }) => tipo === 'quieto'),
     sujetas: false,
     plantada: cansar(estado.plantada),
     guardiana: null,
@@ -353,6 +357,7 @@ export function planEnjambre(
         e.encendidas,
         e.nubes.join(';'),
         e.tiembla,
+        e.posado,
         e.sujetas,
         e.plantada?.sitio,
         e.plantada?.turnos,

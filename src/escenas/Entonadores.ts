@@ -130,6 +130,7 @@ export class Entonadores extends Exploracion {
       alto: 120,
       desde: 1180,
       alUsar: () => this.trepar(false, 'columnas'),
+      a: 'columnas',
       pasa: true,
     });
     FUELLE_X.forEach((x, i) => {
@@ -174,6 +175,7 @@ export class Entonadores extends Exploracion {
       desde: COMPUERTA.x - 60,
       alUsar: () =>
         hayPaso(this.partida, 'entonadores', 'muralla') ? this.salirFuera() : this.tocarCompuerta(),
+      a: 'muralla',
       pasa: hayPaso(partida, 'entonadores', 'muralla'),
     });
   }

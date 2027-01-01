@@ -188,6 +188,7 @@ export class Mina extends Exploracion {
         desde: null,
         alUsar: () => this.tocarSala(i),
         ...(que === 'faro' ? { con: { tulipa: () => this.colgarTulipa() } } : {}),
+        pasa: que !== 'faro' && que !== 'rueda',
         // El afinador se queda justo delante del faro y lo taparía.
       }).setDepth(que === 'faro' ? 0.5 : 0);
     });
@@ -201,12 +202,13 @@ export class Mina extends Exploracion {
         alto: 92,
         desde: null,
         alUsar: () => this.tocarGancho(i),
+        con: { vela: () => this.tocarGancho(i) },
       }).setDepth(0.5);
     }
-    for (const [sala, x, y, ancho, alto] of [
-      [SALA.plaza, 612, 100, 130, 200],
-      [SALA.sotano, 34, 604, 90, 130],
-      [SALA.garganta, 1246, 506, 90, 130],
+    for (const [sala, x, y, ancho, alto, a] of [
+      [SALA.plaza, 612, 100, 130, 200, 'plaza'],
+      [SALA.sotano, 34, 604, 90, 130, 'sotano'],
+      [SALA.garganta, 1246, 506, 90, 130, 'garganta'],
     ] as const) {
       this.objeto({
         x,
@@ -215,6 +217,7 @@ export class Mina extends Exploracion {
         alto,
         desde: null,
         alUsar: () => (this.sala === sala ? this.salirPor(sala) : this.tocarSala(sala)),
+        a,
       }).setDepth(0.5);
     }
   }

@@ -12,6 +12,29 @@ export class Mano {
     this.imagen = pieza(scene, 0, 0, 'mano').setVisible(false).setDepth(1);
   }
 
+  /** Va de un sitio a otro, una y otra vez: enseña que hay que moverse, no que tocar. */
+  llevar(
+    desde: { readonly x: number; readonly y: number },
+    hasta: { readonly x: number; readonly y: number },
+  ): void {
+    const { imagen } = this;
+    const { tweens } = this.scene;
+    tweens.killTweensOf(imagen);
+    imagen
+      .setVisible(true)
+      .setScale(1 / DENSIDAD)
+      .setPosition(desde.x + 38, desde.y - 38);
+    tweens.add({
+      targets: imagen,
+      x: hasta.x + 38,
+      y: hasta.y - 38,
+      duration: 750,
+      hold: 350,
+      repeat: -1,
+      ease: 'Sine.inOut',
+    });
+  }
+
   señalar(boton: { readonly x: number; readonly y: number } | null): void {
     this.scene.tweens.killTweensOf(this.imagen);
     this.imagen.setVisible(boton !== null);

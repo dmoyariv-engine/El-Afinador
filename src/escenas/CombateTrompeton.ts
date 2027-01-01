@@ -31,6 +31,7 @@ import {
   type EventoRebote,
   type Grito,
 } from '../logica/rebote';
+import { puedeQuieto } from '../logica/preparacion';
 import { Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -306,7 +307,7 @@ export class CombateTrompeton extends Duelo {
     this.pasar.activar(true);
     this.activar((recurso) => this.puede(recurso));
     // Sin gastar nada, esperar es hacer de estatua.
-    const quieto = this.sabe('quieto') && estado.acciones === ACCIONES_POR_TURNO;
+    const quieto = puedeQuieto(estado);
     this.pasar.cambiarIcono(quieto ? 'quieto' : 'esperar');
     if (this.jugadas < LECCION) this.senalarPlan();
   }

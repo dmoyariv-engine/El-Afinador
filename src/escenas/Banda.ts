@@ -116,6 +116,7 @@ export class Banda extends Exploracion {
       alto: 420,
       desde: ESCALA_X,
       alUsar: () => this.trepar(true, 'palomar'),
+      a: 'palomar',
       pasa: true,
     });
     for (const cual of [0, 1, 2]) {

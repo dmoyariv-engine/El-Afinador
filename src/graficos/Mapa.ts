@@ -36,6 +36,20 @@ const FICHA = { ancho: 196, alto: 116 };
 /** Por dónde se pasa de un barrio al de arriba o al de abajo. */
 const FLECHA = { x: 1206, arriba: 190, abajo: 620 };
 
+/** Una pantalla en pequeño, con su marco. Hace falta haber traído el grupo del mapa. */
+export function miniatura(
+  scene: Phaser.Scene,
+  pantalla: Pantalla,
+  aqui = false,
+): Phaser.GameObjects.Container {
+  return scene.add.container(0, 0, [
+    scene.add
+      .rectangle(0, 0, FICHA.ancho, FICHA.alto, aqui ? 0xf3e2b8 : 0x6a4826)
+      .setStrokeStyle(4, 0x1a0f07),
+    pieza(scene, 0, 0, `mini_${pantalla}`),
+  ]);
+}
+
 /** Enseña las zonas conocidas y sus caminos. Devuelve a cuál se quiere ir, o null si se cierra. */
 export async function abrirMapa(scene: Phaser.Scene, partida: Partida): Promise<Pantalla | null> {
   await traerGrupo(scene, 'mapa');
@@ -98,12 +112,7 @@ async function elegirEnBarrio(
       capa.add(pieza(scene, x, y, 'pista_oculta'));
       continue;
     }
-    capa.add([
-      scene.add
-        .rectangle(x, y, FICHA.ancho, FICHA.alto, aqui ? 0xf3e2b8 : 0x6a4826)
-        .setStrokeStyle(4, 0x1a0f07),
-      pieza(scene, x, y, `mini_${pantalla}`),
-    ]);
+    capa.add(miniatura(scene, pantalla, aqui).setPosition(x, y));
     if (aqui) capa.add(pieza(scene, x + 4, y + 56, 'afinador_cabeza').setScale(1.1 / DENSIDAD));
   }
   const otros = [cual - 1, cual + 1].filter((otro) => BARRIOS[otro]?.pantallas.some(conocida));

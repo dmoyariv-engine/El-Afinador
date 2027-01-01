@@ -28,10 +28,10 @@ Comunes: 5 de temple, 2 acciones por turno y máximo -1 de temple por turno. Con
 Compañeros y habilidades, en los combates 2 a 5 (`logica/preparacion.ts`):
 - Llamar a un compañero cuesta 1 y se puede una vez por combate, o dos con su historia resuelta (remiendo, huevo). Al contrario que las herramientas, en cualquier momento del turno.
 - Carcoma se planta tres turnos en el sitio del afinador: ahí no pisa, no mira, no muerde y no pasa el aire. Zancuda lo lleva a cualquier sitio. La Guardiana abre su farol (4) o llena un pulmón (5). Las polillas mueven una válvula lejana (5).
-- Oreja: enseña un movimiento más de la criatura ese turno, sin gastar. Zancada: moverse alcanza dos sitios. Quieto: esperar sin haber hecho nada protege ese turno. Chispa (5): cuesta 1 y, una vez, la criatura no hace su próximo movimiento.
+- Oreja: enseña un movimiento más de la criatura ese turno, sin gastar. Zancada: moverse alcanza dos sitios. Quieto: esperar sin haber hecho nada protege ese turno; no sale dos seguidos. Chispa (5): cuesta 1 y, una vez, la criatura no hace su próximo movimiento.
 
 **1. Carcoma, memoria** (`logica/combate.ts`)
-- Repite en bucle un patrón de 3 gestos, uno por turno. El gesto está oculto hasta que el jugador responde o escucha.
+- Repite en bucle un patrón de 4 gestos, uno por turno, y cada uno pide un botón distinto. El gesto está oculto hasta que el jugador responde o escucha.
 - Inflarse → Golpear. Aflojarse → Tensar. Chirriar → Silenciar. Embestir → Usar escenario.
 - Escuchar cuesta 1 y revela el gesto. Usos por combate: longitud del patrón + 1.
 - Acierto sin haber escuchado ese turno: +1 a la cadena. Tras escuchar: conserva la cadena, pero no suma. Un acierto termina el turno.
@@ -91,7 +91,7 @@ La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las 
 
 Los objetos opcionales son `HALLAZGOS`, no hechos: así no multiplican los estados. La solución de siempre de cada puzle tiene que funcionar sin ellos, sin compañeros y sin habilidades.
 
-En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una habilidad o un compañero, e `interesa` marca dónde pueden ayudar: el compañero lo mira y salta. `mandar` y `licenciar` mueven a un compañero, `alQuedarse` responde a Quieto y `ponerAtajo` da un botón a lo que sirve en las pantallas que se ven de lejos. Para señalar un botón fijo hay que usar su `sitio`.
+En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una habilidad o un compañero; con lo que no esté ahí, el afinador lo prueba, dice que no y lo guarda. `a` dice a qué pantalla lleva una salida, para que la mano la señale, y `pasa`, que ahí da igual lo que se lleve en la mano. `interesa` marca dónde pueden ayudar: el compañero lo mira y salta. `mandar` y `licenciar` mueven a un compañero, `alQuedarse` responde a Quieto y `ponerAtajo` da un botón a lo que sirve en las pantallas que se ven de lejos. Para señalar un botón fijo hay que usar su `sitio`.
 
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.

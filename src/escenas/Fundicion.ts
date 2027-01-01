@@ -134,6 +134,7 @@ export class Fundicion extends Exploracion {
       alto: 240,
       desde: 130,
       alUsar: () => this.volverAlPatio(),
+      a: 'patio',
       pasa: true,
     });
     this.objeto({
@@ -143,6 +144,7 @@ export class Fundicion extends Exploracion {
       alto: 420,
       desde: 1190,
       alUsar: () => this.trepar(true, 'torre'),
+      a: 'torre',
       pasa: true,
     });
     this.objeto({
@@ -185,6 +187,7 @@ export class Fundicion extends Exploracion {
       alto: 90,
       desde: PUESTO,
       alUsar: () => this.mirarMolde(),
+      con: { molde: () => this.mirarMolde() },
     });
     this.objeto({
       x: BANCO.x,

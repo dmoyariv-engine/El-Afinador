@@ -93,6 +93,7 @@ export class Sotano extends Exploracion {
       alto: 460,
       desde: 140,
       alUsar: () => this.trepar(true, 'galeria'),
+      a: 'galeria',
       pasa: true,
     });
     this.objeto({
@@ -117,6 +118,7 @@ export class Sotano extends Exploracion {
       alto: 118,
       desde: CARBONERA.x,
       alUsar: () => this.entrarEnLaMina(),
+      a: 'mina',
       pasa: true,
     });
     this.objeto({
@@ -126,6 +128,7 @@ export class Sotano extends Exploracion {
       alto: 310,
       desde: 1150,
       alUsar: () => this.usarMontacargas(),
+      a: 'desvan',
       pasa: true,
     });
     this.red.tramos.forEach((_, i) => {

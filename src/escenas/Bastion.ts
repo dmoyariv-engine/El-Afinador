@@ -122,6 +122,7 @@ export class Bastion extends Exploracion {
       alto: 200,
       desde: ESCALA.x,
       alUsar: () => this.bajarAlPatio(),
+      a: 'patio',
       pasa: hayPaso(partida, 'bastion', 'patio'),
     });
     if (this.suelto) {

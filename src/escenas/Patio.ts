@@ -100,6 +100,7 @@ export class Patio extends Exploracion {
       alto: 232,
       desde: TORRE,
       alUsar: () => this.trepar(true, 'banda'),
+      a: 'banda',
       pasa: true,
     });
     this.objeto({
@@ -109,6 +110,7 @@ export class Patio extends Exploracion {
       alto: 270,
       desde: () => (this.cerrada ? CENTINELAS[1] + 20 : REJA.x),
       alUsar: () => (this.cerrada ? this.pedirPaso() : this.cruzarReja()),
+      a: 'fundicion',
       con: { corneta: () => (this.cerrada ? this.dialogar() : this.cruzarReja()) },
     });
     for (const [i, x] of CENTINELAS.entries()) {
@@ -139,6 +141,7 @@ export class Patio extends Exploracion {
       alto: 250,
       desde: MURO.x,
       alUsar: () => this.mirarMuro(),
+      a: 'bastion',
       pasa: hayPaso(partida, 'patio', 'bastion'),
     });
     this.interesa('quieto', enX(HUECO), () => this.cerrada && hecho(this.partida, 'robo'));

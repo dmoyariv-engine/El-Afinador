@@ -102,6 +102,7 @@ export class Palomar extends Exploracion {
       alto: 130,
       desde: 240,
       alUsar: () => this.trepar(false, 'banda', 1090),
+      a: 'banda',
       pasa: true,
     });
     PALOMAR.tubos.forEach((_, i) => {

@@ -7,9 +7,10 @@ import {
   alcance,
   cansar,
   gastarUno,
-  plantar,
   type Plantada,
+  plantar,
   type Preparacion,
+  puedeQuieto,
 } from './preparacion';
 import { avanzar, girada, mismo, rebotar, type Direccion, type Giro } from './rayo';
 
@@ -43,6 +44,8 @@ export interface EstadoRebote {
   /** Carcoma, plantada en una casilla: el grito no pasa de ella. */
   readonly plantada: Plantada<Punto> | null;
   readonly aSalvo: boolean;
+  /** Se quedó quieto el turno pasado: dos seguidos no aguanta. */
+  readonly posado: boolean;
   readonly chispa: boolean;
   /** Aún puede encajar un golpe sin perder temple. */
   readonly aguante: boolean;
@@ -126,6 +129,7 @@ export function iniciarRebote(
     companeros,
     plantada: null,
     aSalvo: false,
+    posado: false,
     chispa: habilidades.includes('chispa'),
     aguante: habilidades.includes('aguante'),
     resultado: 'enCurso',
@@ -262,7 +266,7 @@ export function moverRebote(estado: EstadoRebote, accion: AccionRebote): PasoReb
       if (!estado.datos.planchas[accion.plancha]) return nada;
       return gastar(...girar(despedir(estado, accion.quien), [accion.plancha]));
     case 'esperar': {
-      const quieto = estado.habilidades.includes('quieto') && estado.acciones >= ACCIONES_POR_TURNO;
+      const quieto = puedeQuieto(estado);
       return quieto
         ? terminar({ ...estado, aSalvo: true }, [{ tipo: 'quieto' }])
         : terminar(estado, []);
@@ -303,6 +307,7 @@ function terminar(estado: EstadoRebote, previos: readonly EventoRebote[]): PasoR
     acciones: ACCIONES_POR_TURNO,
     callado: false,
     aSalvo: false,
+    posado: previos.some(({ tipo }) => tipo === 'quieto'),
     plantada: cansar(estado.plantada),
   };
   const fin: EventoRebote[] = [{ tipo: 'turnoTerminado' }];
@@ -428,6 +433,7 @@ export function planRebote(
         e.cristales,
         e.callado,
         e.aSalvo,
+        e.posado,
         e.chispa,
         e.plantada?.sitio,
         e.plantada?.turnos,

@@ -40,6 +40,7 @@ export class Puente extends Exploracion {
       alto: 240,
       desde: 130,
       alUsar: () => this.trepar(false, 'pasarela'),
+      a: 'pasarela',
       pasa: true,
     });
     this.limites = [130, ORILLA];
@@ -171,6 +172,7 @@ export class Puente extends Exploracion {
       alto: 240,
       desde: ORILLA,
       alUsar: () => this.cruzar(),
+      a: 'camara',
       con: { manivela: () => this.abrirReja() },
     });
   }

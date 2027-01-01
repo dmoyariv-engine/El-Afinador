@@ -99,6 +99,7 @@ export class Galeria extends Exploracion {
       alto: 240,
       desde: 1130,
       alUsar: () => this.cruzar(),
+      a: 'pasarela',
       pasa: true,
     });
     this.objeto({
@@ -120,6 +121,7 @@ export class Galeria extends Exploracion {
       alto: 90,
       desde: TRAMPILLA.x,
       alUsar: () => this.trepar(false, 'sotano'),
+      a: 'sotano',
       pasa: true,
     });
     if (!hayPaso(this.partida, 'galeria', 'desvan')) return;
@@ -131,6 +133,7 @@ export class Galeria extends Exploracion {
       alto: 340,
       desde: ESCALA_X,
       alUsar: () => this.trepar(true, 'desvan'),
+      a: 'desvan',
       pasa: true,
     });
   }

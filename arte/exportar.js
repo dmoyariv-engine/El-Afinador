@@ -655,6 +655,7 @@ const PIEZAS = {
   pista_inflarse: [[-48, -48, 48, 48], retrato('inflarse')],
   pista_aflojarse: [[-48, -48, 48, 48], retrato('aflojarse')],
   pista_chirriar: [[-48, -48, 48, 48], retrato('chirriar')],
+  pista_embestir: [[-48, -48, 48, 48], retrato('embestir')],
   flecha: [[-16, -14, 20, 14], flecha],
   bucle: [[-124, -14, 118, 32], bucle],
   mano: [[-20, -96, 96, 16], mano],

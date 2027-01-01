@@ -25,6 +25,8 @@ const POZO = { x: 330, suelo: 556 };
 const MINA = { x: 590, y: 550 };
 /** La vía cruza la barriga de lado a lado. */
 const VIA = { x: 1230, y: 508, paso: 120 };
+/** Donde se toca una grieta: de la punta de la cuña hacia abajo. */
+const ZONA_GRIETA = { y: 24, alto: 144 };
 const NARIZ = { x: 1764, y: 566 };
 const BALCON = { x: 1150, y: 212 };
 const PALANCA = { x: 1990, y: 562 };
@@ -131,6 +133,7 @@ export class Plaza extends Exploracion {
       alto: 260,
       desde: POZO.x + 90,
       alUsar: () => this.subirAlPozo(),
+      a: 'pozo',
     });
     this.objeto({
       ...MINA,
@@ -138,6 +141,7 @@ export class Plaza extends Exploracion {
       alto: 110,
       desde: MINA.x,
       alUsar: () => this.trepar(false, 'mina', MINA.x),
+      a: 'mina',
       pasa: true,
     });
     this.objeto({
@@ -163,6 +167,7 @@ export class Plaza extends Exploracion {
       alto: 260,
       desde: PUERTA.x - 40,
       alUsar: () => this.cruzarPuerta(),
+      a: 'entonadores',
     });
   }
 
@@ -219,9 +224,9 @@ export class Plaza extends Exploracion {
       const x = VIA.x + enGrieta(grieta);
       return this.objeto({
         x,
-        y: VIA.y + 46,
+        y: VIA.y + ZONA_GRIETA.y,
         ancho: 104,
-        alto: 100,
+        alto: ZONA_GRIETA.alto,
         desde: () => (Math.abs(this.afinador.x - x) < 150 ? null : x - 60),
         alUsar: () => this.acunar(grieta, i),
         con: { hierro: () => this.clavarHierro(grieta) },
@@ -234,9 +239,9 @@ export class Plaza extends Exploracion {
           const x = VIA.x + enGrieta(junta);
           const zona = this.objeto({
             x,
-            y: VIA.y + 46,
+            y: VIA.y + ZONA_GRIETA.y,
             ancho: 104,
-            alto: 100,
+            alto: ZONA_GRIETA.alto,
             desde: () => (Math.abs(this.afinador.x - x) < 150 ? null : x - 60),
             alUsar: () => this.clavarHierro(junta),
           }).setDepth(0.5);
@@ -246,9 +251,9 @@ export class Plaza extends Exploracion {
     this.zonasVagones = this.vagones.map((vagon, i) =>
       this.objeto({
         x: VIA.x + vagon.x,
-        y: VIA.y - 66,
+        y: VIA.y - 72,
         ancho: 112,
-        alto: 112,
+        alto: 100,
         desde: () => this.vagones[i]!.x + VIA.x - 90,
         alUsar: () => this.tocarVagon(i),
         con: { carcoma: () => this.frenar(i) },
@@ -314,6 +319,7 @@ export class Plaza extends Exploracion {
   }
 
   protected override async alEntrar(): Promise<void> {
+    if (toca(this.partida, 'aliento')) return this.ensenarPalanca();
     if (!toca(this.partida, 'carros') || !toca(this.partida, 'cortina') || this.por !== 'dentro')
       return;
     // Lo primero es ver que el suelo ronca.
@@ -328,6 +334,25 @@ export class Plaza extends Exploracion {
     await this.esperar(1300);
     this.foco = null;
     await this.esperar(1100);
+  }
+
+  /** La palanca queda lejos de por donde se entra: se ve que tira de ella el aire. */
+  private async ensenarPalanca(): Promise<void> {
+    this.foco = PALANCA.x;
+    await this.esperar(900);
+    sonido.efecto('valvula');
+    const { angle } = this.palanca;
+    this.tweens.add({
+      targets: this.palanca,
+      angle: angle + 8,
+      duration: 110,
+      yoyo: true,
+      repeat: 3,
+    });
+    this.destellar(PALANCA.x, PALANCA.y - 160, 90, 900);
+    await this.esperar(1000);
+    this.foco = null;
+    await this.esperar(700);
   }
 
   protected override siguiente(): { x: number; y: number } | null {

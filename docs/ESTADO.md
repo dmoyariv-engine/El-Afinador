@@ -1,8 +1,12 @@
 # Estado
 
-**Fase actual:** el juego completo, hasta la versión final. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2; lo posterior está en el pull request, sin fusionar hasta que David diga que se publica.
+**Fase actual:** el juego completo, en pausa. El 01/01/2027 David pidió subir lo hecho y parar: no construir nada más hasta que lo diga. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2; lo posterior está en el pull request, sin fusionar hasta que David diga que se publica.
 
-**Siguiente paso:** terminar las mejoras de la primera ronda de evaluación (`docs/EVALUACIONES.md`) y construir los barrios III, IV y V.
+**Siguiente paso, cuando David lo retome:**
+1. Integrar el nuevo protagonista (PR 12) si lo aprueba. Choca con esta rama en `Afinador.ts`, varias escenas y las hojas de imágenes, que se rehacen con `node arte/generar.cjs`.
+2. Aplicar lo que valga la pena del informe sobre el tercer barrio, que todavía no se ha tocado.
+3. Construir el cuarto barrio, La Caja de Ecos. Las reglas de sus seis puzles y de su combate están escritas, sin pantallas ni dibujos, y no están en esta rama porque aún no compilan.
+4. El quinto barrio, los finales y un repaso general, con más rondas de evaluación.
 
 ## Encargo de la versión final (David, 28/12/2026)
 «Me gusta. Continúa con el juego hasta tener la versión final. Si consideras que necesita alguna mejora o cambio, siéntete libre de hacerlo.» Pide además que otros Claude lo evalúen en hilos nuevos y sin sesgo, que propongan mejoras y que se actúe en consecuencia, una y otra vez, hasta tener una versión terminada que enseñarle. Sustituye a esperar su aprobación entre bloques. No dice que se publique: `main` se queda como está.
@@ -35,17 +39,18 @@ Dejar de momento de enriquecer los escenarios y concentrar la siguiente actualiz
 Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni puntos, y valen para los dos barrios hechos antes de seguir con el tercero. El diseño está en `docs/SISTEMAS.md`.
 
 ## Qué hay hecho
-- **Aventura:** 17 pantallas en dos barrios, 14 puzles, cinco combates y seis decisiones. `docs/GUION.md` y `docs/GUION-FUELLES.md` los describen con sus soluciones.
+- **Aventura:** 24 pantallas en tres barrios y seis combates. `docs/GUION.md`, `docs/GUION-FUELLES.md` y `docs/GUION-TROMPETERIA.md` los describen con sus soluciones.
 - **Habilidades:** cinco, una de cada criatura afinada (Oreja, Zancada, Quieto, Chispa y Aguante). Cada una deja una chapa en el gorro. Aguante se estrena en el tercer barrio.
 - **Compañeros:** Carcoma, Zancuda, la Guardiana y las Polillas obedecen órdenes en las pantallas y en los combates.
 - **Otras soluciones:** casi todos los puzles tienen al menos una más, y hay cuatro objetos opcionales (aceite, cuña de hierro, paño rojo y vela). La de siempre funciona en cualquier partida.
-- **Combates:** cada uno con sus reglas: memoria (`logica/combate.ts`), posición (`logica/zancos.ts`), sigilo (`logica/acecho.ts`), rutas (`logica/enjambre.ts`) y presión (`logica/pulmones.ts`).
+- **Combates:** cada uno con sus reglas: memoria (`logica/combate.ts`), posición (`logica/zancos.ts`), sigilo (`logica/acecho.ts`), rutas (`logica/enjambre.ts`), presión (`logica/pulmones.ts`) y rebotes (`logica/rebote.ts`).
 - **Cinemáticas:** siete, en `escenas/cines/`. Se pueden saltar y volver a ver en el menú.
 - **Ambiente:** cada pantalla tiene su color, sus detalles pintados y cosas que se mueven solas: ventiladores, relojes, ropa tendida, pájaros, caracoles, goteras, hojas, un globo a lo lejos. En primer término hay siluetas desenfocadas que se apartan cuando el afinador pasa por detrás. Lo que se puede tocar se sacude y suena, sin dar pistas ni progreso.
 - **Afinador:** 19 gestos en `graficos/ademanes.ts`. Al pararse mira lo que tiene cerca (se quita el gorro ante la estatua, se seca la frente ante el horno); si no hay nada, se coloca el gorro, examina el mazo, silba, se impacienta, bosteza y acaba sentado en la caja. En los combates también se entretiene si se tarda en decidir, y en el menú de inicio, mientras espera.
 - **Menú:** continuar, partida nueva, recuerdos, ajustes, pantalla completa y pausa desde cualquier pantalla.
 - **Mapa:** una hoja por barrio. Una flecha pasa de una a otra.
-- **Pistas:** al tocar al afinador. La mano solo aparece sola tras unos 22 segundos sin avanzar y 5 sin tocar nada. Salen del buscador de soluciones (`logica/busqueda.ts`), así que valen desde cualquier estado del puzle o del combate.
+- **Respuesta a los toques:** si algo no sirve, el afinador lo prueba, niega con la cabeza y lo guarda. La caja se remueve mientras tenga dentro algo que no se ha visto.
+- **Pistas:** al tocar al afinador, en pasos: dónde mirar, qué usar y cómo. Si lo que falta está lejos, enseña el dibujo del sitio y luego señala la salida. La mano solo aparece sola tras unos 22 segundos sin avanzar y 5 sin tocar nada. Salen del buscador de soluciones (`logica/busqueda.ts`), así que valen desde cualquier estado del puzle o del combate.
 - **Sonido:** cada barrio tiene su música, hecha con la misma melodía, que empieza incompleta y desafinada y se arregla al avanzar. Cada criatura tiene su tema, que se va afinando durante el combate. Cada pantalla tiene su eco y su rumor de fondo. En las cinemáticas de cierre suena el himno con las voces recuperadas: una por barrio. Los sonidos graves llevan armónicos para que se oigan en el altavoz de un móvil, y hacen vibrar.
 - **Sin conexión:** se puede añadir a la pantalla de inicio y jugar sin red. Si falla la red a media carga, se avisa con un icono y se reintenta; si falla una pantalla, vuelve a empezar desde lo guardado.
 - **Guardado:** en localStorage, en cada paso. Las partidas de los bloques 1 y 2 siguen valiendo: al continuar, el afinador aprende lo que le faltaba. Las de la demo, no.
@@ -71,20 +76,20 @@ De Claude, fáciles de cambiar:
 - La mano de la primera ronda de cada combate se queda: es la guía que eligió David el 26/12/2026.
 
 ## Simulador
-Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple en los cinco combates, sin ayudas. Con compañeros y habilidades, al azar no se gana más del 8 % en ninguno.
+Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple en los seis combates, sin ayudas. Con compañeros y habilidades, al azar no se gana más del 8 % en ninguno.
 
-| Estrategia | Carcoma | Zancuda | Guardiana | Polillas | Bostezo |
-| --- | --- | --- | --- | --- | --- |
-| Al azar | 10,2 % | 0 % | 0 % | 0 % | 0 % |
-| Jugando bien | 100 % (escucha y memoriza) | 99 % | 100 % | 100 % | 100 % |
-| Siguiendo las pistas | — | 100 % | 100 % | 100 % | 100 % |
-| Sin escuchar nunca | 100 % | — | — | — | — |
+| Estrategia | Carcoma | Zancuda | Guardiana | Polillas | Bostezo | Trompetón |
+| --- | --- | --- | --- | --- | --- | --- |
+| Al azar | 3,6 % | 0 % | 0 % | 0 % | 0 % | 1,5 % |
+| Jugando bien | 100 % (escucha y memoriza) | 99 % | 100 % | 100 % | 100 % | 100 % |
+| Siguiendo las pistas | — | 100 % | 100 % | 100 % | 100 % | 100 % |
+| Sin escuchar nunca | 100 % | — | — | — | — | — |
 
 Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos turnos, y son 100 partidas.
 
 ## Comprobado
-- 235 tests: desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
-- Chromium con tamaño de móvil: un robot ha jugado los dos barrios enteros tocando la pantalla, por tres rutas que cubren todas las opciones de las seis decisiones, sin errores. Pantallas, combates y cinemáticas, revisados a la vista.
+- 300 tests: desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
+- Chromium con tamaño de móvil: un robot ha jugado el tercer barrio entero en sus dos rutas, y ha perdido y retomado los seis combates, con la versión actual y sin errores. Los dos primeros barrios los jugó enteros por tres rutas antes de las mejoras de la primera ronda de evaluación. Pantallas, combates y cinemáticas, revisados a la vista.
 
 ## Asuntos abiertos
 - **Escuchar es prescindible en el combate 1.** Se gana siempre memorizando lo que revela cada respuesta. Las reglas son del encargo original: solo se cambian si David quiere.

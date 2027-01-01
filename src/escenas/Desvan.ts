@@ -93,6 +93,7 @@ export class Desvan extends Exploracion {
       alto: 240,
       desde: 160,
       alUsar: () => this.bajar(),
+      a: hayPaso(this.partida, 'galeria', 'desvan') ? 'galeria' : 'sotano',
     });
     this.objeto({
       ...VENTANUCO,
@@ -100,6 +101,7 @@ export class Desvan extends Exploracion {
       alto: 110,
       desde: VENTANUCO.x,
       alUsar: () => this.salirAlTejado(),
+      a: 'tejados',
       pasa: true,
     });
     this.objeto({
@@ -119,6 +121,7 @@ export class Desvan extends Exploracion {
       alto: 100,
       desde: CLARABOYA.x,
       alUsar: () => this.usarClaraboya(),
+      a: 'camara',
     });
     this.objeto({
       x: MANIVELA.x + 10,

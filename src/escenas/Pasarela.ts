@@ -101,6 +101,7 @@ export class Pasarela extends Exploracion {
           hierro: () => this.ponerHierro(lado),
           carcoma: () => this.mandarCarcoma(lado),
         },
+        ...(lado === 'izquierda' ? { a: 'puente' as const } : {}),
       });
     }
     this.interesa('carcoma', EJE.x, () => toca(this.partida, 'balanza') && !this.cargado);
@@ -112,6 +113,7 @@ export class Pasarela extends Exploracion {
         alto: 100,
         desde: Math.min(x + 40, ORILLAS.derecha),
         alUsar: () => this.dejarEnElSuelo(i),
+        pasa: true,
       });
     });
     this.pesas = this.balanza.pesas.map((_, i) => ({
@@ -147,6 +149,7 @@ export class Pasarela extends Exploracion {
       alto: 150,
       desde: 1180,
       alUsar: () => this.salir('derecha', 'muralla'),
+      a: 'muralla',
       pasa: true,
     });
   }
@@ -318,7 +321,7 @@ export class Pasarela extends Exploracion {
     carcoma.scaleX = Math.abs(carcoma.scaleX) * (hasta.x < antes.x ? 1 : -1);
     this.carcomaEnElAire = true;
     sonido.efecto('zancada');
-    await this.durante(520, (t) =>
+    await this.durante(380, (t) =>
       carcoma.setPosition(
         antes.x + (hasta.x - antes.x) * t,
         antes.y + (hasta.y - antes.y) * t - 120 * Math.sin(Math.PI * t),
@@ -466,7 +469,7 @@ export class Pasarela extends Exploracion {
     const antes = { x: this.barril.x, y: this.barril.y };
     const { x, y } = this.extremo(this.balanza.barril);
     this.barrilEnElAire = true;
-    await this.durante(700, (t) => {
+    await this.durante(480, (t) => {
       this.barril
         .setPosition(
           antes.x + (x - antes.x) * t,
@@ -480,7 +483,7 @@ export class Pasarela extends Exploracion {
   }
 
   /** La balanza cae hacia el lado que pesa más. */
-  private async inclinar(hasta = this.caida(), ms = 650, ease = 'Bounce.out'): Promise<void> {
+  private async inclinar(hasta = this.caida(), ms = 420, ease = 'Bounce.out'): Promise<void> {
     const desde = this.inclinacion;
     if (Math.abs(hasta - desde) < 0.01) {
       this.colocar();
@@ -517,7 +520,7 @@ export class Pasarela extends Exploracion {
 
   /** Desde el plato pasa a la pasarela de arriba y sale por la derecha. */
   private async subir(): Promise<void> {
-    await this.inclinar(CAIDA, 1500, 'Sine.inOut');
+    await this.inclinar(CAIDA, 1100, 'Sine.inOut');
     this.progresar(completar(this.partida, 'balanza'));
     sonido.efecto('victoria');
     this.balanza = { ...this.balanza, afinador: 'suelo', carcoma: null };

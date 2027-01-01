@@ -130,6 +130,7 @@ export class Columnas extends Exploracion {
       alto: 260,
       desde: 130,
       alUsar: () => this.cruzarArco(),
+      a: 'garganta',
     });
     this.objeto({
       x: ESCALA_X,
@@ -138,6 +139,7 @@ export class Columnas extends Exploracion {
       alto: 440,
       desde: 1190,
       alUsar: () => this.trepar(true, 'entonadores'),
+      a: 'entonadores',
       pasa: true,
     });
     this.objeto({

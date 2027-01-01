@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMPANEROS, type IdCompanero } from '../src/datos/companeros';
-import { BOSTEZO, GUARDIANA, POLILLAS, ZANCUDA } from '../src/datos/criaturas';
+import { BOSTEZO, GUARDIANA, POLILLAS, TROMPETON, ZANCUDA } from '../src/datos/criaturas';
 import { HABILIDADES } from '../src/datos/habilidades';
 import {
   accionesAcecho,
@@ -33,6 +33,7 @@ import {
   type AccionPulmones,
   type EstadoPulmones,
 } from '../src/logica/pulmones';
+import { iniciarRebote, moverRebote } from '../src/logica/rebote';
 import {
   accionesZancos,
   iniciarZancos,
@@ -46,6 +47,27 @@ import {
 const ESPERAR = { tipo: 'esperar' } as const;
 const PLANTAR = { tipo: 'plantar' } as const;
 const todos = { companeros: COMPANEROS, habilidades: HABILIDADES };
+
+describe('quedarse quieto', () => {
+  const con = { habilidades: ['quieto'] } as const;
+  it.each([
+    ['las polillas', () => iniciarEnjambre(POLILLAS, con), moverEnjambre],
+    ['Bostezo', () => iniciarPulmones(BOSTEZO, con), moverPulmones],
+    ['Trompetón', () => iniciarRebote(TROMPETON, con), moverRebote],
+  ] as [string, () => object, (estado: never, accion: never) => { estado: object; eventos: readonly { tipo: string }[] }][])(
+    'contra %s no sale dos turnos seguidos',
+    (_, iniciar, mover) => {
+      const veces: boolean[] = [];
+      let estado = iniciar();
+      for (let i = 0; i < 4; i++) {
+        const paso = mover(estado as never, ESPERAR as never);
+        veces.push(paso.eventos.some(({ tipo }) => tipo === 'quieto'));
+        estado = paso.estado;
+      }
+      expect(veces).toEqual([true, false, true, false]);
+    },
+  );
+});
 
 describe('contra Zancuda', () => {
   const inicio = iniciarZancos(ZANCUDA, todos);

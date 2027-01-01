@@ -22,3 +22,25 @@ David pidió que otros Claude evalúen el juego en hilos nuevos y sin sesgo. Aqu
 | Cambiar los toques de corneta y la torre de espejos del barrio III por ser puzles conocidos | No: en los toques no se repite sino que se responde al revés, y los espejos llevan prismas que parten la luz, que es lo que se usa después en el combate |
 | Abrir más el mapa entre barrios | En parte: hay recados de vuelta entre barrios, pero cada cierre cambia la ciudad y necesita un orden |
 | Probar con personas | Depende de David |
+
+### Informe de un jugador
+
+Jugó los dos primeros barrios de principio a fin, solo con toques.
+
+| Propuesta | Qué se ha hecho |
+| --- | --- |
+| No se puede volver a entrar en el combate con Bostezo | Arreglado y publicado en la web el 28/12/2026. Un robot pierde y retoma los seis combates (`robot/combates.cjs`) |
+| Que el juego conteste cuando algo no sirve | Hecho: prueba la herramienta, niega con la cabeza y la guarda. Si se toca mientras ocurre algo, un aro pequeño dice que el toque se ha notado |
+| Habilidades que se quedan elegidas sin querer | Hecho: si no sirven donde se toca, se sueltan |
+| No sabía que la caja se abre | Hecho: con algo dentro que no se ha visto, la caja se remueve y brilla hasta que se abre, y lo nuevo late. Al coger algo brilla todo lo que se puede tocar |
+| Pistas en tres pasos | Hecho: dónde mirar, qué usar y cómo. Las campanas tienen un paso más antes de la solución. Los dibujos de los tubos, la farola, el ritmo, el farol y la garganta son nuevos |
+| La pista manda a un sitio que no se encuentra | Hecho: enseña el dibujo del sitio y, si se insiste, la mano señala por dónde se sale |
+| Compañeros que no se reconocen en la pista | Hecho: salen como son ahora, no como cuando estaban desafinados |
+| Globo cortado, vacío o encima de la caja | Hecho. Cuando no queda nada por hacer, saluda contento |
+| La grieta donde va la cuña cuesta de tocar | Hecho: la zona cubre todo el dibujo |
+| La palanca de la plaza queda lejos | Hecho: al entrar, la vista va hasta ella y vuelve |
+| La mano de Zancuda parece señalar la pata | Hecho: para moverse, la mano va por el suelo de una tabla a otra |
+| El cuarto botón de Carcoma no sirve para nada | Hecho: el patrón tiene cuatro gestos y usa los cuatro. Al azar se gana el 4 % de las veces (antes, el 10 %) y recordando, siempre |
+| Quieto lo resuelve todo en los combates | Hecho: no sale dos turnos seguidos, y el botón dice cuándo protege |
+| Los balancines de la pasarela, largos y lentos | En parte: todo se mueve un tercio más deprisa. El puzle es el mismo |
+| Varias partidas guardadas | Pendiente: se verá en el repaso final |

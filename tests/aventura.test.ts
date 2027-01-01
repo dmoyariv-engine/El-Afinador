@@ -254,16 +254,22 @@ describe('partida', () => {
 describe('pistas', () => {
   it('son cada vez más claras', () => {
     const tubos = hacer(nuevaPartida(), 'tela', 'fieltro');
-    expect(pista(nuevaPartida(), 0)).toEqual(['tela']);
-    expect(pista(tubos, 0)).toEqual(['pajaro']);
-    expect(pista(tubos, 1)).toEqual(ORDEN_TUBOS);
-    expect(pista(tubos, 9)).toEqual(ORDEN_TUBOS);
+    expect(pista(nuevaPartida(), 0).dibujos).toEqual(['tela']);
+    expect(pista(tubos, 0).dibujos).toEqual(['pajaro']);
+    expect(pista(tubos, 1).dibujos).toEqual(['pajaro', ORDEN_TUBOS[0]]);
+    expect(pista(tubos, 2).dibujos).toEqual(ORDEN_TUBOS);
+    expect(pista(tubos, 9).dibujos).toEqual(ORDEN_TUBOS);
   });
 
   it('si aquí no queda nada, señalan el camino hacia lo pendiente', () => {
-    expect(pista(irA(porDecidir(), 'llegada'), 0)).toEqual(['derecha', 'carcoma']);
+    expect(pista(irA(porDecidir(), 'llegada'), 0)).toEqual({
+      dibujos: ['derecha', 'carcoma'],
+      hacia: 'taller',
+      por: 'calle',
+    });
     const sotano = irA(enGaleria('seQueda'), 'sotano');
-    expect(pista(sotano, 0)[0]).toBe('arriba');
+    expect(pista(sotano, 0)).toMatchObject({ por: 'galeria' });
+    expect(pista(sotano, 0).dibujos[0]).toBe('arriba');
   });
 
   it.each([
@@ -277,7 +283,7 @@ describe('pistas', () => {
       // Son muchas partidas y muchas pantallas: en cada una se prueban unas cuantas, por turnos.
       for (const pantalla of PANTALLAS.filter((_, i) => i % 6 === n % 6)) {
         const aqui = irA(partida, pantalla);
-        if (aqui.pantalla === pantalla && !pista(aqui, 0).length) expect.fail(pantalla);
+        if (aqui.pantalla === pantalla && !pista(aqui, 0).dibujos.length) expect.fail(pantalla);
       }
     }
   });

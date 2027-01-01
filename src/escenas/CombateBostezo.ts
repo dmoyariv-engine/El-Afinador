@@ -24,6 +24,7 @@ import {
   type EstadoPulmones,
   type EventoPulmones,
 } from '../logica/pulmones';
+import { puedeQuieto } from '../logica/preparacion';
 import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -126,11 +127,13 @@ export class CombateBostezo extends Duelo {
     });
     this.ayuda = this.ponerAyuda(80, 110, {
       peligro: () =>
-        moverPulmones(this.estado, { tipo: 'esperar' }).eventos.flatMap((evento): { x: number; y: number }[] => {
-          if (evento.tipo === 'tose') return [{ x: PULMON_X[evento.pulmon]!, y: 200 }];
-          if (evento.tipo !== 'arrastrado') return [];
-          return [{ x: COMPUERTA_X[this.estado.sitio]!, y: SUELO - 90 }];
-        }),
+        moverPulmones(this.estado, { tipo: 'esperar' }).eventos.flatMap(
+          (evento): { x: number; y: number }[] => {
+            if (evento.tipo === 'tose') return [{ x: PULMON_X[evento.pulmon]!, y: 200 }];
+            if (evento.tipo !== 'arrastrado') return [];
+            return [{ x: COMPUERTA_X[this.estado.sitio]!, y: SUELO - 90 }];
+          },
+        ),
       meta: () => {
         const cual = dondeActua(planPulmones(this.estado), this.estado.sitio);
         return cual === null ? null : { x: COMPUERTA_X[cual]!, y: COMPUERTA_Y };
@@ -281,7 +284,7 @@ export class CombateBostezo extends Duelo {
     this.pasar.activar(true);
     this.activar((recurso) => this.puede(recurso));
     // Sin gastar nada, esperar es hacer de estatua.
-    const quieto = this.sabe('quieto') && estado.acciones === ACCIONES_POR_TURNO;
+    const quieto = puedeQuieto(estado);
     this.pasar.cambiarIcono(quieto ? 'quieto' : 'esperar');
     if (this.jugadas < LECCION) this.senalarPlan();
   }

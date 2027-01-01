@@ -106,6 +106,7 @@ export class Torre extends Exploracion {
       alto: 130,
       desde: 240,
       alUsar: () => this.trepar(false, 'fundicion', 1150),
+      a: 'fundicion',
       pasa: true,
     });
     this.objeto({
@@ -115,6 +116,7 @@ export class Torre extends Exploracion {
       alto: 240,
       desde: 1180,
       alUsar: () => this.salirAlBastion(),
+      a: 'bastion',
       pasa: hayPaso(partida, 'torre', 'bastion'),
     });
     TORRE.ventanas.forEach((en, i) => {

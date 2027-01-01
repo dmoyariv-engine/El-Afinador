@@ -3,7 +3,12 @@ import type { Gesto } from './gestos';
 export type IdCriatura = 'carcoma' | 'zancuda' | 'guardiana' | 'polillas' | 'bostezo' | 'trompeton';
 
 /** Combate 1, de memoria: gestos que Carcoma repite en bucle, uno por turno. */
-export const PATRON_CARCOMA: readonly Gesto[] = ['inflarse', 'aflojarse', 'chirriar'];
+export const PATRON_CARCOMA: readonly Gesto[] = [
+  'inflarse',
+  'aflojarse',
+  'chirriar',
+  'embestir',
+];
 
 /** Combate 2, de posición. */
 export interface DatosZancuda {

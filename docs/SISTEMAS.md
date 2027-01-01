@@ -13,7 +13,7 @@ El afinador aprende algo de cada criatura al afinarla, decida lo que decida sobr
 | --- | --- | --- | --- |
 | **Oreja** | Carcoma | La pega a tubos, puertas y campanas, y oye lo que esconden | Un botón enseña también la jugada de después, sin gastar nada |
 | **Zancada** | Zancuda | Salta huecos y llega a sitios altos | Cada movimiento puede ser de dos sitios |
-| **Quieto** | Guardiana | Se queda como una estatua, y los tímidos se acercan | Si pasa el turno entero sin hacer nada, nada le alcanza |
+| **Quieto** | Guardiana | Se queda como una estatua, y los tímidos se acercan | Si pasa el turno entero sin hacer nada, nada le alcanza. No sale dos turnos seguidos |
 | **Chispa** | Polillas | Salta donde se elija y atrae las miradas | Una vez por combate, la criatura se salta su próximo movimiento |
 | **Aguante** | Bostezo | Contiene la respiración entre vapor o viento | Aguanta el primer golpe |
 | **Voz** | Trompetón | Llama y le contestan | Eco tiene otra cosa que repetir, y los amigos acuden una vez más |

@@ -336,18 +336,21 @@ export function hayPaso(partida: Partida, a: Pantalla, b: Pantalla): boolean {
   return vecinas(partida, a).some(({ pantalla }) => pantalla === b);
 }
 
-/** Distancia a cada pantalla abierta y primer rumbo que hay que tomar. */
-function rutas(
-  partida: Partida,
-  desde: Pantalla,
-): ReadonlyMap<Pantalla, { readonly pasos: number; readonly rumbo: Rumbo | null }> {
-  const vistas = new Map([[desde, { pasos: 0, rumbo: null as Rumbo | null }]]);
+interface Ruta {
+  readonly pasos: number;
+  /** Lo primero que hay que hacer para llegar: hacia dónde ir y a qué pantalla da. */
+  readonly primero: { readonly pantalla: Pantalla; readonly rumbo: Rumbo } | null;
+}
+
+/** Cómo se llega a cada pantalla abierta. */
+function rutas(partida: Partida, desde: Pantalla): ReadonlyMap<Pantalla, Ruta> {
+  const vistas = new Map<Pantalla, Ruta>([[desde, { pasos: 0, primero: null }]]);
   const mapa = abiertos(partida);
   // Un Map recorre también lo que se le añade durante el bucle.
-  for (const [actual, { pasos, rumbo }] of vistas) {
+  for (const [actual, { pasos, primero }] of vistas) {
     for (const vecina of desdeAqui(mapa, actual)) {
       if (vistas.has(vecina.pantalla)) continue;
-      vistas.set(vecina.pantalla, { pasos: pasos + 1, rumbo: rumbo ?? vecina.rumbo });
+      vistas.set(vecina.pantalla, { pasos: pasos + 1, primero: primero ?? vecina });
     }
   }
   return vistas;
@@ -490,24 +493,38 @@ export function otraManera(
   return (dibujos[cual] ?? []).filter((dibujo) => dibujo !== false);
 }
 
-/** Dibujos de la pista. Cada vez que se pide es más clara; si hay varios caminos, los va alternando. */
-export function pista(partida: Partida, vecesPedida: number): readonly Dibujo[] {
+export interface Pista {
+  readonly dibujos: readonly Dibujo[];
+  /** Si lo que falta está en otro sitio: dónde, y por qué pantalla se empieza a ir. */
+  readonly hacia: Pantalla | null;
+  readonly por: Pantalla | null;
+}
+
+/**
+ * Cada vez que se pide es más clara; si hay varios caminos, los va alternando. Si aquí solo queda algo que
+ * no es necesario, después de enseñarlo dice también por dónde se sigue.
+ */
+export function pista(partida: Partida, vecesPedida: number): Pista {
   const { pantalla } = partida;
-  const aqui = [...pendientes(partida), ...OPCIONALES.filter((cual) => toca(partida, cual))].filter(
-    (cual) => lugarDe(partida, cual) === pantalla,
-  );
-  const suyas = aqui.flatMap((cual) => [...PISTAS[cual], ...otraManera(partida, cual)]);
-  if (suyas.length) return suyas[Math.min(vecesPedida, suyas.length - 1)]!;
+  const deAqui = (cual: Hecho | Decision): boolean => lugarDe(partida, cual) === pantalla;
+  const necesarias = pendientes(partida).filter(deAqui);
+  const sobran = OPCIONALES.filter((cual) => toca(partida, cual) && deAqui(cual));
+  const suyas = [...necesarias, ...sobran]
+    .flatMap((cual) => [...PISTAS[cual], ...otraManera(partida, cual)])
+    .map((dibujos): Pista => ({ dibujos, hacia: null, por: null }));
+  if (necesarias.length) return suyas[Math.min(vecesPedida, suyas.length - 1)]!;
 
   const caminos = rutas(partida, pantalla);
+  const ruta = (cual: Hecho | Decision): Ruta | undefined => caminos.get(lugarDe(partida, cual));
   const lejos = pendientes(partida)
-    .filter((cual) => caminos.has(lugarDe(partida, cual)))
-    .sort(
-      (a, b) => caminos.get(lugarDe(partida, a))!.pasos - caminos.get(lugarDe(partida, b))!.pasos,
-    );
-  const cual = lejos[vecesPedida % Math.max(lejos.length, 1)];
-  if (!cual) return [];
-  return [caminos.get(lugarDe(partida, cual))!.rumbo!, PISTAS[cual][0]!.at(-1)!];
+    .filter(ruta)
+    .sort((a, b) => ruta(a)!.pasos - ruta(b)!.pasos)
+    .map((cual): Pista => {
+      const { pantalla: por, rumbo } = ruta(cual)!.primero!;
+      return { dibujos: [rumbo, PISTAS[cual][0]!.at(-1)!], hacia: lugarDe(partida, cual), por };
+    });
+  const todas = [...suyas, ...lejos];
+  return todas[vecesPedida % todas.length] ?? { dibujos: [], hacia: null, por: null };
 }
 
 export interface Ayudas extends Required<Preparacion> {

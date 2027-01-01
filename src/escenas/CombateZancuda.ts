@@ -220,8 +220,11 @@ export class CombateZancuda extends Duelo {
   private senalarPlan(): void {
     const accion = planZancos(this.estado)?.[0];
     if (!accion) return;
-    if (accion.tipo === 'mover') this.mano.señalar({ x: lugar(accion.a), y: SUELO - 10 });
-    else if (accion.tipo === 'tocarPata') {
+    if (accion.tipo === 'mover') {
+      // Por el suelo, de su tabla a la otra: que no parezca que hay que tocar la pata que está encima.
+      const y = SUELO + 40;
+      this.mano.llevar({ x: this.afinador.x, y }, { x: lugar(accion.a), y });
+    } else if (accion.tipo === 'tocarPata') {
       this.mano.señalar(this.zancuda.sitioMariposa(accion.pata));
     } else this.mano.señalar(this.pasar);
   }

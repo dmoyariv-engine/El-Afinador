@@ -113,6 +113,7 @@ export class Llegada extends Exploracion {
       alto: 260,
       desde: PORTON.x,
       alUsar: () => this.cruzar(),
+      a: 'calle',
     });
   }
 

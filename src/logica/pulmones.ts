@@ -7,9 +7,10 @@ import {
   alcance,
   cansar,
   gastarUno,
-  plantar,
   type Plantada,
+  plantar,
   type Preparacion,
+  puedeQuieto,
 } from './preparacion';
 
 /**
@@ -42,6 +43,8 @@ export interface EstadoPulmones {
   readonly plantada: Plantada | null;
   /** Este turno nada lo mueve ni le hace perder temple. */
   readonly aSalvo: boolean;
+  /** Se quedó quieto el turno pasado: dos seguidos no aguanta. */
+  readonly posado: boolean;
   /** Aún puede saltar la chispa de este combate. */
   readonly chispa: boolean;
   readonly resultado: 'enCurso' | 'victoria' | 'derrota';
@@ -112,6 +115,7 @@ export function iniciarPulmones(
     companeros: companeros.filter((quien) => quien !== 'trompeton'),
     plantada: null,
     aSalvo: false,
+    posado: false,
     chispa: habilidades.includes('chispa'),
     resultado: 'enCurso',
   };
@@ -216,8 +220,7 @@ export function moverPulmones(estado: EstadoPulmones, accion: AccionPulmones): P
       ]);
     }
     case 'esperar': {
-      const quieto =
-        estado.habilidades.includes('quieto') && estado.acciones === ACCIONES_POR_TURNO;
+      const quieto = puedeQuieto(estado);
       return quieto
         ? respirar({ ...estado, aSalvo: true }, [{ tipo: 'quieto' }])
         : respirar(estado, []);
@@ -260,6 +263,7 @@ function respirar(estado: EstadoPulmones, previos: readonly EventoPulmones[]): P
     acciones: ACCIONES_POR_TURNO,
     contenido: false,
     aSalvo: false,
+    posado: previos.some(({ tipo }) => tipo === 'quieto'),
     plantada: cansar(estado.plantada),
   };
   const fin: EventoPulmones[] = [{ tipo: 'turnoTerminado' }];
@@ -364,6 +368,7 @@ export function planPulmones(
         e.compas,
         e.contenido,
         e.aSalvo,
+        e.posado,
         e.chispa,
         e.plantada?.sitio,
         e.plantada?.turnos,

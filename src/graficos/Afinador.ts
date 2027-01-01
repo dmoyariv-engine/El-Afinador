@@ -232,6 +232,18 @@ export class Afinador extends Phaser.GameObjects.Container {
     return this;
   }
 
+  /** La caja se remueve sola: dentro hay algo que no ha visto. */
+  removerCaja(): void {
+    this.scene.tweens.add({
+      targets: this.caja,
+      angle: { from: -7, to: 7 },
+      duration: 80,
+      yoyo: true,
+      repeat: 3,
+      onComplete: () => this.caja.setAngle(0),
+    });
+  }
+
   /** El nido de la Guardiana viaja sobre la caja. */
   llevarNido(): void {
     this.caja.add(pieza(this.scene, 0, -52, 'nido').setScale(0.5 / DENSIDAD));

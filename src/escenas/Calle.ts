@@ -489,6 +489,7 @@ export class Calle extends Exploracion {
         await this.escalar(BALCON.y);
         await this.entrarAlTaller();
       },
+      a: 'taller',
     });
     return escala;
   }
@@ -508,6 +509,7 @@ export class Calle extends Exploracion {
       alto: 400,
       desde: x,
       alUsar: () => this.trepar(true, 'tejados'),
+      a: 'tejados',
       pasa: true,
     });
   }

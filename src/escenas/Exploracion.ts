@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { DECISIONES, type Decision, type Dibujo, type Pantalla } from '../datos/aventura';
-import { esCompanero, type IdCompanero } from '../datos/companeros';
+import { COMPANEROS, esCompanero, type IdCompanero } from '../datos/companeros';
 import type { IdCriatura } from '../datos/criaturas';
 import { esHabilidad, type Habilidad } from '../datos/habilidades';
 import type { Recurso, Util } from '../datos/objetos';
@@ -27,6 +27,7 @@ import {
   encuadrar,
   pieza,
   resplandor,
+  traerGrupo,
   type NombreFondo,
 } from '../graficos/piezas';
 import { Guardiana } from '../graficos/Guardiana';
@@ -49,8 +50,9 @@ import {
   tocaDecidir,
   viajan,
   type Partida,
+  type Pista,
 } from '../logica/partida';
-import { guardarPartida, type Recuerdo } from '../movil/guardado';
+import { anotarEnLaCaja, guardarPartida, vistoEnLaCaja, type Recuerdo } from '../movil/guardado';
 import { verCine } from './Cine';
 import { DUELO, type DatosDuelo } from './Duelo';
 import { ESCENA, grupoDe } from './nombres';
@@ -82,8 +84,12 @@ const CABEN = 9;
 const AVISO = { cada: 3600, radio: 340 };
 /** Cuánto tarda en brillar lo que se puede tocar, y cada cuánto lo hace. */
 const RELUCE = { tras: 4200, cada: 2600 };
-/** Con tantas pistas pedidas en el mismo sitio, la mano ya señala qué tocar. */
-const PISTAS_ANTES_DE_LA_MANO = 3;
+/** Con tantas pistas pedidas en el mismo sitio, la mano ya señala qué tocar, o por dónde se va. */
+const PISTAS_ANTES_DE_LA_MANO = { aqui: 3, lejos: 2 };
+/** Cada cuánto se remueve la caja si guarda algo que aún no se ha visto. */
+const CAJA_LLAMA = 2700;
+/** Lo que tarda en volver a contestar a un toque que llega mientras está ocurriendo algo. */
+const ENTRE_TOQUES_EN_VANO = 260;
 const SUAVIDAD_CAMARA = 260;
 
 export type Puerta = 'izquierda' | 'derecha' | 'dentro';
@@ -101,12 +107,14 @@ interface Objeto {
   readonly desde: number | null | (() => number | null);
   readonly alUsar: Accion;
   /**
-   * Lo que ocurre al tocarlo con algo elegido en la caja. Con un objeto o una herramienta que no estén
-   * aquí se usa con normalidad; con una habilidad o un compañero, no hay nada que hacer.
+   * Lo que ocurre al tocarlo con algo elegido en la caja. Con lo que no esté aquí no hay nada que hacer:
+   * lo prueba, dice que no y lo guarda.
    */
   readonly con?: { readonly [R in Recurso]?: Accion };
-  /** Es una salida: da igual lo que se tenga elegido. */
+  /** Es una salida, o por ahí solo se anda: da igual lo que se tenga elegido. */
   readonly pasa?: boolean;
+  /** Pantalla a la que lleva: la mano la señala si por ahí se va a lo que falta. */
+  readonly a?: Pantalla;
 }
 
 /** Algo de la pantalla en lo que puede ayudar un compañero o una habilidad. */
@@ -114,6 +122,11 @@ interface Interes {
   readonly quien: IdCompanero | Habilidad;
   readonly x: number;
   readonly cuando: () => boolean;
+}
+
+interface Lugar {
+  readonly x: number;
+  readonly y: number;
 }
 
 /** Quien enseña una habilidad: desde dónde y con qué gesto. */
@@ -162,6 +175,12 @@ export abstract class Exploracion extends Phaser.Scene {
   private utiles: Boton[] = [];
   /** Lo que se puede tocar en esta pantalla, salvo las salidas. */
   private mecanismos: Phaser.GameObjects.Zone[] = [];
+  /** Por dónde se va a cada pantalla de al lado. */
+  private readonly salidas = new Map<Pantalla, Phaser.GameObjects.Zone>();
+  /** Lo que ya se ha visto dentro de la caja. */
+  private vistos: readonly Recurso[] = [];
+  private hastaCaja = 0;
+  private ultimoEnVano = 0;
   /** Brillos dados desde que está quieto. */
   private reluce = 0;
   private turnoDeBrillo = 0;
@@ -212,6 +231,8 @@ export abstract class Exploracion extends Phaser.Scene {
     this.entrada = 480;
     this.utiles = [];
     this.mecanismos = [];
+    this.salidas.clear();
+    this.hastaCaja = CAJA_LLAMA;
     this.reluce = 0;
     this.mandados.clear();
     this.zonasCompanero.clear();
@@ -303,6 +324,8 @@ export abstract class Exploracion extends Phaser.Scene {
     this.distintivo = pieza(this, 0, 0, 'boton_oreja').setVisible(false).setDepth(2);
     this.pensamiento = new Pensamiento(this);
     this.mano = new Mano(this);
+    const dentro = this.loQueHay();
+    this.vistos = vistoEnLaCaja().filter((cual) => dentro.includes(cual));
     ponerPausa(this);
     if (carcoma) this.ponerMapa();
     this.enfocar(1);
@@ -371,6 +394,11 @@ export abstract class Exploracion extends Phaser.Scene {
     }
     this.quieto += delta;
     this.explorado += delta;
+    this.hastaCaja -= delta;
+    if (this.hastaCaja < 0) {
+      this.hastaCaja = CAJA_LLAMA;
+      this.llamarDesdeLaCaja();
+    }
     if (this.quieto > RELUCE.tras + this.reluce * RELUCE.cada) this.relucir();
     if (this.sugerencia && this.explorado > ESPERA_MANO && this.quieto > SOSIEGO) {
       this.mano.señalar(this.sugerencia);
@@ -378,7 +406,7 @@ export abstract class Exploracion extends Phaser.Scene {
     }
     if (this.quieto > this.hastaAyuda) {
       this.hastaAyuda = this.quieto + ESPERA_AYUDA;
-      this.pensar([], 900);
+      if (!this.utiles.length && this.queAyude(0).dibujos.length) this.pensar([], 900);
     }
     if (this.afinador.distraido || this.utiles.length > 0 || this.quieto < CURIOSEA_TRAS) return;
     const visto = this.ambiente.curiosidad(this.afinador.x);
@@ -396,13 +424,21 @@ export abstract class Exploracion extends Phaser.Scene {
 
   /** Un brillo pasa por algo que se puede tocar, sirva o no ahora: distingue lo que es decorado. */
   private relucir(): void {
-    const izquierda = borde(this);
-    const aLaVista = this.mecanismos.filter(
-      ({ active, input, x }) => active && input?.enabled && x > izquierda && x < izquierda + ANCHO,
-    );
+    const { aLaVista } = this;
     const zona = aLaVista[this.turnoDeBrillo++ % aLaVista.length];
     this.reluce++;
-    if (!zona) return;
+    if (zona) this.brillar(zona);
+  }
+
+  /** Lo que se puede tocar y está a la vista. */
+  private get aLaVista(): readonly Phaser.GameObjects.Zone[] {
+    const izquierda = borde(this);
+    return this.mecanismos.filter(
+      ({ active, input, x }) => active && input?.enabled && x > izquierda && x < izquierda + ANCHO,
+    );
+  }
+
+  private brillar(zona: Phaser.GameObjects.Zone): void {
     const luz = pieza(this, zona.x + zona.width * 0.16, zona.y - zona.height * 0.18, 'destello')
       .setScale(0)
       .setAngle(-30);
@@ -441,26 +477,38 @@ export abstract class Exploracion extends Phaser.Scene {
   protected abstract alEntrar(): Promise<void> | void;
 
   protected objeto(objeto: Objeto): Phaser.GameObjects.Zone {
-    const { x, y, ancho, alto, desde, alUsar, con, pasa } = objeto;
+    const { x, y, ancho, alto, desde, alUsar, con, pasa, a } = objeto;
     const zona = zonaTactil(this, x, y, ancho, alto);
+    if (a) this.salidas.set(a, zona);
     if (!pasa) this.mecanismos.push(zona);
     return zona.on(Phaser.Input.Events.POINTER_UP, async () => {
       if (!this.atender()) return;
       this.marcarToque(x, y);
       const elegido = this.enMano;
       const especial = elegido && con?.[elegido];
-      if (elegido && !pasa && (esCompanero(elegido) || esHabilidad(elegido))) {
+      const sale = pasa || (a !== undefined && !especial);
+      if (elegido && !sale && (esCompanero(elegido) || esHabilidad(elegido))) {
         // Escuchar pide acercarse. Lo demás se hace desde donde esté.
         if (elegido === 'oreja' && !(await this.acercarse(desde))) return;
         this.afinador.mirarA(x);
         await this.actuar(especial ?? (() => this.negarse(elegido)));
-        if (esCompanero(elegido) && this.enMano === elegido) this.empunar(null);
+        if ((esCompanero(elegido) || !especial) && this.enMano === elegido) this.empunar(null);
         return;
       }
       if (!(await this.acercarse(desde))) return;
       this.afinador.mirarA(x);
-      await this.actuar(especial ?? alUsar);
+      const sobra = elegido !== null && !especial && !sale;
+      await this.actuar(sobra ? () => this.noSirve() : (especial ?? alUsar));
     });
+  }
+
+  /** Esto no se arregla con lo que lleva en la mano: lo prueba, dice que no y lo guarda. */
+  private async noSirve(): Promise<void> {
+    this.afinador.actuar();
+    await this.esperar(260);
+    sonido.efecto('fallo');
+    this.empunar(null);
+    await this.afinador.hacer('ni');
   }
 
   /**
@@ -571,6 +619,7 @@ export abstract class Exploracion extends Phaser.Scene {
       desde: lado === 'izquierda' ? 130 : this.ancho - 90,
       alUsar: () => this.salir(lado, destino),
       pasa: true,
+      a: destino,
     });
   }
 
@@ -889,7 +938,7 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   protected dibujosPista(vecesPedida: number): readonly Dibujo[] {
-    return pista(this.partida, vecesPedida);
+    return pista(this.partida, vecesPedida).dibujos;
   }
 
   /** Lo siguiente que hay que tocar en el puzle de esta pantalla, si lo hay. */
@@ -1190,7 +1239,10 @@ export abstract class Exploracion extends Phaser.Scene {
 
   /** Deja paso a un toque, salvo que esté ocurriendo algo. */
   protected atender(): boolean {
-    if (this.ocupado) return false;
+    if (this.ocupado) {
+      this.tocarEnVano();
+      return false;
+    }
     this.quieto = 0;
     this.mano.señalar(null);
     this.pensamiento.ocultar();
@@ -1198,24 +1250,102 @@ export abstract class Exploracion extends Phaser.Scene {
     return true;
   }
 
+  /** Hay algo en marcha: el toque se ha notado, pero ahora no toca. */
+  private tocarEnVano(): void {
+    const { worldX, worldY } = this.input.activePointer;
+    if (this.time.now - this.ultimoEnVano < ENTRE_TOQUES_EN_VANO) return;
+    this.ultimoEnVano = this.time.now;
+    const onda = this.add.circle(worldX, worldY, 26).setStrokeStyle(3, COLOR.crema, 0.45);
+    this.tweens.add({
+      targets: onda,
+      scale: 0.2,
+      alpha: 0,
+      duration: 260,
+      onComplete: () => onda.destroy(),
+    });
+  }
+
   /** Lo que pasa al tocar al afinador. */
   protected pedirPista(): void {
     if (!this.atender()) return;
     void this.caminar(this.afinador.x);
     sonido.efecto('boton');
-    this.pensar(this.dibujosPista(this.pistasPedidas), 3200);
-    if (++this.pistasPedidas > PISTAS_ANTES_DE_LA_MANO) {
-      this.mano.señalar(this.siguiente() ?? this.sugerencia);
+    const veces = this.pistasPedidas++;
+    const { dibujos, hacia, por } = this.queAyude(veces);
+    if (!dibujos.length) {
+      // No falta nada: se le ve contento.
+      this.afinador.expresar('feliz', 1600);
+      void this.afinador.hacer('saludo');
+      return;
     }
+    const punto = por
+      ? (this.salidas.get(por) ?? this.orilla(dibujos[0]!))
+      : (this.siguiente() ?? this.sugerencia);
+    if (hacia && this.partida.visitadas.includes(hacia)) {
+      // El dibujo del sitio está con los del mapa. Si tarda, la pista sale sin él.
+      void Promise.race([traerGrupo(this, 'mapa').then(() => hacia), this.esperar(700)]).then(
+        (sitio) => this.pensar(dibujos, 3200, sitio ?? undefined),
+      );
+    } else this.pensar(por ? dibujos : this.conRumbo(dibujos, punto), 3200);
+    const { aqui, lejos } = PISTAS_ANTES_DE_LA_MANO;
+    if (veces >= (por ? lejos : aqui)) this.mano.señalar(punto && this.dentro(punto));
   }
 
-  protected pensar(dibujos: Parameters<Pensamiento['mostrar']>[2], duracion: number): void {
-    this.pensamiento.mostrar(
-      this.afinador.x,
-      this.afinador.y - 135 * this.escala,
+  /** La pista de esta pantalla. Mientras haya un puzle a medias, habla de él. */
+  private queAyude(veces: number): Pista {
+    const general = pista(this.partida, veces);
+    return general.por && !this.siguiente()
+      ? general
+      : { dibujos: this.dibujosPista(veces), hacia: null, por: null };
+  }
+
+  /** Si lo que toca queda fuera de la vista, delante va hacia qué lado. */
+  private conRumbo(dibujos: readonly Dibujo[], punto: Lugar | null): readonly Dibujo[] {
+    if (!punto || dibujos.length > 3) return dibujos;
+    const izquierda = borde(this);
+    if (punto.x < izquierda) return ['izquierda', ...dibujos];
+    return punto.x > izquierda + ANCHO ? ['derecha', ...dibujos] : dibujos;
+  }
+
+  /** El borde por el que se sale, si no hay nada que lo marque. */
+  private orilla(rumbo: Dibujo): Lugar {
+    const [minimo, maximo] = this.limites;
+    return { x: rumbo === 'izquierda' ? minimo : maximo, y: CAMINO - 120 };
+  }
+
+  /** El punto más cercano que se ve: la mano no puede señalar fuera de la pantalla. */
+  private dentro({ x, y }: Lugar): Lugar {
+    const izquierda = borde(this);
+    return { x: Phaser.Math.Clamp(x, izquierda + 40, izquierda + ANCHO - 40), y };
+  }
+
+  protected pensar(dibujos: readonly Dibujo[], duracion: number, sitio?: Pantalla): void {
+    this.pensamiento.mostrar(this.afinador.x, this.afinador.y - 135 * this.escala, {
       dibujos,
       duracion,
-    );
+      sitio,
+      // A quien ya viaja con él lo recuerda como es ahora, no como cuando estaba desafinado.
+      amigos: COMPANEROS.filter((quien) => hecho(this.partida, quien)),
+    });
+  }
+
+  /** Todo lo que se puede sacar de la caja. */
+  private loQueHay(): readonly Recurso[] {
+    const { partida } = this;
+    return [
+      ...herramientas(partida),
+      ...objetos(partida),
+      ...this.presentes(),
+      ...partida.habilidades,
+    ];
+  }
+
+  /** Con algo dentro que aún no se ha visto, la caja se remueve hasta que alguien la abre. */
+  private llamarDesdeLaCaja(): void {
+    if (this.escala < 0.7 || this.utiles.length || this.enMano) return;
+    if (this.loQueHay().every((cual) => this.vistos.includes(cual))) return;
+    this.afinador.removerCaja();
+    this.brillar(this.zonaCaja);
   }
 
   /** Abre la caja, o guarda en ella lo que se lleva en la mano. */
@@ -1238,7 +1368,10 @@ export abstract class Exploracion extends Phaser.Scene {
         ? [habilidades, amigos]
         : [[...amigos, ...habilidades]]),
     ];
-    const ayuda = this.dibujosPista(0);
+    const ayuda = this.dibujosPista(0).find((dibujo) => dibujo !== 'caja');
+    const nuevos = this.loQueHay().filter((cual) => !this.vistos.includes(cual));
+    this.vistos = this.loQueHay();
+    anotarEnLaCaja(this.vistos);
     const izquierda = borde(this);
     const y = Math.max(
       this.afinador.y - CAJA_ABIERTA.alto,
@@ -1259,7 +1392,8 @@ export abstract class Exploracion extends Phaser.Scene {
           alPulsar: () => this.elegirDeLaCaja(icono),
         });
         // Solo si ya ha pedido una pista: elegir la herramienta es parte del juego.
-        if (this.pistasPedidas > 0 && icono === ayuda[0]) this.mano.señalar(boton);
+        if (this.pistasPedidas > 0 && icono === ayuda) this.mano.señalar(boton);
+        if (nuevos.includes(icono)) boton.latir();
         return boton;
       });
     });
@@ -1281,6 +1415,8 @@ export abstract class Exploracion extends Phaser.Scene {
     if (recurso !== 'diapason') {
       sonido.efecto('boton');
       this.empunar(recurso);
+      // Ahora hay que elegir dónde: se ve todo lo que se puede tocar.
+      this.aLaVista.forEach((zona, i) => this.time.delayedCall(i * 70, () => this.brillar(zona)));
       return;
     }
     void this.actuar(async () => {

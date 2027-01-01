@@ -258,6 +258,10 @@ export const SIGNOS_EN_MURAL = 2;
 
 /** Dibujos que pueden salir en la viñeta de pista. */
 export type Dibujo =
+  | 'caja'
+  | 'juntas'
+  | 'hermanos'
+  | 'bostezar'
   | 'tela'
   | 'pajaro'
   | Tubo
@@ -316,11 +320,14 @@ export type Dibujo =
   | 'tapa'
   | 'palmada';
 
-/** Pistas de cada cosa, de menos a más clara. */
+/**
+ * Pistas de cada cosa, de menos a más clara: primero dónde mirar, luego qué usar y, si se insiste, cómo.
+ * Desde lejos solo se ve el último dibujo de la primera.
+ */
 export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = {
   tela: [['tela']],
   fieltro: [['largo'], ['fieltro', 'largo']],
-  tubos: [['pajaro'], ORDEN_TUBOS],
+  tubos: [['pajaro'], ['pajaro', ORDEN_TUBOS[0]!], ORDEN_TUBOS],
   corchos: [['corcho']],
   cesta: [
     ['rejilla', 'cesta'],
@@ -331,15 +338,20 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   carcoma: [['carcoma']],
   aceitera: [['cajon']],
   ascua: [['fuego']],
-  galeria: [['diapason']],
-  farola: [['farola'], ['diapason', 'farola']],
+  galeria: [['caja', 'diapason']],
+  farola: [['zancuda'], ['caja', 'diapason', 'zancuda']],
   valvulas: [['valvula'], ['ondas2', 'ondas2', 'ondas2']],
   jaula: [['jaula']],
   caldera: [['fuego']],
   junta: [['aceitera', 'cano']],
   presion: [['cano'], ['cano', 'palanca']],
   vapor: [['manometro']],
-  campanas: [['mural', 'campana'], ['torre', 'campana'], ORDEN_CAMPANAS],
+  campanas: [
+    ['mural', 'campana'],
+    ['torre', 'campana'],
+    [...ORDEN_CAMPANAS.slice(0, SIGNOS_EN_MURAL), 'torre'],
+    ORDEN_CAMPANAS,
+  ],
   manivela: [['manivela']],
   huevo: [['fuelle', 'nido']],
   balanza: [
@@ -360,17 +372,17 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   tapon: [['carro', 'corcho']],
   cortina: [['polillas', 'lampara']],
   farol: [['farol']],
-  llama: [['farol', 'fuego']],
+  llama: [['farol'], ['caja', 'farol', 'fuego']],
   patron: [['patron']],
   parche: [['patron', 'cuero']],
   retal: [['cuero']],
   remiendo: [['retal', 'carcoma']],
   fuelles: [['parche', 'fuelle']],
   rueda: [['farol', 'vela'], ['rueda']],
-  eje: [['rueda']],
+  eje: [['rueda'], ['caja', 'rueda']],
   ritmo: [
-    ['rueda', 'ondas1'],
-    ['ondas1', 'ondas1', 'ondas1'],
+    ['hermanos', 'rueda'],
+    ['rueda', 'juntas'],
   ],
   galerias: [
     ['farol', 'vela'],
@@ -379,7 +391,7 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   polillas: [['polillas']],
   fuga: [['tapon', 'cano']],
   nivel: [['valvula', 'cano']],
-  boca: [['ondas3', 'bostezo']],
+  boca: [['bostezo'], ['bostezar', 'hermanos'], ['bostezar', 'hermanos', 'bostezo']],
   bostezo: [['bostezo']],
   aliento: [['palanca']],
   rafagas: [['trompeta'], ['sordina', 'trompeta']],

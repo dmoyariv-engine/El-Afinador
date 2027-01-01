@@ -148,6 +148,7 @@ export class Garganta extends Exploracion {
       alto: 240,
       desde: 130,
       alUsar: () => this.salirPorLaMina(),
+      a: 'mina',
       pasa: true,
     });
     this.objeto({
@@ -157,6 +158,7 @@ export class Garganta extends Exploracion {
       alto: 240,
       desde: 1190,
       alUsar: () => this.salir('derecha', 'columnas'),
+      a: 'columnas',
       pasa: true,
     });
     this.alFondo(

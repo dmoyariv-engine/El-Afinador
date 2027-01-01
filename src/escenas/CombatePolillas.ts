@@ -28,6 +28,7 @@ import {
   type EventoEnjambre,
 } from '../logica/enjambre';
 import { ayudas } from '../logica/partida';
+import { puedeQuieto } from '../logica/preparacion';
 import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -272,7 +273,7 @@ export class CombatePolillas extends Duelo {
     this.pasar.activar(true);
     this.activar((recurso) => this.puede(recurso));
     // Sin gastar nada, esperar es hacer de estatua.
-    const quieto = this.sabe('quieto') && estado.acciones === ACCIONES_POR_TURNO;
+    const quieto = puedeQuieto(estado);
     this.pasar.cambiarIcono(quieto ? 'quieto' : 'esperar');
     if (this.jugadas < LECCION) this.senalarPlan();
   }

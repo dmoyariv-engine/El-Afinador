@@ -65,6 +65,7 @@ export class Camara extends Exploracion {
         hayPaso(this.partida, 'puente', 'camara')
           ? this.salir('izquierda', 'puente')
           : this.trepar(false, 'desvan'),
+      a: hayPaso(this.partida, 'puente', 'camara') ? 'puente' : 'desvan',
     });
     if (terminada) {
       this.objeto({
@@ -73,6 +74,7 @@ export class Camara extends Exploracion {
         alto: 90,
         desde: AGUJERO.x,
         alUsar: () => this.trepar(false, 'pozo'),
+        a: 'pozo',
         pasa: true,
       }).setDepth(0.5);
     }

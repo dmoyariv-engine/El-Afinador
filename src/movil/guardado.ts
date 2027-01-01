@@ -1,9 +1,11 @@
+import type { Recurso } from '../datos/objetos';
 import { guardar, leer, rescatar, type Partida } from '../logica/partida';
 
 const CLAVE = 'el-afinador.partida';
 /** La última que se pudo leer, o la que había antes de empezar otra. */
 const CLAVE_COPIA = 'el-afinador.copia';
 const CLAVE_RECUERDOS = 'el-afinador.recuerdos';
+const CLAVE_CAJA = 'el-afinador.caja';
 
 /** En navegación privada o sin espacio no se puede guardar: se juega igual, sin conservar nada. */
 export function escribir(clave: string, valor: string | null): void {
@@ -62,3 +64,10 @@ export function recuerdosVistos(): readonly Recuerdo[] {
 export function anotarRecuerdo(recuerdo: Recuerdo): void {
   escribir(CLAVE_RECUERDOS, [...new Set([...recuerdosVistos(), recuerdo])].join());
 }
+
+/** Lo que ya se ha visto dentro de la caja de herramientas: lo demás llama la atención hasta que se abre. */
+export const vistoEnLaCaja = (): readonly Recurso[] =>
+  (leerClave(CLAVE_CAJA) ?? '').split(',') as readonly Recurso[];
+
+export const anotarEnLaCaja = (vistos: readonly Recurso[]): void =>
+  escribir(CLAVE_CAJA, vistos.join());

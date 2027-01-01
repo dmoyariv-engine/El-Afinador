@@ -120,6 +120,7 @@ export class Tejados extends Exploracion {
       alto: 130,
       desde: ESCALA + 20,
       alUsar: () => this.trepar(false, 'calle'),
+      a: 'calle',
       pasa: true,
     });
     this.objeto({
@@ -155,6 +156,7 @@ export class Tejados extends Exploracion {
       alto: 220,
       desde: 1930,
       alUsar: () => this.cruzar(),
+      a: 'desvan',
     });
   }
 

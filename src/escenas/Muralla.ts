@@ -97,6 +97,7 @@ export class Muralla extends Exploracion {
       alto: 260,
       desde: 1150,
       alUsar: () => this.salir('derecha', 'patio'),
+      a: 'patio',
       pasa: true,
     });
     for (const i of TROMPETAS) {
@@ -120,6 +121,7 @@ export class Muralla extends Exploracion {
         alto: 84,
         desde: 300,
         alUsar: () => this.cruzarPuente(),
+        a: 'pasarela',
         pasa: true,
       });
     }

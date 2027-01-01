@@ -132,11 +132,10 @@ export class Pozo extends Exploracion {
         con: { aceite: () => this.avivar(i, true) },
       });
     });
-    const flecha = (y: number, alUsar: () => Promise<void>): Phaser.GameObjects.Zone =>
-      this.objeto({ x: FLECHAS.x, y, ancho: 120, alto: 106, desde: null, alUsar });
+    const flecha = { x: FLECHAS.x, y: 0, ancho: 120, alto: 106, desde: null };
     this.zonas = {
-      sube: flecha(0, () => this.subir()),
-      baja: flecha(0, () => this.bajar()),
+      sube: this.objeto({ ...flecha, alUsar: () => this.subir(), a: 'camara' }),
+      baja: this.objeto({ ...flecha, alUsar: () => this.bajar(), a: 'plaza' }),
     };
     const pendiente = (): boolean => toca(this.partida, 'cuerda');
     this.ponerAtajo('aceite', ATAJO.x, ATAJO.y, () => pendiente() && tiene(this.partida, 'aceite'));
