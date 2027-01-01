@@ -1,5 +1,5 @@
 // El afinador, pieza a pieza. Mira a la derecha. Cada pieza tiene el origen en su articulación y cuelga hacia abajo.
-const C={abrigo:'#5d7360',abrigoO:'#465a4b',chaleco:'#b8863a',camisa:'#d8c49a',pantalon:'#6e5138',bota:'#4a2f1e',piel:'#ecb983',nariz:'#df8d5f',bufanda:'#b5472a',crema:'#e3c98f',gorro:'#7a5233',cuero:'#6a4427',guante:'#7d5531'};
+const C={abrigo:'#5d7360',abrigoO:'#465a4b',chaleco:'#b8863a',camisa:'#d8c49a',pantalon:'#86674b',bota:'#62412a',piel:'#ecb983',nariz:'#df8d5f',bufanda:'#b5472a',crema:'#e3c98f',gorro:'#7a5233',cuero:'#6a4427',guante:'#7d5531'};
 
 /* ---------- cabeza: origen en el cuello ---------- */
 const mechon=(x,y,r,l,w=3)=>{const co=Math.cos(r),si=Math.sin(r),g=(u,v)=>[x+u*co-v*si,y+u*si+v*co];forma([[...g(0,-w/2),1],g(l*.5,-w*.55),[...g(l,rr(-.5,.5)),1],g(l*.5,w*.5),[...g(0,w/2),1]],{base:'#8d7a5f',tex:[['grano',.8]],borde:.6,canto:.3,tinta:.7,j:.15})};
@@ -26,7 +26,7 @@ function pupila2(){c.save();c.fillStyle='#4a2a14';c.beginPath();c.arc(0,0,2.5,0,
 // Párpados: media esfera de piel que baja sobre el ojo. El borde de las pestañas va abajo.
 const parpadoDe=(r,k)=>{const y=-r*1.1+k*r*2.2;forma([[-r*1.12,Math.min(y,0)*.9,1],[-r*.8,-r*.85],[0,-r*1.22],[r*.8,-r*.85],[r*1.12,Math.min(y,0)*.9,1],[r*.55,y+r*.14],[-r*.55,y+r*.14]],{base:'#dba070',tex:[['grano',.7]],vol:.5,borde:.8,canto:.5,tinta:.9,j:.1})};
 const ojoCerrado=(r,risa)=>{forma(redondo(0,0,r*1.05,r*1.1),{base:'#e3aa78',tex:[['grano',.7]],vol:.4,borde:.6,canto:.6,tinta:0});raya(risa?[[-r,r*.5],[-r*.4,-r*.35],[r*.4,-r*.35],[r,r*.5]]:[[-r,-r*.1],[-r*.4,r*.45],[r*.4,r*.45],[r,-r*.1]],1.15);raya([[-r*.7,r*.95],[0,r*1.25],[r*.7,r*.95]],.45,{al:.5})};
-function ceja(){forma([[-5.4,1,1],[-3,-1.4],[1.5,-2.2],[5.6,-.4,1],[2.4,.8],[-2,1.1]],{base:'#7d6a50',tex:[['grano',.9]],borde:.7,canto:.4,tinta:.8,j:.2});for(let x=-3.6;x<4.4;x+=1.3)raya([[x,.7],[x+1.1,-1.3]],.35,{al:.55})}
+function ceja(){forma([[-5.4,1,1],[-3,-1.4],[1.5,-2.2],[5.6,-.4,1],[2.4,.8],[-2,1.1]],{base:'#b09c7c',tex:[['grano',.9]],borde:.7,canto:.4,tinta:1,j:.2});for(let x=-3.6;x<4.4;x+=1.3)raya([[x,.7],[x+1.1,-1.3]],.35,{al:.55})}
 const BOCA={
  recta(){raya([[-4,.4],[-.5,-.1],[3.4,.3]],.95);raya([[3.4,.3],[4.2,-.7]],.6)},
  sonrisa(){raya([[-5,-1.4],[-2,1.3],[2,1.4],[4.6,-1.2]],1.05);raya([[-5.8,-.5],[-4.8,-2.2]],.6)},
@@ -197,6 +197,18 @@ function fuelleCuero(){ // abierto 40 grados; se estira en vertical según lo ab
  forma([[0,-1.2,1],...arr.slice(0,-1),[...arr[5],1],[X-4.5,-6],[X-5.4,0],[X-4.5,6],[...ab[5],1],...ab.slice(0,-1).reverse(),[0,1.2,1]],{base:'#8f3a22',tex:[['cuero',1,.3],['mancha',.6,.4],['grano',.9]],vol:1,lx:.4,ly:0,sx:.6,sy:1,tinta:1.2,dentro:()=>{for(let i=1;i<=6;i++){const r=-X*(i/6.2)+1;mancha2([[-r,-16],[-r+2,-16],[-r+1,0],[-r+2,16],[-r,16],[-r-1.2,0]],'#1e0905',.55,.6);mancha2([[-r-3,-16],[-r-2,-16],[-r-3,0],[-r-2,16],[-r-3,16],[-r-4,0]],'#ffb183',.28,.5)}}});
  for(let i=1;i<=6;i++){const r=-X*(i/6.2)+1,h=Math.tan(a)*r*.93;raya([[-r,-h],[-r-1.6,0],[-r,h]],.85,{punta:.2})}}
 
+// Diapasón. Origen en el mango.
+function diapason(){const u=curva([[-3.4,-21],[-3.4,-9],[-2.4,-5.6],[0,-4.4],[2.4,-5.6],[3.4,-9],[3.4,-21]],false),m=curva([[0,-4.4],[0,5]],false);for(const q of[u,m])trazo2(q,2.9,{punta:0,nervio:.1});for(const q of[u,m])trazo2(q,1.5,{punta:0,nervio:.1,col:'#e8c987',al:1});trazo2(u.map(([x,y])=>[x-.35,y]),.4,{col:'#fff3cf',al:.8})}
+/* ---------- la escena de la muestra ---------- */
+function aspasMolinillo(){const col=['#b5472a','#d9a441','#4f8a86','#e3c98f'];for(let i=0;i<4;i++){c.save();c.rotate(i*Math.PI/2);forma([[0,0,1],[2,-9],[9,-17,1],[13,-9],[9,-2],[3,1]],{base:col[i],tex:[['mancha',.5,.4],['grano',.8]],vol:.8,tinta:1.1,borde:1,canto:.5});raya([[1,-1],[9,-15]],.5,{al:.5});c.restore()}chincheta(0,0,2)}
+function paloMolinillo(){forma([[-1.3,0,1],[1.3,0,1],[1.5,60,1],[-1.5,60,1]],{base:'#8a6134',tex:[['veta',.9,.3],['grano',.7]],vol:.8,lx:0,ly:.5,sx:1,sy:.5,tinta:1,borde:.7,canto:.4})}
+function clavija(){forma([[-6,-20,1],[6,-20,1],[7,2],[6,26,1],[-6,26,1],[-7,2]],{base:'#84552c',tex:[['veta',1,.3],['mancha',.5,.4],['grano',.8]],vol:.9,lx:0,ly:.4,sx:1,sy:.6,tinta:1.3,rayado:.35});forma([[-9,-28],[0,-30],[9,-28],[10,-22],[8.6,-18.6,1],[-8.6,-18.6,1],[-10,-22]],{...LATON,tinta:1.3});chincheta(0,-23.6,1)}
+function rizo(){trazo2(curva([[-12,3],[-4,4.6],[5,3],[9,-2],[6,-6.4],[1.6,-4.6],[2.4,-1.2]],false),2.6,{col:'#1a0f08',al:.55});trazo2(curva([[-12,3],[-4,4.6],[5,3],[9,-2],[6,-6.4],[1.6,-4.6],[2.4,-1.2]],false),1.5,{col:'#fff3d4',al:1})}
+function nota(){const p=curva([[2.6,5],[2.6,-9]],false),b=curva([[2.6,-9],[6,-6.4],[6.4,-2]],false);trazo2(p,2.7,{punta:0});trazo2(b,3.1,{punta:.4});const o=(a,b2,k)=>{c.save();c.translate(-.4,5.6);c.rotate(-.4);c.fillStyle=k;c.beginPath();c.ellipse(0,0,a,b2,0,0,7);c.fill();c.restore()};o(4.4,3.3,'#1a0f08');trazo2(p,1.2,{punta:0,col:'#ffe7ad',al:1,nervio:.1});trazo2(b,1.5,{punta:.4,col:'#ffe7ad',al:1,nervio:.1});o(3.3,2.2,'#ffd27a')}
+// Escala de mano: 24 travesaños cada 19,2. Origen a los pies, entre los largueros.
+function escalaMano(){for(let k=0;k<24;k++){const y=-(k+.6)*19.2;forma([[-38,y-3,1],[38,y-3.4,1],[38.4,y+3,1],[-38.4,y+3.2,1]],{base:'#8a6134',tex:[['vetaH',.9,.3],['grano',.7]],vol:.8,lx:.4,ly:0,sx:.5,sy:1,tinta:1.3,borde:1,canto:.5,j:.4})}
+ for(const x of[-36,36]){forma([[x-3.6,4,1],[x-3.2,-460,1],[x+3.2,-461,1],[x+3.6,4,1]],{base:'#6b4727',tex:[['veta',.9,.3],['mancha',.6,.4],['grano',.7]],vol:.8,lx:0,ly:.5,sx:1,sy:.5,tinta:1.5,borde:1.2,canto:.6,j:.7,l:20});for(let k=0;k<24;k++)chincheta(x,-(k+.6)*19.2,.9)}}
+
 /* Caja en unidades [x0,y0,x1,y1] alrededor del origen, y dibujo. */
 const CATALOGO={
  cabeza:[[-24,-38,22,8],cabeza],nariz:[[-6,-6,24,13],nariz],ojo_a:[[-8,-9,8,11],()=>ojoBlanco(5.3)],ojo_b:[[-8,-9,8,11],()=>ojoBlanco(5)],pupila:[[-4,-4,4,4],pupila2],
@@ -209,5 +221,6 @@ const CATALOGO={
  brazo:[[-10,-10,10,23],brazo],antebrazo:[[-10,-9,10,18],antebrazo],mano:[[-9,-6,10,15],mano],puno:[[-9,-6,9,12],puno],mano_dorso:[[-9,-7,9,13],manoDorso],
  espalda:[[-22,-47,22,9],espalda],faldon_espalda:[[-24,-5,6,28],faldonEspalda],nuca:[[-23,-38,23,8],nuca],cuello_espalda:[[-20,-13,20,12],cuelloEspalda],bota_detras:[[-10,-13,10,13],botaDetras],
  maletin:[[-27,-5,27,39],maletin],correas:[[-16,-44,16,-16],correas],mazo:[[-17,-43,17,14],mazo],
+ diapason:[[-7,-25,7,9],diapason],aspas:[[-20,-20,20,20],aspasMolinillo],palo:[[-4,-3,4,64],paloMolinillo],clavija:[[-14,-34,14,30],clavija],rizo:[[-16,-11,14,9],rizo],nota:[[-8,-14,11,13],nota],escala:[[-46,-468,46,10],escalaMano],
  fuelle_boca:[[-9,-8,24,8],fuelleBoca],fuelle_pala:[[-54,-8,4,6],fuellePala],fuelle_cuero:[[-44,-18,4,18],fuelleCuero],
 };
