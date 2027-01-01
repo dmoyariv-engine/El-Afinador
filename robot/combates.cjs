@@ -15,7 +15,9 @@ const COMBATES = [
   { criatura: 'trompeton', pantalla: 'bastion' },
 ];
 
-const elegidos = COMBATES.filter(({ criatura }) => !process.argv[3] || criatura === process.argv[3]);
+const elegidos = COMBATES.filter(
+  ({ criatura }) => !process.argv[3] || criatura === process.argv[3],
+);
 
 jugar(`combates_${ruta}`, {}, async (m) => {
   const todos = [...hastaLaTrompeteria(ruta), ...TERCERO];

@@ -4,6 +4,7 @@ import type { Pantalla } from '../datos/aventura';
 import type { IdCompanero } from '../datos/companeros';
 import type { IdCriatura } from '../datos/criaturas';
 import type { Recurso } from '../datos/objetos';
+import { PRESENTACION } from '../datos/textos';
 import type { Ademan } from '../graficos/ademanes';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
@@ -11,6 +12,7 @@ import type { Cadena } from '../graficos/Cadena';
 import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
+import { presentar } from '../graficos/Presentacion';
 import { cargarFondos, cargarGrupos, COLOR, DENSIDAD, encuadrar, pieza } from '../graficos/piezas';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
@@ -143,11 +145,11 @@ export abstract class Duelo extends Phaser.Scene {
     encuadrar(this);
     this.montar();
     this.mano = new Mano(this);
-    ponerPausa(this);
+    ponerPausa(this, PRESENTACION[this.criatura].meta);
     sonido.duelo(this.criatura, 0);
     sonido.ambiente(null);
     this.cameras.main.fadeIn(300, 20, 16, 13);
-    void this.empezar();
+    void presentar(this, this.criatura).then(() => this.empezar());
     this.entretener();
   }
 
@@ -466,7 +468,9 @@ export abstract class Duelo extends Phaser.Scene {
   /** Bocanadas de aire de un punto a otro. */
   protected soplar(desde: { x: number; y: number }, hasta: { x: number; y: number }): void {
     for (let i = 0; i < 5; i++) {
-      const aire = pieza(this, desde.x, desde.y, 'vapor').setScale(0.7 / DENSIDAD).setDepth(5);
+      const aire = pieza(this, desde.x, desde.y, 'vapor')
+        .setScale(0.7 / DENSIDAD)
+        .setDepth(5);
       this.tweens.add({
         targets: aire,
         x: hasta.x + (i - 2) * 26,

@@ -160,6 +160,8 @@ exports.jugar = async (nombre, opciones, guion) => {
       const { x, y } = window.S().afinador.sitioCaja;
       return { x, y };
     });
+    // Con algo en la mano, el primer toque lo guarda.
+    if (await pagina.evaluate(() => !!window.S().enMano)) await m.tocar(caja.x, caja.y - 4);
     await m.tocar(caja.x, caja.y - 4);
     let boton = null;
     for (const este of [cual].flat()) boton ??= await m.boton(este);
@@ -209,6 +211,13 @@ exports.jugar = async (nombre, opciones, guion) => {
     const salida = SALIDAS[`${desde}-${destino}`];
     if (!salida) throw new Error(`no sé ir de ${desde} a ${destino}`);
     const toques = Array.isArray(salida[0]) ? salida : [salida];
+    // En el pozo, las salidas se mueven con la cesta.
+    if (salida[2]) {
+      toques[0] = await pagina.evaluate((cual) => {
+        const { x, y } = window.S().zonas[cual];
+        return [x, y];
+      }, salida[2]);
+    }
     for (const [i, [x, y]] of toques.entries()) await m.tocar(x, y, i < toques.length - 1);
     await m.en(await pagina.evaluate((a) => window.ESCENA[a], destino));
     await m.quieto();
@@ -229,14 +238,30 @@ exports.jugar = async (nombre, opciones, guion) => {
   };
   m.elegir = async (cual, de = 2) => {
     await pagina.waitForFunction(
-      () => window.S()?.children.list.some((o) => o.frame?.name?.startsWith?.('vineta_')),
+      () =>
+        window.S()?.children.list.some((o) => o.list?.[1]?.frame?.name?.startsWith?.('vineta_')),
       null,
       { timeout: 30000 },
     );
     await dormir(2200 / prisa + 500);
+    await m.pulsar(640 + (cual - (de - 1) / 2) * (de > 2 ? 418 : 578), 340);
+    await dormir(900 / prisa + 200);
     await m.foto('eleccion');
-    await m.pulsar(640 + (cual - (de - 1) / 2) * (de > 2 ? 412 : 536), 360);
+    // Se escoge una carta y luego se confirma.
+    await m.pulsar(490, 652);
     await dormir(300);
+  };
+  /** Decide, ve la cinemática de lo que ha provocado y las que vengan detrás, y vuelve. */
+  m.decidir = async (decision, opcion, vuelve) => {
+    const [cual, de] = await pagina.evaluate(
+      async ([raiz, decision, opcion]) => {
+        const opciones = (await import(`${raiz}/datos/aventura.ts`)).DECISIONES[decision];
+        return [opciones.indexOf(opcion), opciones.length];
+      },
+      [RAIZ, decision, opcion],
+    );
+    await m.elegir(cual, de);
+    await m.cine(`${decision}_${opcion}`, vuelve);
   };
   /** Entra en un combate. Si hay que escoger con quién, da por buenos a los que ya están. */
   m.entrar = async (escena) => {
@@ -249,6 +274,10 @@ exports.jugar = async (nombre, opciones, guion) => {
       await m.pulsar(640, 606);
     }
     await m.en(escena);
+    // Primero se lee quién es y qué hay que hacer.
+    await dormir(1400 / prisa + 500);
+    await m.foto(`${escena}_quien`);
+    await m.pulsar(640, 300);
   };
   /** Gana un combate con su propio plan. */
   m.duelo = async (escena, vuelve) => {
@@ -277,6 +306,54 @@ exports.jugar = async (nombre, opciones, guion) => {
       }, escena);
       if (++toques % 6 === 2) await m.foto(escena);
       if (toques > 90) throw new Error('combate sin fin');
+    }
+    m.decir(`${escena} ganado en ${toques} toques`);
+    await m.en(vuelve);
+  };
+  /** Gana un combate haciendo lo que señala la mano, que es lo que enseña la tercera pista. */
+  m.dueloConPistas = async (escena, vuelve) => {
+    await m.entrar(escena);
+    await m.libre();
+    await pagina.evaluate(async (raiz) => {
+      const mano = Object.getPrototypeOf(window.S().mano);
+      if (!mano.original) {
+        mano.original = { señalar: mano.señalar, llevar: mano.llevar };
+        mano.señalar = function (punto) {
+          this.señala = punto ? { x: punto.x, y: punto.y } : null;
+          return this.original.señalar.call(this, punto);
+        };
+        mano.llevar = function (desde, hasta) {
+          const sale = this.original.llevar.call(this, desde, hasta);
+          this.señala = { x: hasta.x, y: hasta.y };
+          return sale;
+        };
+      }
+      window.COMBATE = await import(`${raiz}/logica/combate.ts`);
+      window.CORRECTA = (await import(`${raiz}/datos/gestos.ts`)).RESPUESTA_CORRECTA;
+    }, RAIZ);
+    let toques = 0;
+    for (let vueltas = 0; (await m.clave()) === escena; vueltas++) {
+      if (vueltas > 900 || toques > 90) throw new Error('combate sin fin');
+      const que = await pagina.evaluate(() => {
+        const s = window.S();
+        // Carcoma: se contesta de memoria cuando se encienden los botones.
+        if (s.respuestas) {
+          if (!s.respuestas.values().next().value?.activo) return null;
+          if (s.mano?.señala) return s.mano.señala;
+          const gesto = s.estado.patron[window.COMBATE.posicion(s.estado)];
+          const { x, y } = s.respuestas.get(window.CORRECTA[gesto]);
+          return { x, y };
+        }
+        if (s.ocupado !== false || s.estado?.resultado !== 'enCurso') return null;
+        return s.mano?.señala ?? { x: s.afinador.x, y: s.afinador.y - 50, pista: true };
+      });
+      if (!que) {
+        await dormir(60);
+        continue;
+      }
+      await m.pulsar(que.x, que.y);
+      await dormir(90);
+      if (!que.pista && ++toques % 6 === 2) await m.foto(escena);
     }
     m.decir(`${escena} ganado en ${toques} toques`);
     await m.en(vuelve);

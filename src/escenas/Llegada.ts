@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { APUNTE } from '../datos/textos';
 import { sonido } from '../audio/sonido';
 import { ORDEN_TUBOS, type Tubo } from '../datos/aventura';
 import { sacudir } from '../graficos/efectos';
@@ -193,6 +194,7 @@ export class Llegada extends Exploracion {
     });
     await this.esperar(700);
     this.progresar(completar(this.partida, 'tela'));
+    this.rotulos.apuntar(APUNTE.tela);
     await this.cantar();
   }
 

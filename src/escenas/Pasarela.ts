@@ -204,13 +204,19 @@ export class Pasarela extends Exploracion {
     return this.platos[accion.tipo === 'dejar' ? (accion.en as Lado) : 'izquierda'];
   }
 
-  /** En el plato casi tapa el barril: con el fuelle en la mano, tocarlo a él también es soplar. */
+  /** En el plato, él y su caja casi tapan el barril: con el fuelle en la mano, tocarlos también es soplar. */
   protected override pedirPista(): void {
-    if (this.balanza.afinador !== 'plato' || this.enMano !== 'fuelle') {
-      super.pedirPista();
-      return;
-    }
+    if (!this.soplarDesdeElPlato()) super.pedirPista();
+  }
+
+  protected override tocarCaja(): void {
+    if (!this.soplarDesdeElPlato()) super.tocarCaja();
+  }
+
+  private soplarDesdeElPlato(): boolean {
+    if (this.balanza.afinador !== 'plato' || this.enMano !== 'fuelle') return false;
     if (this.atender()) void this.actuar(() => this.soplarBarril());
+    return true;
   }
 
   /** Si está en el plato, primero baja de un salto. */

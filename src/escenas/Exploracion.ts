@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { DECISIONES, type Decision, type Dibujo, type Pantalla } from '../datos/aventura';
+import { AYUDA_DE, BARRIO, NOMBRE, ROTULO, SABER } from '../datos/textos';
 import { COMPANEROS, esCompanero, type IdCompanero } from '../datos/companeros';
 import type { IdCriatura } from '../datos/criaturas';
 import { esHabilidad, type Habilidad } from '../datos/habilidades';
@@ -31,9 +32,11 @@ import {
   type NombreFondo,
 } from '../graficos/piezas';
 import { Guardiana } from '../graficos/Guardiana';
+import { Rotulos } from '../graficos/Rotulos';
 import { Trompeton } from '../graficos/Trompeton';
 import { Zancuda } from '../graficos/Zancuda';
 import { zonaTactil } from '../graficos/zona';
+import { metas } from '../logica/historia';
 import {
   candidatos,
   afinacion,
@@ -55,6 +58,7 @@ import {
 import { anotarEnLaCaja, guardarPartida, vistoEnLaCaja } from '../movil/guardado';
 import { verCine, type Historia } from './Cine';
 import { DUELO, type DatosDuelo } from './Duelo';
+import { abrirLibreta } from './Libreta';
 import { ESCENA, grupoDe } from './nombres';
 import { ponerPausa } from './Pausa';
 
@@ -98,6 +102,18 @@ const CAJA_LLAMA = 2700;
 /** Lo que tarda en volver a contestar a un toque que llega mientras está ocurriendo algo. */
 const ENTRE_TOQUES_EN_VANO = 260;
 const SUAVIDAD_CAMARA = 260;
+/** Al cambiar lo que se busca, deja ver primero lo que acaba de pasar. */
+const ANTES_DE_LA_META = 2600;
+/** Barrios cuyo nombre ya ha salido: una vez cada vez que se juega. */
+const BARRIOS_VISTOS = new Set<number>();
+
+const enLaCaja = (partida: Partida): readonly Util[] => [
+  ...herramientas(partida),
+  ...objetos(partida),
+];
+/** Cómo se llama y para qué vale lo que se elige en la caja. */
+const comoSeLlama = (cual: Recurso): string =>
+  esCompanero(cual) ? AYUDA_DE[cual] : esHabilidad(cual) ? SABER[cual] : NOMBRE[cual];
 
 export type Puerta = 'izquierda' | 'derecha' | 'dentro';
 
@@ -230,6 +246,11 @@ export abstract class Exploracion extends Phaser.Scene {
   private antojo: number | null = null;
   /** Dibujo de la habilidad o el compañero elegidos, sobre quien va a obedecer. */
   private distintivo!: Phaser.GameObjects.Image;
+  protected rotulos!: Rotulos;
+  /** Lo último que se ha dicho que se busca. */
+  private metaDicha = '';
+  /** Donde no tape nada de la pantalla. */
+  protected readonly sitioMapa: Phaser.Types.Math.Vector2Like = { x: 1002, y: 58 };
   private ocupado = false;
   private paseo = 0;
   private pistasPedidas = 0;
@@ -279,6 +300,7 @@ export abstract class Exploracion extends Phaser.Scene {
     this.limites = [130, this.ancho - 90];
     this.foco = null;
     this.ocupado = false;
+    this.metaDicha = '';
     this.pistasPedidas = 0;
     this.quieto = 0;
     this.hastaAyuda = ESPERA_AYUDA;
@@ -366,16 +388,34 @@ export abstract class Exploracion extends Phaser.Scene {
     const dentro = this.loQueHay();
     this.vistos = vistoEnLaCaja().filter((cual) => dentro.includes(cual));
     ponerPausa(this);
+    this.ponerLibreta();
     if (carcoma) this.ponerMapa();
+    this.rotulos = new Rotulos(this);
     this.enfocar(1);
     sonido.musica(afinacion(this.partida), barrio(this.partida));
     sonido.ambiente(this.partida.pantalla);
     this.cameras.main.fadeIn(350, 20, 16, 13);
     void this.actuar(async () => {
+      this.presentarBarrio();
       await this.entrar();
       await this.aprenderDe();
+      this.recordarMeta();
       await this.alEntrar();
     });
+  }
+
+  /** El nombre del barrio, al llegar por primera vez. */
+  private presentarBarrio(): void {
+    const cual = barrio(this.partida);
+    if (afinacion(this.partida) > 0 || BARRIOS_VISTOS.has(cual)) return;
+    BARRIOS_VISTOS.add(cual);
+    this.rotulos.titular(BARRIO[cual]!);
+  }
+
+  /** Escribe a qué se va ahora. */
+  private recordarMeta(): void {
+    this.metaDicha = metas(this.partida).ahora;
+    this.rotulos.buscar(this.metaDicha);
   }
 
   /** Los compañeros aparecen ya en fila, y no todos en el mismo sitio. */
@@ -817,6 +857,7 @@ export abstract class Exploracion extends Phaser.Scene {
       guardarPartida(this.partida);
       afinador.prender([habilidad]).expresar('feliz', 1300);
       sonido.efecto('aprender');
+      this.rotulos.apuntar(SABER[habilidad]);
       this.onda(afinador.sitioGorro.x, afinador.sitioGorro.y);
       await this.esperar(900);
       await this.quejarseAbajo(this.partida.habilidades.length);
@@ -992,11 +1033,18 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   protected progresar(partida: Partida): void {
+    const nuevos = enLaCaja(partida).filter((cual) => !enLaCaja(this.partida).includes(cual));
+    if (nuevos[0]) this.rotulos.apuntar(`${ROTULO.tienes}: ${NOMBRE[nuevos[0]]}`);
     this.partida = partida;
     this.pistasPedidas = 0;
     this.sugerencia = null;
     guardarPartida(partida);
     this.afinador.expresar('feliz', 1300);
+    // Si con esto se pasa a otra cosa, se dice en cuanto se haya visto lo que acaba de ocurrir.
+    if (metas(partida).ahora === this.metaDicha) return;
+    this.time.delayedCall(ANTES_DE_LA_META, () => {
+      if (metas(this.partida).ahora !== this.metaDicha) this.recordarMeta();
+    });
   }
 
   /** Devuelve false si otro toque cambia el rumbo por el camino. */
@@ -1168,8 +1216,23 @@ export abstract class Exploracion extends Phaser.Scene {
     } satisfies Llegada);
   }
 
-  private ponerMapa(): void {
+  private ponerLibreta(): void {
     new Boton(this, 1112, 58, {
+      icono: 'libreta',
+      lado: 104,
+      escala: 0.6,
+      alPulsar: () => {
+        if (!this.atender()) return;
+        void this.caminar(this.afinador.x);
+        abrirLibreta(this, this.partida);
+      },
+    })
+      .fijar()
+      .setDepth(1);
+  }
+
+  private ponerMapa(): void {
+    new Boton(this, this.sitioMapa.x, this.sitioMapa.y, {
       icono: 'mapa',
       lado: 104,
       escala: 0.6,
@@ -1407,6 +1470,7 @@ export abstract class Exploracion extends Phaser.Scene {
     void this.caminar(this.afinador.x);
     sonido.efecto('boton');
     const veces = this.pistasPedidas++;
+    this.recordarMeta();
     const { dibujos, hacia, por } = this.queAyude(veces);
     if (!dibujos.length) {
       // No falta nada: se le ve contento.
@@ -1485,7 +1549,7 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   /** Abre la caja, o guarda en ella lo que se lleva en la mano. */
-  private tocarCaja(): void {
+  protected tocarCaja(): void {
     const abierta = this.utiles.length > 0;
     if (!this.atender()) return;
     void this.caminar(this.afinador.x);
@@ -1538,6 +1602,7 @@ export abstract class Exploracion extends Phaser.Scene {
 
   protected elegirDeLaCaja(recurso: Recurso): void {
     if (!this.atender()) return;
+    this.rotulos.apuntar(comoSeLlama(recurso));
     if (esCompanero(recurso)) return this.convocar(recurso);
     if (recurso === 'quieto' || recurso === 'aguante') {
       this.empunar(null);

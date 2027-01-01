@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { APUNTE } from '../datos/textos';
 import { sonido } from '../audio/sonido';
 import { sacudir } from '../graficos/efectos';
 import { ORDEN_CAMPANAS, SIGNOS_EN_MURAL } from '../datos/aventura';
@@ -335,6 +336,7 @@ export class Taller extends Exploracion {
     cajon.setAngle(0).setX(310);
     abrirCajon(cajon);
     this.progresar(completar(this.partida, 'cajon'));
+    this.rotulos.apuntar(APUNTE.cajon);
     await this.recoger('diapason', cajon.x, cajon.y);
     await this.despertar();
   }

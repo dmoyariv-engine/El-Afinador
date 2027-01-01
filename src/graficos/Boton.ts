@@ -13,6 +13,7 @@ export type Icono =
   | 'esperar'
   | 'jugar'
   | 'mapa'
+  | 'libreta'
   | 'pausa'
   | 'ajustes'
   | 'recuerdos'

@@ -13,7 +13,6 @@ const CARTA = { y: 340, alto: 500, lamina: 204, titulo: 352, textos: 384, lineas
 const LAMINA = 0.7;
 const MADERA = { fondo: 0x20150c, borde: 0x6b4a2a, elegida: 0x38230f };
 const PIE = 652;
-const ETIQUETA = 104;
 
 interface Carta {
   readonly marco: Phaser.GameObjects.Rectangle;
@@ -98,7 +97,7 @@ async function preguntar<D extends Decision>(
       marco.setFillStyle(es ? MADERA.elegida : MADERA.fondo, 1);
       scene.tweens.killTweensOf(capa);
       capa.setY(CARTA.y);
-      scene.tweens.add({ targets: capa, alpha: es ? 1 : 0.45, duration: 200 });
+      scene.tweens.add({ targets: capa, alpha: es ? 1 : 0.6, duration: 200 });
       scene.tweens.add({
         targets: lamina,
         scale: (es ? LAMINA * 1.07 : LAMINA) / DENSIDAD,
@@ -184,6 +183,8 @@ function montarCarta<D extends Decision>(
 ): Carta {
   const { titulo, gana, pierde } = textoDe(decision, opcion);
   const capa = scene.add.container(x, CARTA.y);
+  const tamano = ancho > 500 ? 29 : 26;
+  const etiquetas = tamano * 4.15;
   const y = (enPantalla: number): number => enPantalla - CARTA.y;
   const marco = scene.add
     .rectangle(0, 0, ancho, CARTA.alto, MADERA.fondo)
@@ -204,10 +205,10 @@ function montarCarta<D extends Decision>(
     const alto = y(CARTA.textos) + i * CARTA.lineas;
     const izquierda = -ancho / 2 + 18;
     capa.add([
-      escribir(scene, izquierda, alto, etiqueta, { tamano: 26, color }).setOrigin(0),
-      escribir(scene, izquierda + ETIQUETA, alto, texto, {
-        tamano: 26,
-        ancho: ancho - ETIQUETA - 30,
+      escribir(scene, izquierda, alto, etiqueta, { tamano, color }).setOrigin(0),
+      escribir(scene, izquierda + etiquetas, alto, texto, {
+        tamano,
+        ancho: ancho - etiquetas - 30,
         alinear: 'left',
       }).setOrigin(0),
     ]);

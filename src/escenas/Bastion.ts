@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { APUNTE } from '../datos/textos';
 import { sonido } from '../audio/sonido';
 import type { Punto } from '../datos/criaturas';
 import type { Habilidad } from '../datos/habilidades';
@@ -539,6 +540,7 @@ export class Bastion extends Exploracion {
     sonido.efecto('soplido');
     heraldo.hinchar(-0.06, 200);
     this.pensar(['lengueta', 'trompeton'], 2400);
+    this.rotulos.apuntar(APUNTE.boca);
     await this.esperar(700);
     heraldo.hinchar(0, 260);
     heraldo.mirar('abajo', 400);

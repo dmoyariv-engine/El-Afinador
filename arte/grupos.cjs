@@ -27,7 +27,7 @@ const GRUPOS = {
   ],
   menu: ['Inicio', 'Pausa'],
   mapa: ['Mapa'],
-  decisiones: ['Eleccion'],
+  decisiones: ['Eleccion', 'Libreta'],
 };
 /** Declara lo de todas las pantallas, cada una con su nombre delante. */
 const AMBIENTES = 'ambientes';
@@ -70,7 +70,9 @@ const datos = ['objetos', 'herramientas'].map((n) =>
 module.exports = (piezas) => {
   const uso = Object.fromEntries(piezas.map((nombre) => [nombre, new Set()]));
   // Un prefijo de una sola letra no es de una pieza: son los canales del títere.
-  const anotar = (grupo, texto) => {
+  // Y lo que se cuenta con `contar` son cinemáticas, aunque se llamen casi igual que una pieza.
+  const anotar = (grupo, completo) => {
+    const texto = completo.replace(/contar\(\[?`\w+\$\{/g, '');
     const nombres = new Set([...texto.matchAll(/'([a-z_0-9]+)'/g)].map(([, n]) => n));
     const empiezan = [...texto.matchAll(/`([a-z_0-9]{2,})\$\{/g)].map(([, n]) => n);
     for (const pieza of piezas) {

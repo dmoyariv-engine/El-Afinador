@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { APUNTE } from '../datos/textos';
 import { sonido } from '../audio/sonido';
 import { alturaEnVara, contestarAlCentinela } from '../graficos/corneta';
 import { sacudir } from '../graficos/efectos';
@@ -99,8 +100,7 @@ export class Patio extends Exploracion {
       ancho: 150,
       alto: 232,
       desde: TORRE,
-      alUsar: () =>
-        this.trepar({ escala: TORRE, pie: 506, travesano: 466, paso: 27 }, 'banda'),
+      alUsar: () => this.trepar({ escala: TORRE, pie: 506, travesano: 466, paso: 27 }, 'banda'),
       a: 'banda',
       pasa: true,
     });
@@ -253,6 +253,7 @@ export class Patio extends Exploracion {
     await this.esperar(260);
     ladron.destroy();
     this.progresar(completar(this.partida, 'robo'));
+    this.rotulos.apuntar(APUNTE.robo);
     afinador.expresar('asombro', 1200);
     this.pensar(['pajaro', 'diapason'], 2600);
     await this.esperar(700);

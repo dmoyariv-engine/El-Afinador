@@ -583,6 +583,8 @@
   "boton_bostezar": [0.5,0.4878],
   "boton_palmada": [0.5,0.4878],
   "boton_mapa": [0.5,0.4878],
+  "boton_libreta": [0.5,0.4878],
+  "fondo_libreta": [0,0],
   "boton_diapason": [0.5,0.4878],
   "boton_fuelle": [0.5,0.4878],
   "boton_golpear": [0.5,0.4878],

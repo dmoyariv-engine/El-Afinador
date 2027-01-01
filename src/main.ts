@@ -27,6 +27,7 @@ import { Bastion } from './escenas/Bastion';
 import { Torre } from './escenas/Torre';
 import { Fundicion } from './escenas/Fundicion';
 import { Pasarela } from './escenas/Pasarela';
+import { Libreta } from './escenas/Libreta';
 import { aplicarVolumen, Pausa } from './escenas/Pausa';
 import { Plaza } from './escenas/Plaza';
 import { Pozo } from './escenas/Pozo';
@@ -102,6 +103,7 @@ const juego = new Phaser.Game({
     CombateBostezo,
     CombateTrompeton,
     Pausa,
+    Libreta,
   ],
 });
 

@@ -37,7 +37,7 @@ const VERSION = 4;
 /** Partidas de antes de que hubiera habilidades: les falta esa parte, pero lo demás vale. */
 const VERSION_SIN_HABILIDADES = 3;
 /** Lo que no hace falta para terminar. */
-const OPCIONALES: readonly Hecho[] = [
+export const OPCIONALES: readonly Hecho[] = [
   'huevo',
   'consuelo',
   'retal',

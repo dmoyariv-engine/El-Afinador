@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { Boton } from '../graficos/Boton';
 import { Interruptor, Volumen } from '../graficos/controles';
+import { escribir } from '../graficos/letra';
 import { ALTO, ANCHO, encuadrar, pieza, traerGrupo } from '../graficos/piezas';
 import { ajustes, cambiarAjustes, VOLUMEN_MAXIMO } from '../movil/ajustes';
 
@@ -10,6 +11,8 @@ export interface DatosPausa {
   readonly desde: string;
   /** Desde el menú solo son los ajustes: no hay partida que dejar. */
   readonly enMenu?: boolean;
+  /** Lo que hay que conseguir en la escena de debajo, para recordarlo. */
+  readonly nota?: string | undefined;
 }
 
 const COLUMNA = { texto: 262, control: 812 };
@@ -18,14 +21,16 @@ const COLUMNA = { texto: 262, control: 812 };
 export class Pausa extends Phaser.Scene {
   private desde = '';
   private enMenu = false;
+  private nota = '';
 
   constructor() {
     super('Pausa');
   }
 
-  init({ desde, enMenu }: DatosPausa): void {
+  init({ desde, enMenu, nota }: DatosPausa): void {
     this.desde = desde;
     this.enMenu = enMenu ?? false;
+    this.nota = nota ?? '';
   }
 
   create(): void {
@@ -34,6 +39,7 @@ export class Pausa extends Phaser.Scene {
     this.add.rectangle(ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.7);
     const panel = pieza(this, 640, 352, 'panel');
     this.tweens.add({ targets: panel, y: { from: 330, to: 352 }, duration: 260, ease: 'Back.out' });
+    escribir(this, ANCHO / 2, 30, this.nota, { tamano: 32 });
     pieza(this, 640, 108, this.enMenu ? 'texto_ajustes' : 'texto_pausa');
 
     const { musica, efectos, vibracion, menosMovimiento } = ajustes();
@@ -90,21 +96,21 @@ export function aplicarVolumen(): void {
 }
 
 /** Botón de pausa, siempre en la misma esquina. */
-export function ponerPausa(scene: Phaser.Scene): Boton {
+export function ponerPausa(scene: Phaser.Scene, nota?: string): Boton {
   return new Boton(scene, 1222, 58, {
     icono: 'pausa',
     lado: 104,
     escala: 0.6,
-    alPulsar: () => abrirPausa(scene),
+    alPulsar: () => abrirPausa(scene, false, nota),
   })
     .fijar()
     .setDepth(1);
 }
 
-export function abrirPausa(scene: Phaser.Scene, enMenu = false): void {
+export function abrirPausa(scene: Phaser.Scene, enMenu = false, nota?: string): void {
   sonido.efecto('boton');
   void traerGrupo(scene, 'menu').then(() => {
     scene.scene.pause();
-    scene.scene.launch('Pausa', { desde: scene.scene.key, enMenu } satisfies DatosPausa);
+    scene.scene.launch('Pausa', { desde: scene.scene.key, enMenu, nota } satisfies DatosPausa);
   });
 }

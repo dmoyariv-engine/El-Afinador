@@ -57,6 +57,8 @@ export class Torre extends Exploracion {
   private latido = 0;
   private cogida: { i: number; x: number; y: number; movida: boolean } | null = null;
   private meta: EstadoTorre | null = null;
+  /** Arriba hay una ventana. */
+  protected override readonly sitioMapa = { x: 1222, y: 172 };
 
   constructor() {
     super('Torre', ['fondo_torre']);

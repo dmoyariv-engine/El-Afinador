@@ -359,8 +359,12 @@ export const BARRIO: readonly { readonly nombre: string; readonly que: string }[
   { nombre: 'La Trompetería', que: 'donde suenan los metales' },
 ];
 
-/** Lo que se busca desde el principio, pase lo que pase. */
-export const MISION = 'Encuentra a la Maestra, que desapareció hace años.';
+/** A qué se va, por encima de todo lo demás. Cambia según lo que se descubre: vale la última. */
+export const MISIONES: readonly { readonly tras: Hecho | null; readonly texto: string }[] = [
+  { tras: null, texto: 'Encuentra a la Maestra, que desapareció hace años.' },
+  { tras: 'registro', texto: 'Alcanza a la Maestra: está viva, y huye de ti.' },
+  { tras: 'aliento', texto: 'Alcanza a la Maestra: ella sabe qué le pasa al cachorro.' },
+];
 
 /**
  * A qué se va en cada momento, por orden. Dice qué y para qué, nunca cómo. Una meta está abierta mientras
@@ -434,15 +438,26 @@ export const FAVORES: readonly { readonly texto: string; readonly cosas: readonl
   { texto: 'Las Polillas no tienen dónde cobijarse.', cosas: ['tulipa', 'cobijo'] },
 ];
 
-/** Lo que se va sabiendo, según avanza la historia. La libreta lo cuenta seguido. */
-export const SABIDO: readonly { readonly tras: Hecho | null; readonly texto: string }[] = [
+/**
+ * Lo que se va sabiendo, según avanza la historia. La libreta lo cuenta seguido. `hasta` es cuando se
+ * entiende del todo y lo cuenta mejor otra frase.
+ */
+export const SABIDO: readonly {
+  readonly tras: Hecho | null;
+  readonly hasta?: Hecho;
+  readonly texto: string;
+}[] = [
   { tras: null, texto: 'La Maestra te crió, te salvó y desapareció.' },
-  { tras: 'tela', texto: 'Alguien ha tapado los tubos con tela roja.' },
-  { tras: 'carcoma', texto: 'Alguien con una capa roja te vigila y huye de ti.' },
-  { tras: 'registro', texto: 'Es la Maestra: está viva, y baja hacia algo enorme.' },
-  { tras: 'bostezo', texto: 'Era un cachorro encerrado. Ella lo cuidaba en secreto.' },
+  { tras: 'tela', hasta: 'rafagas', texto: 'Alguien ha tapado los tubos con tela roja.' },
+  {
+    tras: 'carcoma',
+    hasta: 'registro',
+    texto: 'Alguien con una capa roja te vigila y huye de ti.',
+  },
+  { tras: 'registro', texto: 'La de la capa roja es la Maestra. Baja hacia algo enorme.' },
+  { tras: 'bostezo', texto: 'Abajo hay un cachorro encerrado. Ella lo cuida en secreto.' },
   { tras: 'aliento', texto: 'Cada nota que arreglas le hace daño al cachorro.' },
-  { tras: 'rafagas', texto: 'Por eso la Maestra tapa los tubos con su capa.' },
+  { tras: 'rafagas', texto: 'Por eso la Maestra tapa los tubos con tela roja.' },
   { tras: 'trompeton', texto: 'También fue ella quien le quitó la voz a Trompetón.' },
 ];
 
@@ -496,7 +511,7 @@ export const APUNTE = {
   tela: '¿Quién habrá tapado este tubo con tela roja?',
   cajon: 'El diapasón de la Maestra. Ahora es tuyo.',
   robo: '¡Un pájaro te ha robado el diapasón!',
-  fin: 'Hasta aquí llega la historia, por ahora.',
+  boca: 'Está hueco: sin su lengüeta no tiene voz.',
 } as const;
 
 /** Rótulos y botones. */
@@ -507,7 +522,9 @@ export const ROTULO = {
   decide: 'Decidir',
   aviso: 'No se puede deshacer',
   otra: 'Ahora no',
-  libreta: 'Tu libreta',
+  tienes: 'Ya tienes',
+  hacer: 'Qué hay que hacer',
+  empezar: 'Toca para empezar',
   buscas: 'Lo que buscas',
   ahora: 'Ahora',
   tambien: 'También puedes',

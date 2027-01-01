@@ -596,6 +596,8 @@ const PIEZAS = {
   boton_bostezar: [[-80, -80, 80, 84], placa(60, '#7a4a3a', 'bostezar')],
   boton_palmada: [[-80, -80, 80, 84], placa(60, '#7a4a3a', 'palmada')],
   boton_mapa: [[-80, -80, 80, 84], placa(60, '#4d6a62', 'mapa')],
+  boton_libreta: [[-80, -80, 80, 84], placa(60, '#7a3a2a', 'libreta')],
+  fondo_libreta: [[0, 0, 1280, 720], fondoLibreta],
   boton_diapason: [[-80, -80, 80, 84], placa(60, '#6b7a4a', 'diapason')],
   boton_fuelle: [[-80, -80, 80, 84], placa(60, '#8c3d22', 'fuelle')],
   boton_golpear: [[-80, -80, 80, 84], placa(60, '#b4562a', 'mazo')],

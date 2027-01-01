@@ -108,7 +108,7 @@ void jugar(`trompeteria_${ruta}`, {}, async (m) => {
   await m.ir('fundicion');
   await m.util('farol');
   await m.tocar(208, 390, false);
-  await m.elegir(juntos ? 1 : 0);
+  await m.decidir('metal', juntos ? 'campana' : 'canones', 'Fundicion');
   await m.quieto();
   await m.foto('metal');
   await m.viajar('taller');
@@ -143,8 +143,7 @@ void jugar(`trompeteria_${ruta}`, {}, async (m) => {
   await m.seguir('muro', { cada: 3 });
   await m.duelo('CombateTrompeton', 'Cine');
   await m.cine('heraldo', 'Bastion');
-  await m.elegir(juntos ? 0 : 1);
-  await m.cine('puentes', 'Bastion');
+  await m.decidir('trompeton', juntos ? 'seQueda' : 'acompana', 'Bastion');
   await m.quieto();
   await m.foto('bastion_despues');
   await m.ir('patio');

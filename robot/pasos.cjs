@@ -17,7 +17,7 @@ const COMUN_I = [
   'caldera',
   'junta',
   'presion',
-  'vapor:organo',
+  'vapor:?',
   'campanas',
   'manivela',
   'balanza',
@@ -58,6 +58,7 @@ const ELIGE = {
     carcoma: 'seQueda',
     zancuda: 'seQueda',
     nido: 'campana',
+    vapor: 'organo',
     polillas: 'seQueda',
     bostezo: 'pulmon',
   },
@@ -65,6 +66,7 @@ const ELIGE = {
     carcoma: 'acompana',
     zancuda: 'acompana',
     nido: 'viaje',
+    vapor: 'casas',
     polillas: 'acompana',
     bostezo: 'libre',
   },
@@ -77,5 +79,11 @@ const preparar = (pasos, ruta) =>
     .filter((paso) => ruta === 'solo' || !DE_CASA.includes(paso))
     .map((paso) => paso.replace(/^(\w+):\?$/, (_, cual) => `${cual}:${ELIGE[ruta][cual]}`));
 
+exports.ELIGE = ELIGE;
+/** Los pasos del principio hasta uno, sin contarlo. */
+exports.antesDe = (cual, ruta) => {
+  const pasos = preparar([...COMUN_I, ...COMUN_II], ruta);
+  return pasos.slice(0, pasos.indexOf(cual));
+};
 exports.hastaLosFuelles = (ruta) => preparar(COMUN_I, ruta);
 exports.hastaLaTrompeteria = (ruta) => preparar([...COMUN_I, ...COMUN_II], ruta);
