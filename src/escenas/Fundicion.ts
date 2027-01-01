@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import type { Dibujo } from '../datos/aventura';
 import { elegir } from '../graficos/Eleccion';
-import { cambiarPieza, DENSIDAD, pieza, resplandor, type NombrePieza } from '../graficos/piezas';
+import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import { afinarLengueta } from '../graficos/toque';
 import {
   fundida,
@@ -311,36 +311,8 @@ export class Fundicion extends Exploracion {
   private async elegirMetal(): Promise<void> {
     const metal = await elegir(this, 'metal');
     this.progresar(decidir(this.partida, 'metal', metal));
-    const que: NombrePieza = metal === 'canones' ? 'canon_patio' : 'campana_alarma';
-    const veces = metal === 'canones' ? 2 : 1;
-    for (let i = 0; i < veces; i++) {
-      const cosa = pieza(this, HORNO.x + 170, -60, que).setScale(0.7 / DENSIDAD);
-      sonido.efecto('silbido');
-      this.tweens.add({
-        targets: cosa,
-        x: HORNO.x,
-        y: HORNO.y - 40,
-        angle: 200,
-        duration: 620,
-        ease: 'Quad.in',
-      });
-      await this.esperar(630);
-      cosa.destroy();
-      sonido.efecto(metal === 'canones' ? 'derrumbe' : 'sol');
-      this.destellar(HORNO.x, HORNO.y - 60, 260, 700);
-      this.cameras.main.shake(140, 0.004);
-      await this.esperar(360);
-    }
-    sonido.efecto('colar');
-    for (const cazo of Object.values(this.cazos)) {
-      const { y } = cazo;
-      cazo.setVisible(true).setY(y - 190);
-      this.tweens.add({ targets: cazo, y, duration: 700, ease: 'Bounce.out' });
-    }
-    await this.esperar(760);
-    this.molde.setVisible(this.colando);
-    if (!this.colando) this.pensar(['molde'], 2400);
-    else this.sugerir(CAZOS.cobre);
+    await this.esperar(400);
+    await this.contar(`metal_${metal}`, undefined, 520);
   }
 
   private async mirarMolde(): Promise<void> {

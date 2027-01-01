@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { Afinador } from '../../graficos/Afinador';
 import { COLOR, DENSIDAD } from '../../graficos/piezas';
 import { Soldado } from '../../graficos/Soldado';
@@ -56,6 +57,7 @@ async function fachada(cine: Cine): Promise<void> {
     cine.encuadre({ x: 330, y: 690, zoom: 4.6 }, { x: 640, y: 480, zoom: 1.02 }, 6800);
     soplarViento(cine, 420, 420);
   }, 800);
+  await cine.decir(RELATO.fuera.fachada);
   sonido.efecto('soplido');
   await cine.esperar(2100);
   sonido.concierto(1, 2);
@@ -81,6 +83,7 @@ async function tapones(cine: Cine): Promise<void> {
     tapon = cine.poner(742, 476, 'sordina_tapon', 0.62);
     cine.encuadre({ x: 600, y: 420, zoom: 1.25 }, { x: 760, y: 430, zoom: 1.6 }, 6000);
   });
+  await cine.decir(RELATO.fuera.tapones);
   // La trompeta que queda sopla, y duele.
   for (let i = 0; i < 2; i++) {
     sonido.corneta(1, 0.3);
@@ -91,6 +94,7 @@ async function tapones(cine: Cine): Promise<void> {
   }
   sonido.efecto('aullidito');
   await cine.esperar(500);
+  await cine.decir(RELATO.fuera.porque);
   cine.tweens.add({ targets: maestra, x: 790, duration: 700, ease: 'Sine.inOut' });
   cine.tweens.add({ targets: tapon, x: 832, duration: 700, ease: 'Sine.inOut' });
   await cine.esperar(720);
@@ -134,6 +138,7 @@ async function grito(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 700, y: 420, zoom: 1.3 }, { x: 900, y: 260, zoom: 1.7 }, 3000);
   });
+  await cine.decir(RELATO.fuera.grito);
   await cine.esperar(1700);
   heraldo.mirar('izquierda');
   await cine.esperar(500);
@@ -161,6 +166,7 @@ async function grito(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 640, y: 760, zoom: 1.7 }, { x: 640, y: 720, zoom: 1.5 }, 2600);
   }, 260);
+  await cine.decir(RELATO.fuera.saltan);
   await cine.esperar(300);
   sonido.efecto('trompetazo');
   cine.sacudir(700, 0.008);

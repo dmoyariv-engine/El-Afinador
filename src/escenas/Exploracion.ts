@@ -52,8 +52,8 @@ import {
   type Partida,
   type Pista,
 } from '../logica/partida';
-import { anotarEnLaCaja, guardarPartida, vistoEnLaCaja, type Recuerdo } from '../movil/guardado';
-import { verCine } from './Cine';
+import { anotarEnLaCaja, guardarPartida, vistoEnLaCaja } from '../movil/guardado';
+import { verCine, type Historia } from './Cine';
 import { DUELO, type DatosDuelo } from './Duelo';
 import { ESCENA, grupoDe } from './nombres';
 import { ponerPausa } from './Pausa';
@@ -1140,21 +1140,21 @@ export abstract class Exploracion extends Phaser.Scene {
     this.abrir(destino, por, x, trepando);
   }
 
-  /** Cuenta una cinemática y vuelve a esta pantalla, ya cambiada. */
+  /** Cuenta una cinemática, o varias seguidas, y vuelve a esta pantalla, ya cambiada. */
   protected async contar(
-    recuerdo: Recuerdo,
-    luego?: string,
+    historias: Historia | readonly [Historia, ...Historia[]],
+    escena: string = this.scene.key,
     x: number = this.afinador.x,
   ): Promise<void> {
     this.cameras.main.fadeOut(500, 13, 8, 5);
     await this.esperar(540);
+    const { partida } = this;
+    const [recuerdo, ...sigue] = typeof historias === 'string' ? [historias] : historias;
     verCine(this, {
       recuerdo,
-      partida: this.partida,
-      luego: {
-        escena: luego ?? this.scene.key,
-        datos: { partida: this.partida, por: 'dentro', x } satisfies Llegada,
-      },
+      sigue,
+      partida,
+      luego: { escena, datos: { partida, por: 'dentro', x } satisfies Llegada },
     });
   }
 

@@ -24,7 +24,7 @@ import {
   tocaDecidir,
   tocaHallar,
 } from '../logica/partida';
-import { CAMINO, Exploracion, type Maestro } from './Exploracion';
+import { Exploracion, type Maestro } from './Exploracion';
 
 const FRAGUA = { x: 836, tamano: 0.75, boca: 1010 };
 /** Hasta aquí se puede caminar mientras Carcoma tapa el paso. */
@@ -456,34 +456,9 @@ export class Taller extends Exploracion {
     await this.esperar(500);
     const elegido = await elegir(this, 'carcoma');
     this.progresar(decidir(this.partida, 'carcoma', elegido));
-    await this.esperar(800);
-    if (elegido === 'seQueda') await this.encenderFragua();
-    else await this.encoger();
     await this.esperar(400);
-    // El barrio entero lo nota.
-    await this.contar('despertar');
-  }
-
-  private async encenderFragua(): Promise<void> {
-    this.carcoma.scaleX = -1;
-    this.tweens.add({
-      targets: this.carcoma,
-      x: FRAGUA.x,
-      scaleX: -FRAGUA.tamano,
-      scaleY: FRAGUA.tamano,
-      duration: 900,
-      ease: 'Sine.inOut',
-    });
-    await this.esperar(1000);
-    this.carcoma.mostrar('inflarse');
-    sonido.gesto('inflarse');
-    await this.esperar(750);
-    this.carcoma.mostrar('afinada');
-    sonido.efecto('fragua');
-    this.decorado.encender(700);
-    await this.esperar(700);
-    sonido.efecto('victoria');
-    await this.esperar(700);
+    // Lo que provoca, y que el barrio entero lo nota.
+    await this.contar([`carcoma_${elegido}`, 'despertar']);
   }
 
   private soplarSiempre(): void {
@@ -495,24 +470,5 @@ export class Taller extends Exploracion {
         this.time.delayedCall(800, () => this.carcoma.mostrar('afinada'));
       },
     });
-  }
-
-  /** Se desinfla hasta caber detrás del afinador. */
-  private async encoger(): Promise<void> {
-    this.zonaCarcoma?.destroy();
-    this.zonaCarcoma = null;
-    this.carcoma.mostrar('aflojarse');
-    sonido.gesto('aflojarse');
-    this.tweens.add({
-      targets: this.carcoma,
-      scale: 0.5,
-      y: CAMINO - 14,
-      duration: 800,
-      ease: 'Back.in',
-    });
-    await this.esperar(850);
-    this.carcoma.mostrar('afinada');
-    sonido.efecto('victoria');
-    await this.esperar(800);
   }
 }

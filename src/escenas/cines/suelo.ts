@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { cambiarPieza, COLOR, DENSIDAD, type NombrePieza } from '../../graficos/piezas';
 import type { Cine, Guion } from '../Cine';
 
@@ -63,6 +64,7 @@ async function parpados(cine: Cine): Promise<void> {
       ojos.push(cine.poner(x, 640, 'parpado_cara_no', 0.95).setAlpha(0));
     cine.encuadre({ x: 1230, y: 380, zoom: 1.04 }, { x: 1230, y: 476, zoom: 1.5 }, 4800);
   });
+  await cine.decir(RELATO.suelo.ojos);
   for (let i = 0; i < 2; i++) {
     sonido.efecto('inspira');
     cine.sacudir(700, 0.004 + i * 0.003);
@@ -132,6 +134,7 @@ async function subir(cine: Cine, bostezo: Phaser.GameObjects.Image): Promise<voi
 async function quedarse(cine: Cine): Promise<void> {
   let bostezo!: Phaser.GameObjects.Image;
   await cine.plano(() => (bostezo = alzar(cine, 'bostezo_alzado')));
+  await cine.decir(RELATO.suelo.pulmon);
   await subir(cine, bostezo);
   sonido.concierto(2, 2);
   for (let i = 0; i < 3; i++) {
@@ -174,6 +177,7 @@ async function marcharse(cine: Cine): Promise<void> {
     bostezo = cine.poner(1500, 560, 'bostezo_anda', 1.5);
     cine.encuadre({ x: 1200, y: 380, zoom: 1.02 }, { x: 1540, y: 400, zoom: 1.12 }, 5200);
   });
+  await cine.decir(RELATO.suelo.libre);
   for (let i = 0; i < 5; i++) {
     cine.tweens.add({ targets: bostezo, x: '+=150', duration: 620, ease: 'Sine.inOut' });
     cine.tweens.add({ targets: bostezo, y: 530, angle: 3, duration: 310, yoyo: true });
@@ -205,6 +209,7 @@ async function soplo(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 640, y: 460, zoom: 1.4 }, { x: 640, y: 270, zoom: 1.25 }, 4200);
   });
+  await cine.decir(RELATO.suelo.aire);
   sonido.efecto('soplido');
   sonido.concierto(1, 2);
   await cine.esperar(3600);
@@ -221,6 +226,7 @@ async function abajo(cine: Cine): Promise<void> {
     lechera = cine.poner(700, 1004, 'lechera', 0.8);
     cine.encuadre({ y: 700, zoom: 1.1 }, { y: 1010, zoom: 1.35 }, 5600);
   }, 700);
+  await cine.decir(RELATO.suelo.duele);
   sonido.callar();
   await cine.esperar(1500);
   sonido.efecto('aullido');

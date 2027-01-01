@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { Afinador } from '../../graficos/Afinador';
 import { DENSIDAD, type NombrePieza } from '../../graficos/piezas';
 import type { Cine, Guion } from '../Cine';
@@ -43,6 +44,7 @@ async function bajada(cine: Cine): Promise<void> {
     cesta = montarCesta(cine, 600, 250, 0.9);
     cine.encuadre({ y: 370 }, { y: 1080 }, 7600);
   });
+  await cine.decir(RELATO.descenso.cesta);
   sonido.efecto('valvula');
   cine.tweens.add({ targets: cesta, y: 1240, duration: 7600, ease: 'Sine.inOut' });
   cine.tweens.add({
@@ -96,6 +98,7 @@ async function barrio(cine: Cine): Promise<void> {
     nariz = cine.poner(1764, 566, 'nariz');
     cine.encuadre({ x: 640, y: 372, zoom: 1.02 }, { x: 1520, y: 400, zoom: 1.12 }, 9800);
   });
+  await cine.decir(RELATO.descenso.barrio);
   const respirar = (): void => {
     cine.tweens.add({
       targets: panza,
@@ -118,6 +121,7 @@ async function barrio(cine: Cine): Promise<void> {
   await cine.esperar(1300);
   sonido.efecto('espira');
   await cine.esperar(900);
+  await cine.decir(RELATO.descenso.sueno);
   for (const vecino of vecinos) {
     sonido.efecto('bostezo');
     const onda = cine.poner(vecino.x + 26, vecino.y - 74, 'bostecillo', 0.9);
@@ -131,6 +135,7 @@ async function barrio(cine: Cine): Promise<void> {
     cine.tweens.add({ targets: vecino, scaleY: '*=1.12', duration: 260, yoyo: true });
     await cine.esperar(560);
   }
+  await cine.decir(RELATO.descenso.regidor);
   // El Regidor pide silencio: él sabe encima de qué viven.
   cine.tweens.add({
     targets: regidor,

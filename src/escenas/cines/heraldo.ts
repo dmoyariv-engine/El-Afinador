@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { COLOR, DENSIDAD } from '../../graficos/piezas';
 import { Soldado } from '../../graficos/Soldado';
 import { Trompeton } from '../../graficos/Trompeton';
@@ -41,6 +42,7 @@ async function manana(cine: Cine): Promise<void> {
     cine.meter(cine.add.rectangle(960, 360, 2200, 900, 0xffb060, 0.13));
     cine.encuadre({ x: 780, y: 520, zoom: 1.7 }, { x: 760, y: 440, zoom: 1.25 }, 5200);
   }, 800);
+  await cine.decir(RELATO.heraldo.manana);
   trompeton.mirar('derecha');
   await cine.esperar(700);
   trompeton.hinchar(0.2, 500);
@@ -79,6 +81,7 @@ async function debajo(cine: Cine): Promise<void> {
     maestra = cine.poner(530, 1004, 'maestra_corta', 0.95);
     cine.encuadre({ y: 940, zoom: 1.5 }, { x: 650, y: 960, zoom: 1.9 }, 4200);
   });
+  await cine.decir(RELATO.heraldo.debajo);
   await cine.esperar(500);
   for (let i = 0; i < 3; i++) {
     sonido.corneta(6, 0.12);
@@ -122,6 +125,7 @@ async function noche(cine: Cine): Promise<void> {
     maestra = cine.poner(300, 610, 'maestra_corta', 1.05);
     cine.encuadre({ x: 700, y: 470, zoom: 1.35 }, { x: 910, y: 490, zoom: 1.75 }, 6400);
   });
+  await cine.decir(RELATO.heraldo.noche);
   sonido.nana();
   cine.tweens.add({ targets: maestra, x: 850, duration: 3000, ease: 'Sine.inOut' });
   await cine.esperar(3100);
@@ -150,6 +154,7 @@ async function despertar(cine: Cine): Promise<void> {
     cine.meter(trompeton);
     cine.encuadre({ x: 900, y: 470, zoom: 1.7 }, { x: 955, y: 480, zoom: 2 }, 5200);
   });
+  await cine.decir(RELATO.heraldo.despertar);
   trompeton.mirar('izquierda');
   await cine.esperar(500);
   trompeton.hinchar(0.2, 600);

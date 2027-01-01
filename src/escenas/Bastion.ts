@@ -589,7 +589,8 @@ export class Bastion extends Exploracion {
     heraldo.hinchar(0, 400);
     await this.afinador.hacer('asombro');
     this.progresar(completar(this.partida, 'metales'));
-    await this.contar('puentes', undefined, TROMPETON.x - 170);
+    const destino = `trompeton_${this.partida.trompeton ?? 'seQueda'}` as const;
+    await this.contar([destino, 'puentes'], undefined, TROMPETON.x - 170);
   }
 
   private async bajarAlPatio(): Promise<void> {

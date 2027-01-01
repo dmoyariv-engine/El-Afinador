@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { Afinador } from '../../graficos/Afinador';
 import { COLOR, DENSIDAD, type NombrePieza } from '../../graficos/piezas';
 import { Soldado } from '../../graficos/Soldado';
@@ -67,6 +68,7 @@ async function giran(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 640, y: 740, zoom: 1.75 }, { x: 640, y: 700, zoom: 1.15 }, 5200);
   }, 300);
+  await cine.decir(RELATO.puentes.giran);
   sonido.concierto(1, 3);
   await cine.esperar(500);
   trompetas.forEach((trompeta, i) => {
@@ -119,6 +121,7 @@ async function cruzan(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 640, y: 380, zoom: 1.35 }, { x: 640, y: 370, zoom: 1.08 }, 5200);
   });
+  await cine.decir(RELATO.puentes.cruzan);
   for (const { que, ms } of pasan) {
     cine.tweens.add({ targets: que, x: ms > 0 ? '+=1500' : '-=1500', duration: Math.abs(ms) });
   }
@@ -153,6 +156,7 @@ async function sombra(cine: Cine): Promise<void> {
     cine.meter(afinador);
     cine.encuadre({ x: 560, y: 380, zoom: 1.2 }, { x: 660, y: 370, zoom: 1.4 }, 7200);
   }, 700);
+  await cine.decir(RELATO.puentes.sombra);
   sonido.callar();
   await cine.esperar(1000);
   cine.tweens.add({ targets: luz, fillAlpha: 0.75, duration: 600 });
@@ -169,6 +173,7 @@ async function sombra(cine: Cine): Promise<void> {
   void eco.hacer('gorro');
   sonido.efecto('escuchar');
   await cine.esperar(1400);
+  await cine.decir(RELATO.puentes.abajo);
   // Muy abajo, algo más grande que todo lo que han afinado hasta ahora se da la vuelta.
   cine.tweens.add({ targets: luz, fillAlpha: 0.05, duration: 140 });
   eco.setAlpha(0);

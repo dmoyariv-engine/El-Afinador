@@ -52,7 +52,11 @@ export class Camara extends Exploracion {
       .setVisible(terminada && !recienAbierto);
     this.limites = [130, terminada ? 1150 : PASO_CORTADO];
     this.guardiana = new Guardiana(this, SITIO_RIVAL, SUELO, afinada ? 'afinada' : 'oculto');
-    if (terminada) this.dejarTerminada();
+    this.colocarNido();
+    if (terminada) {
+      this.decorado.tela.setVisible(false);
+      this.decorado.registro.setScale(1.5 / DENSIDAD);
+    }
     if (terminada && tocaHallar(this.partida, 'pano')) this.dejarPano();
 
     this.objeto({
@@ -102,11 +106,9 @@ export class Camara extends Exploracion {
     this.guardiana.actualizar(delta);
   }
 
-  /** Con el registro abierto, cada cosa está donde se decidió. */
-  private dejarTerminada(): void {
-    const { nido, registro, tela } = this.decorado;
-    tela.setVisible(false);
-    registro.setScale(1.5 / DENSIDAD);
+  /** El nido y la Guardiana están donde se haya decidido. */
+  private colocarNido(): void {
+    const { nido } = this.decorado;
     if (this.partida.nido === 'viaje') {
       // Ya va con el afinador, como una compañera más.
       nido.setVisible(false);
@@ -158,7 +160,7 @@ export class Camara extends Exploracion {
   }
 
   protected override async alEntrar(): Promise<void> {
-    if (tocaDecidir(this.partida, 'nido')) await this.decidirNido();
+    if (tocaDecidir(this.partida, 'nido')) return this.decidirNido();
     if (toca(this.partida, 'registro')) await this.terminar();
     if (hecho(this.partida, 'registro') && !this.agujero.visible) await this.abrirSuelo();
     if (!toca(this.partida, 'guardiana')) return;
@@ -255,7 +257,8 @@ export class Camara extends Exploracion {
     await this.mostrarNido();
     const elegido = await elegir(this, 'nido');
     this.progresar(decidir(this.partida, 'nido', elegido));
-    await this.esperar(800);
+    await this.esperar(400);
+    await this.contar(`nido_${elegido}`, undefined, 440);
   }
 
   /** Se aparta y deja ver qué estaba protegiendo. */
@@ -273,60 +276,11 @@ export class Camara extends Exploracion {
   }
 
   private async terminar(): Promise<void> {
-    const { nido } = this.partida;
-    this.guardiana.setX(820);
-    if (nido === 'campana') await this.colgarNido();
-    if (nido === 'viaje') await this.llevarNido();
-    if (nido === 'tubo') await this.dejarNido();
+    await this.esperar(400);
     await this.soltarRegistro();
     this.progresar(completar(this.partida, 'registro'));
     // El órgano canta, y algo lo oye desde abajo.
     await this.contar('ojo', undefined, 440);
-  }
-
-  private async colgarNido(): Promise<void> {
-    const campana = this.ponerCampana(-240);
-    this.children.moveBelow(campana, this.decorado.nido);
-    this.tweens.add({ targets: campana, y: COLGADO.y - 252, duration: 900, ease: 'Bounce.out' });
-    sonido.efecto('porton');
-    await this.esperar(950);
-    await this.moverNido(COLGADO.x, COLGADO.y, 0.7);
-  }
-
-  private async llevarNido(): Promise<void> {
-    await this.moverNido(this.afinador.sitioCaja.x, this.afinador.sitioCaja.y - 6, 0.62);
-    this.decorado.nido.setVisible(false);
-    this.afinador.llevarNido();
-    this.guardiana.mostrar('inflarse');
-    await this.esperar(400);
-    this.guardiana.mostrar('afinada');
-  }
-
-  private async moverNido(x: number, y: number, scale: number): Promise<void> {
-    const { nido } = this.decorado;
-    this.children.bringToTop(nido);
-    this.tweens.add({ targets: nido, x, scale, duration: 1200, ease: 'Sine.inOut' });
-    this.tweens.add({ targets: nido, y, duration: 1200, ease: 'Back.in' });
-    await this.esperar(1250);
-    sonido.efecto('polluelo');
-    await this.esperar(300);
-  }
-
-  /** El nido se queda donde estaba: ese tubo no volverá a sonar. */
-  private async dejarNido(): Promise<void> {
-    this.children.moveAbove(this.guardiana, this.decorado.nido);
-    this.tweens.add({
-      targets: this.guardiana,
-      x: NIDO.x,
-      y: NIDO.y,
-      scale: 0.42,
-      duration: 1300,
-      ease: 'Sine.inOut',
-    });
-    await this.esperar(1400);
-    this.children.moveAbove(this.decorado.nido, this.guardiana);
-    sonido.efecto('polluelo');
-    await this.esperar(900);
   }
 
   /** Fuera la tela y a tirar: el órgano vuelve a respirar. */

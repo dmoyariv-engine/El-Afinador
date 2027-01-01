@@ -123,40 +123,8 @@ export class Puente extends Exploracion {
     await this.esperar(500);
     const elegido = await elegir(this, 'zancuda');
     this.progresar(decidir(this.partida, 'zancuda', elegido));
-    await this.esperar(800);
-    const zancuda = this.zancuda!;
-    if (elegido === 'seQueda') {
-      this.tweens.add({ targets: zancuda, x: VACIO, duration: 1100, ease: 'Sine.inOut' });
-      await this.esperar(1100);
-      zancuda.mostrar('puente');
-      await this.esperar(350);
-      sonido.efecto('porton');
-      this.tweens.add({
-        targets: this.decorado.tablero,
-        angle: 0,
-        duration: 900,
-        ease: 'Bounce.out',
-      });
-      await this.esperar(950);
-      sonido.efecto('victoria');
-      this.pasear();
-      await this.esperar(900);
-    } else {
-      // El puente se queda sin nadie que lo baje: habrá que llegar por otro lado.
-      sonido.efecto('victoria');
-      this.tweens.add({
-        targets: zancuda,
-        x: this.afinador.x + 200,
-        y: this.afinador.y - 14,
-        scale: 0.5,
-        duration: 1100,
-        ease: 'Sine.inOut',
-      });
-      await this.esperar(1150);
-      this.acompanar(zancuda);
-    }
-    this.limites = [130, ORILLA];
-    this.abrirSalida();
+    await this.esperar(400);
+    await this.contar(`zancuda_${elegido}`);
   }
 
   /** Con el puente en buenas manos, los vecinos vuelven a cruzar. */

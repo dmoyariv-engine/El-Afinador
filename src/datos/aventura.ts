@@ -130,6 +130,10 @@ export const DECISIONES = {
 export type Decision = keyof typeof DECISIONES;
 export type Opcion<D extends Decision = Decision> = (typeof DECISIONES)[D][number];
 export type Destino = Opcion<'carcoma'>;
+/** Cada final que puede tener una decisión: tiene su propia cinemática. */
+export type Desenlace<D extends Decision = Decision> = {
+  [Cual in D]: `${Cual}_${Opcion<Cual>}`;
+}[D];
 
 /** Dónde ocurre cada cosa. */
 export const LUGAR_DE: Record<Hecho | Decision, Pantalla> = {

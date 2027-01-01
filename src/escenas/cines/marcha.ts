@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { cambiarPieza, DENSIDAD } from '../../graficos/piezas';
 import type { Cine, Guion } from '../Cine';
 
@@ -47,6 +48,7 @@ async function calle(cine: Cine): Promise<void> {
     ).forEach(([x, nombre]) => vecinos.push(cine.poner(x, 610, nombre, 1.2)));
     cine.encuadre({ x: 1640 }, { x: 1660, y: 380, zoom: 1.06 }, 9000);
   });
+  await cine.decir(RELATO.marcha.farolas);
   await cine.esperar(700);
   for (let i = 0; i < 2; i++) {
     for (const pata of patas)
@@ -74,6 +76,7 @@ async function calle(cine: Cine): Promise<void> {
     await cine.esperar(620);
   }
   await cine.esperar(300);
+  await cine.decir(RELATO.marcha.patas);
   // ...y se van por arriba.
   for (const [i, pata] of patas.entries()) {
     sonido.efecto('despertar');
@@ -116,6 +119,7 @@ async function tejados(cine: Cine): Promise<void> {
     chimenea = cine.poner(1992, 486, 'chimenea');
     cine.encuadre({ x: 960, y: 330, zoom: 1.12 }, { x: 1600, y: 350, zoom: 1.08 }, 7600);
   });
+  await cine.decir(RELATO.marcha.puente);
   // Se levanta por detrás de las casas.
   sonido.efecto('despertar');
   cine.tweens.add({ targets: gigante, y: 400, duration: 1000, ease: 'Back.out' });
@@ -132,6 +136,7 @@ async function tejados(cine: Cine): Promise<void> {
     sonido.efecto('pasoGigante');
     cine.sacudir(240, 0.006);
   }
+  await cine.decir(RELATO.marcha.chimenea);
   cambiarPieza(cuerpo, 'zcuerpo_embestir').setScale(1.42 / DENSIDAD);
   sonido.efecto('porton');
   cine.tweens.add({ targets: chimenea, angle: 80, duration: 900, ease: 'Bounce.out' });

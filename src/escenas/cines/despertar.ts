@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { cambiarPieza, COLOR, DENSIDAD } from '../../graficos/piezas';
 import type { Cine, Guion } from '../Cine';
 
@@ -51,6 +52,7 @@ async function calle(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 660 }, { x: 1900 }, 9000);
   });
+  await cine.decir(RELATO.despertar.calle);
   await cine.esperar(500);
   sonido.concierto(2, 1);
   cine.tweens.add({ targets: noche, fillAlpha: 0, duration: 7600 });
@@ -108,12 +110,14 @@ async function tejado(cine: Cine): Promise<void> {
     cine.poner(0, 0, 'fondo_tejados');
     cine.encuadre({ x: 720, y: 300, zoom: 1.35 }, { x: 650, y: 260, zoom: 2 }, 5600);
   });
+  await cine.decir(RELATO.despertar.capa);
   await cine.esperar(1900);
   sonido.callar();
   sonido.efecto('aullido');
   cine.sacudir(1700, 0.004);
   await cine.esperar(700);
   cine.onda(640, 620, 0x6a5a8c, 14, 1900);
+  await cine.decir(RELATO.despertar.queja);
   // Se vuelve hacia el ruido y se va corriendo.
   maestra.scaleX *= -1;
   await cine.esperar(800);

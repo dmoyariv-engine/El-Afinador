@@ -1,11 +1,18 @@
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
+import { Afinador } from '../../graficos/Afinador';
 import { Criatura } from '../../graficos/Criatura';
 import { Guardiana } from '../../graficos/Guardiana';
 import { cambiarPieza, COLOR, DENSIDAD } from '../../graficos/piezas';
 import { Zancuda } from '../../graficos/Zancuda';
 import type { Cine, Guion } from '../Cine';
 
-/** Lo que pasó antes de que empiece el juego: la nota, el aullido y el tubo del correo. */
+const DICE = RELATO.origen;
+
+/**
+ * Lo que hay que saber para jugar: qué es la ciudad, quién era la Maestra, quién eres tú, qué pasó y a qué
+ * vuelves.
+ */
 export const origen: Guion = {
   grupo: 'barrio1',
   fondos: [
@@ -25,7 +32,9 @@ export const origen: Guion = {
     await plaza(cine);
     await correo(cine);
     await apagon(cine);
+    await locos(cine);
     await mesa(cine);
+    await vuelta(cine);
   },
 };
 
@@ -38,7 +47,9 @@ async function nave(cine: Cine): Promise<void> {
     cine.encuadre({ zoom: 1 }, { x: 640, y: 338, zoom: 3.4 }, 6200, 'Cubic.in');
   }, 900);
   sonido.efecto('latido');
-  await cine.esperar(2600);
+  await cine.esperar(700);
+  await cine.decir(DICE.nave);
+  await cine.esperar(1900);
   sonido.concierto(3);
   await cine.esperar(3400);
 }
@@ -48,16 +59,21 @@ async function ciudad(cine: Cine): Promise<void> {
   await cine.plano(() => {
     cine.poner(0, 0, 'fondo_ciudad');
     for (const parte of ['a', 'b', 'c'] as const) cine.poner(0, 0, `ciudad_luces_${parte}`);
-    cine.encuadre({ x: 480, y: 440, zoom: 1.6 }, { x: 780, y: 320, zoom: 1.35 }, 8200);
+    cine.encuadre({ x: 480, y: 440, zoom: 1.6 }, { x: 780, y: 320, zoom: 1.35 }, 6200);
   });
-  await cine.esperar(7600);
+  await cine.decir(DICE.oficios);
+  await cine.esperar(5400);
 }
 
-/** La Maestra da la nota y cada uno hace su oficio. */
+const MAESTRA = { x: 640, y: 470 };
+const NINO = { x: 734, y: 556 };
+
+/** La Maestra da la nota y cada uno hace su oficio. A su lado está el niño que será el protagonista. */
 async function plaza(cine: Cine): Promise<void> {
   const criaturas: { mostrar(pose: 'oculto'): void; x: number; y: number }[] = [];
   const bailan: Phaser.GameObjects.Image[] = [];
   let velas!: Phaser.GameObjects.Image;
+  let foco!: Phaser.GameObjects.Image;
   await cine.plano(() => {
     cine.poner(0, 0, 'fondo_plaza');
     velas = cine.poner(0, 0, 'plaza_luces').setBlendMode('ADD');
@@ -82,16 +98,31 @@ async function plaza(cine: Cine): Promise<void> {
         });
       },
     );
-    cine.poner(640, 470, 'maestra', 1.2);
-    const nino = cine.poner(734, 556, 'nino', 1.15);
-    cine.tweens.add({ targets: nino, y: 542, duration: 310, yoyo: true, repeat: -1 });
-    cine.encuadre({ x: 660, y: 370, zoom: 1.32 }, { zoom: 1.04 }, 7000);
+    cine.poner(MAESTRA.x, MAESTRA.y, 'maestra', 1.2);
+    foco = cine.poner(NINO.x, NINO.y - 40, 'destello', 2.6).setTint(COLOR.luz);
+    foco.setBlendMode('ADD').setAlpha(0);
+    const nino = cine.poner(NINO.x, NINO.y, 'nino', 1.15);
+    cine.tweens.add({ targets: nino, y: NINO.y - 14, duration: 310, yoyo: true, repeat: -1 });
+    cine.encuadre({ x: 640, y: 380, zoom: 1.08 }, { x: 640, y: 390, zoom: 1.5 }, 3600);
   });
-  for (let i = 0; i < 5; i++) {
+  await cine.decir(DICE.maestra);
+  for (let i = 0; i < 3; i++) {
     cine.onda(700, 262, i % 2 ? COLOR.crema : COLOR.luz, 12, 1500);
     await cine.esperar(1240);
   }
+  // Y este de aquí, el de las rodillas inquietas, eres tú.
+  await cine.decir(DICE.nino);
+  cine.acercar({ x: 724, y: 486, zoom: 2.7 }, 1100);
+  cine.tweens.add({ targets: foco, alpha: 0.8, duration: 500 });
+  for (let i = 0; i < 3; i++) {
+    cine.onda(NINO.x, NINO.y - 46, COLOR.crema, 2.2, 900);
+    await cine.esperar(900);
+  }
+  cine.tweens.add({ targets: foco, alpha: 0, duration: 400 });
+  cine.acercar({ zoom: 1.04 }, 1100);
+  await cine.esperar(1100);
   // Desde muy abajo llega un aullido, y se apagan las velas.
+  await cine.decir(DICE.aullido);
   sonido.callar();
   sonido.efecto('aullido');
   cine.sacudir(2600, 0.006);
@@ -126,6 +157,7 @@ async function correo(cine: Cine): Promise<void> {
     cine.encuadre({ x: 600, y: 420, zoom: 1.4 }, { x: 640, y: 390, zoom: 1.12 }, 9000);
   });
   sonido.nana();
+  await cine.decir(DICE.capa);
   await cine.esperar(1700);
   sonido.efecto('tijera');
   await cine.esperar(420);
@@ -148,7 +180,8 @@ async function correo(cine: Cine): Promise<void> {
   await cine.esperar(500);
   // Un abrazo.
   cine.tweens.add({ targets: maestra, x: 610, angle: 7, duration: 900, ease: 'Sine.inOut' });
-  await cine.esperar(2500);
+  await cine.esperar(2100);
+  await cine.decir(DICE.adios);
   cine.tweens.add({ targets: maestra, x: 540, angle: 0, duration: 700, ease: 'Sine.inOut' });
   cine.tweens.add({ targets: nino, x: 934, duration: 1100, ease: 'Sine.inOut' });
   cine.tweens.add({ targets: nino, y: 548, scale: 1.2 / DENSIDAD, delay: 700, duration: 400 });
@@ -184,6 +217,7 @@ async function apagon(cine: Cine): Promise<void> {
     cine.encuadre({ x: 770, y: 300, zoom: 1.3 }, { x: 800, y: 420, zoom: 1.5 }, 7000);
   });
   cine.tweens.add({ targets: punto, y: 760, duration: 6400, ease: 'Sine.in' });
+  await cine.decir(DICE.baja);
   for (const luz of luces) {
     await cine.esperar(1300);
     sonido.efecto('apagon');
@@ -192,6 +226,49 @@ async function apagon(cine: Cine): Promise<void> {
   await cine.esperar(700);
   sonido.efecto('latido');
   await cine.esperar(1300);
+}
+
+/** Sin nadie que los afine, los mismos que tocaban en la plaza ya no saben lo que hacen. */
+async function locos(cine: Cine): Promise<void> {
+  let carcoma!: Criatura;
+  let zancuda!: Zancuda;
+  let guardiana!: Guardiana;
+  const vecinos: Phaser.GameObjects.Image[] = [];
+  await cine.plano(() => {
+    cine.poner(0, 0, 'fondo_plaza');
+    cine.meter(cine.add.rectangle(640, 360, 2000, 1200, 0x0d0a16, 0.5));
+    (['paseante_a', 'paseante_b', 'paseante_c', 'paseante_b'] as const).forEach((nombre, i) => {
+      vecinos.push(cine.poner([500, 590, 690, 780][i]!, 610 + (i % 2) * 20, nombre, 0.9));
+    });
+    carcoma = cine.animar(new Criatura(cine, 236, 572, 'oculto').setScale(0.72));
+    zancuda = cine.animar(new Zancuda(cine, 1046, 572, 'oculto').setScale(0.9));
+    guardiana = cine.animar(new Guardiana(cine, 452, 330, 'oculto').setScale(0.46));
+    for (const criatura of [guardiana, carcoma, zancuda]) cine.meter(criatura);
+    cine.encuadre({ x: 640, y: 380, zoom: 1.05 }, { x: 640, y: 420, zoom: 1.28 }, 5200);
+  });
+  await cine.decir(DICE.locos);
+  await cine.esperar(300);
+  for (const [loca, gesto] of [
+    [carcoma, 'embestir'],
+    [guardiana, 'chirriar'],
+    [zancuda, 'embestir'],
+  ] as const) {
+    loca.mostrar(gesto);
+    sonido.gesto(gesto);
+    cine.sacudir(260, 0.005);
+    // Los vecinos se apartan de un salto y se juntan.
+    for (const vecino of vecinos) {
+      cine.tweens.add({
+        targets: vecino,
+        x: vecino.x + (640 - vecino.x) * 0.24,
+        duration: 240,
+        ease: 'Quad.out',
+      });
+      cine.tweens.add({ targets: vecino, y: '-=24', duration: 120, yoyo: true });
+    }
+    await cine.esperar(1150);
+  }
+  await cine.esperar(500);
 }
 
 /** Años después, un hilo rojo cae sobre la mesa del afinador. */
@@ -214,7 +291,8 @@ async function mesa(cine: Cine): Promise<void> {
     hilo = cine.poner(560, -160, 'hilo', 1.1);
     cine.encuadre({ x: 640, y: 360, zoom: 1.04 }, { x: 610, y: 350, zoom: 1.4 }, 9000);
   });
-  await cine.esperar(1700);
+  await cine.decir(DICE.mesa);
+  await cine.esperar(2600);
   sonido.nana();
   cine.tweens.add({ targets: hilo, y: 436, duration: 2600, ease: 'Sine.out' });
   cine.tweens.add({
@@ -227,6 +305,7 @@ async function mesa(cine: Cine): Promise<void> {
   });
   await cine.esperar(2700);
   // Lo compara con su bufanda: es la misma tela.
+  await cine.decir(DICE.hilo);
   cambiarPieza(hombre, 'afinador_mira');
   await cine.esperar(1500);
   cine.onda(560, 440, 0xd8452e, 4, 900);
@@ -234,4 +313,29 @@ async function mesa(cine: Cine): Promise<void> {
   await cine.esperar(1900);
   sonido.efecto('diapason');
   await cine.esperar(1500);
+}
+
+/** Vuelve, diminuto, a la nave del principio. */
+async function vuelta(cine: Cine): Promise<void> {
+  await cine.plano(() => {
+    cine.poner(0, 0, 'fondo_nave');
+    const luz = cine.poner(640, 338, 'destello', 0.5).setTint(COLOR.luz).setBlendMode('ADD');
+    cine.tweens.add({ targets: luz, alpha: 0.5, duration: 700, yoyo: true, repeat: -1 });
+    // Lleva una luz consigo: es lo único que se mueve en toda la nave.
+    const farol = cine.poner(190, 628, 'destello', 1.5).setTint(COLOR.luz).setBlendMode('ADD');
+    const quien = cine.meter(new Afinador(cine, 190, 652).setScale(0.3));
+    quien.andar();
+    cine.tweens.add({
+      targets: [quien, farol],
+      x: 520,
+      duration: 8600,
+      onComplete: () => quien.parar(),
+    });
+    cine.encuadre({ x: 250, y: 600, zoom: 3 }, { x: 640, y: 372, zoom: 1.06 }, 7600);
+  }, 800);
+  await cine.decir(DICE.vuelta);
+  sonido.concierto(1);
+  await cine.esperar(4600);
+  await cine.decir(DICE.afinar);
+  await cine.esperar(3600);
 }

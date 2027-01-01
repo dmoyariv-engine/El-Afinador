@@ -644,26 +644,8 @@ export class Garganta extends Exploracion {
     await this.esperar(400);
     const elegida = await elegir(this, 'bostezo');
     this.progresar(decidir(this.partida, 'bostezo', elegida));
-    await this.esperar(300);
-    for (const ojo of this.ojos) cambiarPieza(ojo, 'parpado_cara_si');
-    sonido.efecto('despertar');
-    sacudir(this, 500, 0.004);
-    await this.esperar(700);
-    sonido.efecto('victoria');
-    for (const [i, { imagen }] of this.asistentes.entries()) {
-      this.tweens.add({
-        targets: imagen,
-        y: '-=26',
-        duration: 170,
-        delay: i * 60,
-        yoyo: true,
-        repeat: 3,
-        ease: 'Quad.out',
-      });
-    }
-    await this.esperar(1700);
-    // Queda volver a la plaza y devolver el aire.
-    this.pensar(this.dibujosPista(0), 2600);
+    await this.esperar(400);
+    await this.contar(`bostezo_${elegida}`);
   }
 
   private async salirPorLaMina(): Promise<void> {

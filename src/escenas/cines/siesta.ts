@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { cambiarPieza, COLOR, DENSIDAD } from '../../graficos/piezas';
 import type { Cine, Guion } from '../Cine';
 
@@ -60,6 +61,7 @@ async function arrullo(cine: Cine): Promise<void> {
     cine.meter(cine.add.rectangle(1230, 360, 1800, 900, 0xffb060, 0.13));
     cine.encuadre({ x: 1230, y: 430, zoom: 1.9 }, { x: 1230, y: 400, zoom: 1.6 }, 6400);
   }, 800);
+  await cine.decir(RELATO.siesta.nana);
   sonido.nana();
   await cine.esperar(1700);
   sonido.efecto('espira');
@@ -94,6 +96,7 @@ async function cesta(cine: Cine): Promise<void> {
     cine.tweens.add({ targets: sombra, fillAlpha: 0.86, duration: 3600 });
     cine.encuadre({ y: 330, zoom: 1.15 }, { y: 400, zoom: 1.3 }, 3800);
   });
+  await cine.decir(RELATO.siesta.cesta);
   sonido.efecto('valvula');
   await cine.esperar(2300);
   sonido.efecto('aullidito');
@@ -124,6 +127,7 @@ async function abajo(cine: Cine): Promise<void> {
     cuenco = cine.poner(672, 574, 'cuenco_no', 1.1);
     cine.encuadre({ x: 640, y: 400, zoom: 1.12 }, { x: 680, y: 420, zoom: 1.32 }, 9500);
   });
+  await cine.decir(RELATO.siesta.cachorro);
   await cine.esperar(500);
   cine.tweens.add({ targets: lechera, x: 624, y: 506, angle: 62, duration: 600 });
   await cine.esperar(620);
@@ -150,6 +154,7 @@ async function abajo(cine: Cine): Promise<void> {
   sonido.efecto('agua');
   cine.tweens.add({ targets: maestra, angle: 9, x: 500, duration: 600, ease: 'Sine.inOut' });
   await cine.esperar(1100);
+  await cine.decir(RELATO.siesta.crece);
   // ...y la sombra crece, y crece.
   sonido.efecto('latido');
   cine.tweens.add({
@@ -173,6 +178,7 @@ async function despierta(cine: Cine): Promise<void> {
     cine.meter(cine.add.rectangle(1230, 360, 1800, 900, 0x1c1838, 0.42));
     cine.encuadre({ x: 1180, y: 400, zoom: 1.6 }, { x: 1160, y: 440, zoom: 1.95 }, 5200);
   });
+  await cine.decir(RELATO.siesta.noche);
   await cine.esperar(900);
   sonido.efecto('aullidito');
   cine.onda(1180, 640, MORADO, 9, 1500);

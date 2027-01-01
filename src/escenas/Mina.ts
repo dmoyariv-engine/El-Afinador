@@ -5,7 +5,7 @@ import type { Boton } from '../graficos/Boton';
 import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
 import { Guardiana } from '../graficos/Guardiana';
-import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import { Polillas } from '../graficos/Polillas';
 import { camino } from '../logica/busqueda';
 import {
@@ -126,8 +126,9 @@ export class Mina extends Exploracion {
     );
     this.sala = this.mina.sala;
     if (this.por === 'derecha') this.sala = SALA.garganta;
-    // Quien vuelve del combate, o llega con el mapa, aparece junto al faro.
-    if (this.libre && pendiente && this.por === 'dentro' && this.vuelveA === null) {
+    // Quien vuelve del combate, o llega con el mapa, aparece junto al faro. Y quien acaba de decidir.
+    const trasElFaro = pendiente ? null : SALAS[SALA.faro]!.x;
+    if (this.libre && this.por === 'dentro' && this.vuelveA === trasElFaro) {
       this.sala = SALA.faro;
     }
     pieza(this, 0, 0, 'fondo_mina');
@@ -507,14 +508,6 @@ export class Mina extends Exploracion {
     this.velas.set(sala, { luz, nube: new Polillas(this, x, y + 24, 6, 40, 0.24) });
   }
 
-  private quitarVelas(): void {
-    for (const { luz, nube } of this.velas.values()) {
-      luz.destroy();
-      nube.destroy();
-    }
-    this.velas.clear();
-  }
-
   /** Tapan el farol, y a ciegas lo sacan en volandas hasta la boca. */
   private async perderse(hacia: number): Promise<void> {
     const medio = pies(hacia);
@@ -607,28 +600,8 @@ export class Mina extends Exploracion {
     await this.esperar(500);
     const elegida = await elegir(this, 'polillas');
     this.progresar(decidir(this.partida, 'polillas', elegida));
-    this.quitarVelas();
     await this.esperar(400);
-    if (elegida === 'seQueda') {
-      cambiarPieza(this.faro, 'faro_si');
-      sonido.efecto('farol');
-      this.grandes.ensanchar(76, 800);
-      this.tweens.add({ targets: this.sombra, alpha: this.negrura, duration: 1600 });
-      this.destellar(this.faro.x, this.faro.y - 70, 420, 1800);
-      sonido.efecto('victoria');
-      await this.esperar(1700);
-    } else {
-      sonido.efecto('aleteo');
-      await this.grandes.volar(this.afinador.x, this.afinador.y - 60, 900);
-      this.grandes.setVisible(false);
-      this.enjambre = new Polillas(this, this.afinador.x, this.afinador.y - 60);
-      this.tweens.add({ targets: this.sombra, alpha: this.negrura, duration: 900 });
-      sonido.efecto('acierto');
-      await this.esperar(1000);
-    }
-    this.tweens.add({ targets: this.minero, y: '-=16', duration: 150, yoyo: true, repeat: 3 });
-    this.pintar();
-    await this.esperar(600);
+    await this.contar(`polillas_${elegida}`, undefined, SALAS[SALA.faro]!.x);
   }
 
   private async salirPor(sala: number): Promise<void> {

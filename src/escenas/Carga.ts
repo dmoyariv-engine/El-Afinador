@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { prepararLetra } from '../graficos/letra';
 import { ALTO, ANCHO, cargarGrupos, COLOR, encuadrar } from '../graficos/piezas';
 
 const ANCHO_BARRA = 320;
@@ -21,6 +22,6 @@ export class Carga extends Phaser.Scene {
   }
 
   create(): void {
-    this.scene.start('Inicio');
+    void prepararLetra().then(() => this.scene.start('Inicio'));
   }
 }

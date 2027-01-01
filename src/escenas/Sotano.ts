@@ -447,7 +447,7 @@ export class Sotano extends Exploracion {
       await this.esperar(400);
       return;
     }
-    if (!(await confirmar(this, `vineta_vapor_${salida}`))) return;
+    if (!(await confirmar(this, 'vapor', salida))) return;
     mover(24);
     await this.soltarVapor(salida);
   }
@@ -463,20 +463,8 @@ export class Sotano extends Exploracion {
     }
     sonido.efecto('victoria');
     sacudir(this, 900, 0.004);
-    for (const vineta of Object.values(this.vinetas)) {
-      this.tweens.killTweensOf(vineta);
-      vineta.setVisible(false);
-    }
-    await this.esperar(700);
-    if (salida === 'organo') {
-      sonido.efecto('porton');
-      this.despertarMontacargas();
-    } else {
-      // Arriba, los vecinos lo celebran y descuelgan una escala en la galería.
-      sonido.efecto('mural');
-    }
     await this.esperar(900);
-    this.pensar(this.dibujosPista(0), 3200);
+    await this.contar(`vapor_${salida}`);
   }
 
   private despertarMontacargas(): void {
