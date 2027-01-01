@@ -1,8 +1,11 @@
 # Estado
 
-**Fase actual:** bloque 2 del juego completo: acto II, Los Fuelles. Está terminado en su pull request, sin fusionar. En https://dmoyariv-engine.github.io/El-Afinador/ está publicado el bloque 1, que David aprobó el 27/12/2026.
+**Fase actual:** el juego completo, hasta la versión final. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2; lo posterior está en el pull request, sin fusionar hasta que David diga que se publica.
 
-**Siguiente paso:** que David pruebe el bloque 2 y diga si lo aprueba. Hasta entonces no se fusiona ni se empieza el bloque 3 (La Trompetería).
+**Siguiente paso:** terminar las mejoras de la primera ronda de evaluación (`docs/EVALUACIONES.md`) y construir los barrios III, IV y V.
+
+## Encargo de la versión final (David, 28/12/2026)
+«Me gusta. Continúa con el juego hasta tener la versión final. Si consideras que necesita alguna mejora o cambio, siéntete libre de hacerlo.» Pide además que otros Claude lo evalúen en hilos nuevos y sin sesgo, que propongan mejoras y que se actúe en consecuencia, una y otra vez, hasta tener una versión terminada que enseñarle. Sustituye a esperar su aprobación entre bloques. No dice que se publique: `main` se queda como está.
 
 ## Encargo del juego completo (David, 27/12/2026)
 La demo le gusta («Está bien como demo»), pero los puzles son algo simples y el combate es idéntico en todos los casos. Pide:
@@ -23,8 +26,19 @@ Está aplicada en los dos y vale para los siguientes:
 3. **Ayudas:** la mano no señala nada más llegar. «Parte del placer de una aventura gráfica está en descubrir qué demonios tienes que hacer.»
 4. **Protagonista:** gestos espontáneos, para que sea memorable.
 
+## Encargo de los tres sistemas (David, 27/12/2026)
+Dejar de momento de enriquecer los escenarios y concentrar la siguiente actualización en:
+1. **Progresión del afinador**, con habilidades que se desbloquean.
+2. **Compañeros funcionales**, que cambien la exploración y los enfrentamientos.
+3. **Puzles con otras soluciones**, según las decisiones anteriores.
+
+Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni puntos, y valen para los dos barrios hechos antes de seguir con el tercero. El diseño está en `docs/SISTEMAS.md`.
+
 ## Qué hay hecho
 - **Aventura:** 17 pantallas en dos barrios, 14 puzles, cinco combates y seis decisiones. `docs/GUION.md` y `docs/GUION-FUELLES.md` los describen con sus soluciones.
+- **Habilidades:** cinco, una de cada criatura afinada (Oreja, Zancada, Quieto, Chispa y Aguante). Cada una deja una chapa en el gorro. Aguante se estrena en el tercer barrio.
+- **Compañeros:** Carcoma, Zancuda, la Guardiana y las Polillas obedecen órdenes en las pantallas y en los combates.
+- **Otras soluciones:** casi todos los puzles tienen al menos una más, y hay cuatro objetos opcionales (aceite, cuña de hierro, paño rojo y vela). La de siempre funciona en cualquier partida.
 - **Combates:** cada uno con sus reglas: memoria (`logica/combate.ts`), posición (`logica/zancos.ts`), sigilo (`logica/acecho.ts`), rutas (`logica/enjambre.ts`) y presión (`logica/pulmones.ts`).
 - **Cinemáticas:** siete, en `escenas/cines/`. Se pueden saltar y volver a ver en el menú.
 - **Ambiente:** cada pantalla tiene su color, sus detalles pintados y cosas que se mueven solas: ventiladores, relojes, ropa tendida, pájaros, caracoles, goteras, hojas, un globo a lo lejos. En primer término hay siluetas desenfocadas que se apartan cuando el afinador pasa por detrás. Lo que se puede tocar se sacude y suena, sin dar pistas ni progreso.
@@ -32,8 +46,9 @@ Está aplicada en los dos y vale para los siguientes:
 - **Menú:** continuar, partida nueva, recuerdos, ajustes, pantalla completa y pausa desde cualquier pantalla.
 - **Mapa:** una hoja por barrio. Una flecha pasa de una a otra.
 - **Pistas:** al tocar al afinador. La mano solo aparece sola tras unos 22 segundos sin avanzar y 5 sin tocar nada. Salen del buscador de soluciones (`logica/busqueda.ts`), así que valen desde cualquier estado del puzle o del combate.
-- **Sonido:** la melodía empieza incompleta y desafinada en cada barrio, y se arregla al avanzar.
-- **Guardado:** en localStorage, en cada paso. Las partidas del bloque 1 siguen valiendo; las de la demo, no.
+- **Sonido:** cada barrio tiene su música, hecha con la misma melodía, que empieza incompleta y desafinada y se arregla al avanzar. Cada criatura tiene su tema, que se va afinando durante el combate. Cada pantalla tiene su eco y su rumor de fondo. En las cinemáticas de cierre suena el himno con las voces recuperadas: una por barrio. Los sonidos graves llevan armónicos para que se oigan en el altavoz de un móvil, y hacen vibrar.
+- **Sin conexión:** se puede añadir a la pantalla de inicio y jugar sin red. Si falla la red a media carga, se avisa con un icono y se reintenta; si falla una pantalla, vuelve a empezar desde lo guardado.
+- **Guardado:** en localStorage, en cada paso. Las partidas de los bloques 1 y 2 siguen valiendo: al continuar, el afinador aprende lo que le faltaba. Las de la demo, no.
 
 ## Fallos corregidos
 - 28/12/2026: si se perdía contra Bostezo, o se cerraba el juego antes de ganarle, no se podía volver a entrar en el combate. La zona de la boca quedaba por debajo de la de caminar. Las partidas que se quedaron ahí siguen sin perder nada.
@@ -46,15 +61,17 @@ De David:
 - 27/12/2026: `docs/JUEGO.md`, con ocho combates de reglas distintas.
 
 De Claude, fáciles de cambiar:
-- Los combates 2 a 5 no tienen nada oculto: se ve lo que va a pasar y hay que planear. Tocar al afinador enseña la siguiente jugada.
-- Las decisiones dan un uso más de una herramienta, una clavija más o paran el primer golpe.
+- Los combates 2 a 5 no tienen nada oculto: se ve lo que va a pasar y hay que planear. Tocar al afinador da una pista cada vez más clara, y a la tercera enseña la jugada.
+- Las decisiones dan un compañero, un uso más de una herramienta o una clavija más. Los compañeros ya no ayudan solos: hay que llamarlos, y cuesta una acción.
+- Cada habilidad se aprende afinando a la criatura, decida lo que decida el jugador. Lo que cambia con la decisión es la compañía.
+- Las pistas al tocar al afinador enseñan primero la solución de siempre y después las otras que tenga a mano en esa partida. Los objetos opcionales están para quien explora: nada obliga a cogerlos.
 - Al terminar cada barrio se vuelve al menú, y «Continuar» deja seguir paseando por el barrio arreglado.
 - El farol de Los Fuelles se enciende en la caldera del primer barrio, para que haya que volver.
 - El mapa se puede usar desde que se afina a Carcoma.
 - La mano de la primera ronda de cada combate se queda: es la guía que eligió David el 26/12/2026.
 
 ## Simulador
-Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple en los cinco combates, sin ayudas.
+Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple en los cinco combates, sin ayudas. Con compañeros y habilidades, al azar no se gana más del 8 % en ninguno.
 
 | Estrategia | Carcoma | Zancuda | Guardiana | Polillas | Bostezo |
 | --- | --- | --- | --- | --- | --- |
@@ -66,7 +83,7 @@ Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple
 Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos turnos, y son 100 partidas.
 
 ## Comprobado
-- 191 tests: desde cualquier estado alcanzable se puede terminar, y todos los puzles y combates tienen solución.
+- 235 tests: desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
 - Chromium con tamaño de móvil: un robot ha jugado los dos barrios enteros tocando la pantalla, por tres rutas que cubren todas las opciones de las seis decisiones, sin errores. Pantallas, combates y cinemáticas, revisados a la vista.
 
 ## Asuntos abiertos

@@ -1,14 +1,8 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import type { Habilidad } from '../datos/habilidades';
 import type { Util } from '../datos/objetos';
-import {
-  ADEMANES,
-  type Ademan,
-  type Cara,
-  type Cuerpo,
-  type Mano,
-  type Partes,
-} from './ademanes';
+import { ADEMANES, type Ademan, type Cara, type Cuerpo, type Mano, type Partes } from './ademanes';
 import { cambiarPieza, DENSIDAD, pieza, type NombrePieza } from './piezas';
 
 const PIEZA_MANO: Record<Mano, NombrePieza> = {
@@ -19,16 +13,30 @@ const PIEZA_MANO: Record<Mano, NombrePieza> = {
 /** Cada cuánto parpadea, como mucho. */
 const PARPADEO = 4200;
 /** Dónde está cada parte cuando no hace nada. */
-const REPOSO: Record<keyof Partes, { readonly x: number; readonly y: number; readonly escala: number }> = {
+const REPOSO: Record<
+  keyof Partes,
+  { readonly x: number; readonly y: number; readonly escala: number }
+> = {
   figura: { x: 0, y: 0, escala: 1 },
   cuello: { x: 0, y: -85, escala: 1 },
-  gorro: { x: 0, y: 0, escala: 1 / DENSIDAD },
+  gorro: { x: 0, y: 0, escala: 1 },
   hombro: { x: 13, y: -66, escala: 1 },
   mano: { x: -11, y: -66, escala: 1 / DENSIDAD },
   bufanda: { x: -10, y: -74, escala: 1 },
   pie: { x: 10, y: -26, escala: 1 / DENSIDAD },
   otroPie: { x: -6, y: -26, escala: 1 / DENSIDAD },
 };
+
+/** Dónde se prende cada chapa en el gorro, por orden de llegada. */
+const CHAPAS = [
+  [14, -39],
+  [4, -36],
+  [-7, -37],
+  [9, -49],
+  [-3, -47],
+  [4, -56],
+  [-12, -46],
+] as const;
 
 /** El protagonista: diminuto, con gorro y caja de herramientas. El origen está entre las botas. */
 export class Afinador extends Phaser.GameObjects.Container {
@@ -42,11 +50,12 @@ export class Afinador extends Phaser.GameObjects.Container {
   /** Cambia con cada ademán, para que el anterior no siga. */
   private turno = 0;
   private enAdeman = false;
+  private alDejarlo: (() => void) | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
     this.cara = pieza(scene, 0, 0, 'cara_normal');
-    const gorro = pieza(scene, 0, 0, 'gorro');
+    const gorro = scene.add.container(0, 0, [pieza(scene, 0, 0, 'gorro')]);
     const cabeza = scene.add.container(0, 0, [this.cara, gorro]);
     const tela = pieza(scene, 0, 0, 'afinador_bufanda');
     const mazo = pieza(scene, 0, 0, 'afinador_brazo');
@@ -56,7 +65,9 @@ export class Afinador extends Phaser.GameObjects.Container {
     const mano = pieza(scene, -11, -66, 'afinador_mano');
     const otroPie = pieza(scene, -6, -26, 'afinador_pierna');
     const pie = pieza(scene, 10, -26, 'afinador_pierna');
-    this.util = pieza(scene, 40, -46, 'fuelle').setScale(0.75 / DENSIDAD).setVisible(false);
+    this.util = pieza(scene, 40, -46, 'fuelle')
+      .setScale(0.75 / DENSIDAD)
+      .setVisible(false);
     this.diapason = pieza(scene, -18, -36, 'diapason').setAngle(-14).setVisible(false);
     this.caja = scene.add.container(-62, 0, [this.diapason, pieza(scene, 0, 0, 'caja')]);
     const figura = scene.add.container(0, 0, [
@@ -121,8 +132,10 @@ export class Afinador extends Phaser.GameObjects.Container {
     this.componer();
     const turno = ++this.turno;
     this.enAdeman = true;
-    await ADEMANES[ademan](this.cuerpo(turno));
-    this.componer();
+    // Si otra cosa lo interrumpe, quien lo estuviera esperando sigue adelante.
+    const dejado = new Promise<void>((seguir) => (this.alDejarlo = seguir));
+    await Promise.race([ADEMANES[ademan](this.cuerpo(turno)), dejado]);
+    if (turno === this.turno) this.componer();
   }
 
   private cuerpo(turno: number): Cuerpo {
@@ -203,6 +216,7 @@ export class Afinador extends Phaser.GameObjects.Container {
     if (!this.enAdeman) return;
     this.turno++;
     this.enAdeman = false;
+    this.alDejarlo?.();
     for (const nombre of Object.keys(REPOSO) as (keyof Partes)[]) {
       const { x, y, escala } = REPOSO[nombre];
       this.scene.tweens.killTweensOf(this.partes[nombre]);
@@ -213,14 +227,29 @@ export class Afinador extends Phaser.GameObjects.Container {
   }
 
   /** Enseña el diapasón asomando de la caja de herramientas. */
-  llevarDiapason(): this {
-    this.diapason.setVisible(true);
+  llevarDiapason(lo = true): this {
+    this.diapason.setVisible(lo);
     return this;
   }
 
   /** El nido de la Guardiana viaja sobre la caja. */
   llevarNido(): void {
     this.caja.add(pieza(this.scene, 0, -52, 'nido').setScale(0.5 / DENSIDAD));
+  }
+
+  /** Se prende en el gorro una chapa por cada cosa que ha aprendido. */
+  prender(habilidades: readonly Habilidad[]): this {
+    const { gorro } = this.partes;
+    for (const habilidad of habilidades) {
+      const [x, y] = CHAPAS[gorro.length - 1]!;
+      gorro.add(pieza(this.scene, x, y, `chapa_${habilidad}`));
+    }
+    return this;
+  }
+
+  /** Lugar del gorro en la escena. */
+  get sitioGorro(): { x: number; y: number } {
+    return { x: this.x + 6 * this.scaleX, y: this.y - 126 * this.scaleY };
   }
 
   /** Lugar de la caja en la escena, para guardar en ella lo que se recoge. */
@@ -334,6 +363,11 @@ export class Afinador extends Phaser.GameObjects.Container {
   caer(): void {
     this.componer();
     this.poner('peste');
-    this.scene.tweens.add({ targets: this.partes.figura, angle: -90, duration: 500, ease: 'Bounce.out' });
+    this.scene.tweens.add({
+      targets: this.partes.figura,
+      angle: -90,
+      duration: 500,
+      ease: 'Bounce.out',
+    });
   }
 }

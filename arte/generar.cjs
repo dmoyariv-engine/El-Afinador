@@ -1,14 +1,17 @@
 // Dibuja las piezas en un navegador y las guarda en src/graficos: las láminas grandes, sueltas en
 // imagenes/; las demás, juntas en unas pocas hojas (imagenes/hoja_N.webp) para que el juego cargue antes.
-// piezas.json guarda el origen de cada pieza y hojas.json, su sitio en las hojas.
+// piezas.json guarda el origen de cada pieza; hojas.json, su sitio en las hojas; y grupos.json, qué hojas
+// hacen falta en cada parte del juego. También dibuja los iconos con los que se instala.
 // Necesita Playwright. Uso: node arte/generar.cjs
 const { mkdirSync, rmSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const agrupar = require('./grupos.cjs');
 
 const GRAFICOS = join(__dirname, '../src/graficos');
 const IMAGENES = join(GRAFICOS, 'imagenes');
+const PUBLICO = join(__dirname, '../public');
 const LADO = 2048;
 /** Hueco entre piezas: sin él, al girar o escalar una asoma el borde de la de al lado. */
 const MARGEN = 3;
@@ -93,7 +96,20 @@ function repartir(piezas) {
   mkdirSync(IMAGENES, { recursive: true });
 
   const todas = await paginas[0].evaluate('medidas()');
-  const { sitios, altos } = repartir(todas.filter(({ lamina }) => !lamina));
+  // Cada grupo tiene sus propias hojas, numeradas seguidas.
+  const sitios = {};
+  const altos = [];
+  const hojasDe = {};
+  const sueltas = todas.filter(({ lamina }) => !lamina);
+  const grupo = agrupar(sueltas.map(({ nombre }) => nombre));
+  for (const cual of [...new Set(Object.values(grupo))].sort()) {
+    const reparto = repartir(sueltas.filter(({ nombre }) => grupo[nombre] === cual));
+    for (const [nombre, [n, ...resto]] of Object.entries(reparto.sitios)) {
+      sitios[nombre] = [n + altos.length, ...resto];
+    }
+    hojasDe[cual] = reparto.altos.map((_, n) => n + altos.length);
+    altos.push(...reparto.altos);
+  }
   const tareas = [
     ...altos.map((alto, n) => async (pagina) => {
       const suyas = Object.entries(sitios).filter(([, [hoja]]) => hoja === n);
@@ -113,5 +129,10 @@ function repartir(piezas) {
   );
   json('piezas.json', Object.fromEntries(todas.map(({ nombre, origen }) => [nombre, origen])));
   json('hojas.json', sitios);
+  json('grupos.json', hojasDe);
+  for (const lado of [192, 512]) {
+    const icono = await paginas[0].evaluate((l) => dibujarIcono(l), lado);
+    writeFileSync(join(PUBLICO, `icono-${lado}.png`), Buffer.from(icono.split(',')[1], 'base64'));
+  }
   await navegador.close();
 })();

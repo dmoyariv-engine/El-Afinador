@@ -11,5 +11,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts'],
+    // Los que recorren todas las partidas posibles tardan más en el servidor de GitHub que en local.
+    testTimeout: 30000,
   },
 });

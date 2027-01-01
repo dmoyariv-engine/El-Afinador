@@ -7,6 +7,7 @@ import {
   ALTO,
   ANCHO,
   cargarFondos,
+  cargarGrupos,
   DENSIDAD,
   encuadrar,
   type NombrePieza,
@@ -14,7 +15,7 @@ import {
   pieza,
 } from '../graficos/piezas';
 import { zonaTactil } from '../graficos/zona';
-import { afinacion, hecho, nuevaPartida, type Partida } from '../logica/partida';
+import { afinacion, barrio, hecho, nuevaPartida, type Partida } from '../logica/partida';
 import { ajustes } from '../movil/ajustes';
 import { cargarPartida, RECUERDOS, recuerdosVistos, type Recuerdo } from '../movil/guardado';
 import { llenarPantalla, puedeLlenarPantalla } from '../movil/pantalla';
@@ -24,12 +25,12 @@ import { ESCENA } from './nombres';
 import { abrirPausa } from './Pausa';
 
 const PIE = 104;
-const RECUERDOS_POR_FILA = 3;
+const RECUERDOS_POR_FILA = 5;
 /** Cada cuánto hace algo el afinador mientras se elige. */
 const ENTRE_ADEMANES = 5200;
 
 /** Tamaño de cada recuerdo en el álbum. */
-const RECUERDO = 0.82;
+const RECUERDO = 0.68;
 
 /** Menú de inicio, con la ciudad detrás tan encendida como la deje la partida. */
 export class Inicio extends Phaser.Scene {
@@ -40,6 +41,7 @@ export class Inicio extends Phaser.Scene {
   }
 
   preload(): void {
+    cargarGrupos(this, ['menu']);
     cargarFondos(this, ['fondo_ciudad', 'ciudad_luces_a', 'ciudad_luces_b', 'ciudad_luces_c']);
   }
 
@@ -77,7 +79,8 @@ export class Inicio extends Phaser.Scene {
     this.poner(1040, 612, 'recuerdos', 'texto_recuerdos', 0.66, () => this.abrirRecuerdos());
     this.poner(1190, 612, 'ajustes', 'texto_ajustes_pie', 0.66, () => abrirPausa(this, true));
     this.ponerPantallaCompleta();
-    sonido.musica(guardada ? afinacion(guardada) : 0);
+    sonido.musica(guardada ? afinacion(guardada) : 0, guardada ? barrio(guardada) : 0);
+    sonido.ambiente('llegada');
     this.cameras.main.fadeIn(350, 20, 16, 13);
   }
 
@@ -190,8 +193,8 @@ export class Inicio extends Phaser.Scene {
     RECUERDOS.forEach((recuerdo, i) => {
       const fila = Math.floor(i / RECUERDOS_POR_FILA);
       const enFila = Math.min(RECUERDOS_POR_FILA, RECUERDOS.length - fila * RECUERDOS_POR_FILA);
-      const x = 640 + ((i % RECUERDOS_POR_FILA) - (enFila - 1) / 2) * 246;
-      const y = 236 + fila * 142;
+      const x = 640 + ((i % RECUERDOS_POR_FILA) - (enFila - 1) / 2) * 176;
+      const y = 214 + fila * 108;
       const visto = vistos.includes(recuerdo);
       const lamina = pieza(this, x, y, visto ? `recuerdo_${recuerdo}` : 'recuerdo_tapado');
       this.panel.push(lamina.setScale(RECUERDO / DENSIDAD).setDepth(3));
@@ -200,7 +203,7 @@ export class Inicio extends Phaser.Scene {
         .rectangle(x, y, 254 * RECUERDO, 150 * RECUERDO)
         .setStrokeStyle(5, 0x1a0f07)
         .setDepth(3);
-      const zona = zonaTactil(this, x, y, 230, 136)
+      const zona = zonaTactil(this, x, y, 172, 104)
         .setDepth(3)
         .once(Phaser.Input.Events.POINTER_UP, () => {
           sonido.efecto('boton');

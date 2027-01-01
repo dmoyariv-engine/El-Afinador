@@ -37,6 +37,7 @@ curtiduría ─── plaza ─── entonadores             │
 - **Bostezo** es el suelo de la plaza, el tapón que late en la mina, el costado que mueve el agua del aljibe y la pared de la garganta. Tres puzles funcionan con su respiración.
 
 ## Las pantallas
+Con la solución de siempre, que funciona en cualquier partida. Las demás están en [SISTEMAS.md](SISTEMAS.md).
 
 ### 1. Pozo del viento
 Se baja en una cesta. Las polillas vuelan a la última lámpara encendida y, si se cruzan con la cuerda, se la comen. Solo hay aceite para dos lámparas, y la cesta no baja a oscuras.
@@ -86,6 +87,8 @@ Cuando los hermanos van al compás, el agua está igualada y las polillas afinad
 | **Diapasón** | Ese turno no se acercan al cuero | Contiene la respiración un turno |
 | **Fuelle** | Ese turno no vuelan | Llena un poco el pulmón de al lado |
 
+Las Polillas enseñan la **Chispa** y Bostezo, el **Aguante**.
+
 Las reglas exactas están en `CLAUDE.md`.
 
 ## Las decisiones
@@ -93,11 +96,11 @@ Las reglas exactas están en `CLAUDE.md`.
 | Decisión | Opciones | Qué cambia |
 | --- | --- | --- |
 | **Polillas** | Se quedan en el faro | La mina y la plaza tienen luz. Una clavija más de temple |
-| | Acompañan | Alumbran al afinador. Paran el primer golpe de cada combate |
+| | Acompañan | Alumbran al afinador. En la garganta, su polvo contagia el bostezo; contra él, mueven una válvula lejana |
 | **Bostezo** | Es el pulmón | La plaza queda llena de su cara, con las casas a cuestas |
 | | Se marcha | Deja un hueco en la plaza, con un puente de cuerda, y luz de fuera en la garganta |
 
-**Remiendo:** con Carcoma acompañando, para el primer golpe. Si se quedó, da un uso más del fuelle.
+**Remiendo:** con Carcoma acompañando, acude dos veces en cada combate. Si se quedó, da un uso más del fuelle.
 
 ## Los objetos
 

@@ -5,6 +5,7 @@ import type { Cine, Guion } from '../Cine';
 
 /** Cierre del primer acto: el barrio canta, y muy abajo se abre un ojo. */
 export const ojo: Guion = {
+  grupo: 'barrio1',
   fondos: [
     'fondo_plaza',
     'plaza_luces',
@@ -49,7 +50,7 @@ async function plaza(cine: Cine): Promise<void> {
     cine.poner(470, 552, 'corcho', 0.9);
     cine.encuadre({ x: 640, y: 420, zoom: 1.35 }, { zoom: 1.02 }, 5200);
   });
-  sonido.concierto(3);
+  sonido.concierto(3, 1);
   for (let i = 0; i < 4; i++) {
     cine.onda(640, 250, i % 2 ? COLOR.crema : COLOR.luz, 12, 1500);
     await cine.esperar(1150);
@@ -122,7 +123,12 @@ async function despierta(cine: Cine): Promise<void> {
   sonido.efecto('latido');
   iris.setAlpha(1);
   cine.tweens.add({ targets: sombra, fillAlpha: 0.12, duration: 1500 });
-  cine.tweens.add({ targets: parpado, scaleY: 0.1 / DENSIDAD, duration: 1500, ease: 'Quint.inOut' });
+  cine.tweens.add({
+    targets: parpado,
+    scaleY: 0.1 / DENSIDAD,
+    duration: 1500,
+    ease: 'Quint.inOut',
+  });
   await cine.esperar(1500);
   // Busca de dónde viene la nota, y la encuentra.
   for (const x of [610, 664, 640]) {

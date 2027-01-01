@@ -1,10 +1,11 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { POLILLAS, type Punto } from '../datos/criaturas';
-import { Afinador } from '../graficos/Afinador';
+import type { Recurso } from '../datos/objetos';
 import { Boton } from '../graficos/Boton';
 import { sacudir } from '../graficos/efectos';
 import { polvo } from '../graficos/escenario';
+import { Guardiana } from '../graficos/Guardiana';
 import { Marcador } from '../graficos/Marcador';
 import { cambiarPieza, COLOR, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import { Polillas } from '../graficos/Polillas';
@@ -15,8 +16,11 @@ import {
   lamparaEn,
   moverEnjambre,
   planEnjambre,
+  puedeAlumbrar,
   puedeCadena,
+  puedeLlevarA,
   puedeMoverseEntre,
+  puedeTaparCuero,
   puedeUsarEnEnjambre,
   vuelo,
   type AccionEnjambre,
@@ -24,7 +28,7 @@ import {
   type EventoEnjambre,
 } from '../logica/enjambre';
 import { ayudas } from '../logica/partida';
-import { Duelo } from './Duelo';
+import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -55,6 +59,10 @@ export class CombatePolillas extends Duelo {
   private cueros!: readonly Imagen[];
   private avisos!: readonly Imagen[];
   private rastros!: readonly Imagen[];
+  /** Un vuelo más, si se pone a escuchar. */
+  private rastrosLejos!: readonly Imagen[];
+  private escuchando = false;
+  private farolera: { readonly quien: Guardiana; readonly luz: Imagen } | null = null;
   private nubes!: readonly Polillas[];
   private marcas!: readonly Imagen[];
   private penumbra!: Phaser.GameObjects.Rectangle;
@@ -68,12 +76,16 @@ export class CombatePolillas extends Duelo {
 
   protected override montar(): void {
     this.jugadas = 0;
-    this.estado = iniciarEnjambre(POLILLAS, ayudas(this.partida));
+    this.escuchando = false;
+    this.farolera = null;
+    this.estado = iniciarEnjambre(POLILLAS, ayudas(this.partida, this.equipo));
     const { datos } = this.estado;
     pieza(this, 0, 0, 'fondo_enjambre');
     polvo(this);
     this.marcas = Array.from({ length: datos.columnas }, (_, i) =>
-      pieza(this, lugar(i), SUELO + 4, 'tabla_luz').setScale(0.68 / DENSIDAD).setAlpha(0),
+      pieza(this, lugar(i), SUELO + 4, 'tabla_luz')
+        .setScale(0.68 / DENSIDAD)
+        .setAlpha(0),
     );
     this.cueros = datos.cueros.map((punto) => {
       const { x, y } = sitioDe(punto);
@@ -96,6 +108,9 @@ export class CombatePolillas extends Duelo {
     });
     this.penumbra = this.add.rectangle(640, 360, 1280, 720, 0x0a0604).setAlpha(0);
     this.rastros = datos.nubes.map(() => pieza(this, 0, 0, 'rastro').setVisible(false));
+    this.rastrosLejos = datos.nubes.map(() =>
+      pieza(this, 0, 0, 'rastro').setAlpha(0.5).setVisible(false),
+    );
     this.avisos = datos.cueros.map((punto) =>
       pieza(this, sitioDe(punto).x, sitioDe(punto).y, 'peligro').setVisible(false),
     );
@@ -103,9 +118,7 @@ export class CombatePolillas extends Duelo {
       const { x, y } = this.sitioNube(punto, i);
       return new Polillas(this, x, y, 10, 42, 0.4);
     });
-    this.afinador = new Afinador(this, lugar(this.estado.sitio), SUELO)
-      .setScale(0.92)
-      .llevarDiapason();
+    this.afinador = this.ponerAfinador(lugar(this.estado.sitio), SUELO);
 
     this.ponerTemple(this.estado.temple);
     this.acciones = new Marcador(this, 640, 700, 'accion', ACCIONES_POR_TURNO);
@@ -114,17 +127,83 @@ export class CombatePolillas extends Duelo {
         this.tocarColumna(i),
       );
     }
-    this.ayuda = this.ponerAyuda(80, 110, () => this.senalarPlan());
+    this.ayuda = this.ponerAyuda(80, 110, {
+      peligro: () =>
+        moverEnjambre(this.estado, { tipo: 'esperar' }).eventos.flatMap((evento) =>
+          evento.tipo === 'muerden' ? [sitioDe(evento.en)] : [],
+        ),
+      meta: () => {
+        const columna = dondeActua(planEnjambre(this.estado), this.estado.sitio);
+        const lampara = columna === null ? -1 : lamparaEn(this.estado, columna);
+        return lampara < 0 ? null : sitioDe(this.estado.datos.lamparas[lampara]!);
+      },
+      jugada: () => this.senalarPlan(),
+    });
     this.pasar = new Boton(this, 1220, 420, {
       icono: 'esperar',
       lado: 104,
       escala: 0.66,
       alPulsar: () => void this.jugar({ tipo: 'esperar' }),
     });
-    const { herramientas } = this.estado;
-    this.ponerUtiles(herramientas, 1222 - herramientas.length * 118, 58, (herramienta) => {
-      void this.jugar({ tipo: 'usar', herramienta });
-    });
+    const utiles = this.utiles();
+    const distintos = new Set(utiles).size;
+    this.ponerRecursos(utiles, 1222 - distintos * 118, 58, (recurso) => this.usar(recurso));
+    this.ponerRecursos(this.estado.companeros, 70, 672, (quien) => this.usar(quien), { paso: 106 });
+  }
+
+  private utiles(): readonly Recurso[] {
+    return [...(this.sabe('oreja') ? (['oreja'] as const) : []), ...this.estado.herramientas];
+  }
+
+  private activar(puede: (recurso: Recurso) => boolean): void {
+    this.activarRecursos([...this.utiles(), ...this.estado.companeros], puede);
+  }
+
+  private puede(recurso: Recurso): boolean {
+    const { estado } = this;
+    switch (recurso) {
+      case 'oreja':
+        return !this.escuchando;
+      case 'carcoma':
+        return puedeTaparCuero(estado);
+      case 'zancuda':
+        return this.marcas.some((_, columna) => puedeLlevarA(estado, columna));
+      case 'guardiana':
+        return puedeAlumbrar(estado);
+      case 'diapason':
+      case 'fuelle':
+        return puedeUsarEnEnjambre(estado, recurso);
+      default:
+        return false;
+    }
+  }
+
+  private usar(recurso: Recurso): void {
+    if (recurso === 'oreja') this.escuchar();
+    else if (recurso === 'carcoma') void this.jugar({ tipo: 'plantar' });
+    else if (recurso === 'guardiana') void this.jugar({ tipo: 'alumbrar' });
+    else if (recurso === 'zancuda') {
+      this.elegirDestino(
+        recurso,
+        this.marcas.flatMap((_, valor) =>
+          puedeLlevarA(this.estado, valor)
+            ? [{ x: lugar(valor), y: 560, ancho: 156, alto: 300, valor }]
+            : [],
+        ),
+        (a) => void this.jugar({ tipo: 'llevar', a }),
+      );
+    } else if (recurso === 'diapason' || recurso === 'fuelle') {
+      void this.jugar({ tipo: 'usar', herramienta: recurso });
+    }
+  }
+
+  private escuchar(): void {
+    this.mano.señalar(null);
+    void this.afinador.hacer('escucha');
+    sonido.efecto('escuchar');
+    this.escuchando = true;
+    this.anunciar();
+    this.activar((recurso) => this.puede(recurso));
   }
 
   private cuerda(x: number, hasta: number): void {
@@ -148,7 +227,8 @@ export class CombatePolillas extends Duelo {
     cambiarPieza(lampara, encendida ? 'candil_si' : 'candil_no').setY(y - 88);
   }
 
-  override update(_tiempo: number, delta: number): void {
+  override update(tiempo: number, delta: number): void {
+    super.update(tiempo, delta);
     for (const nube of this.nubes) nube.actualizar(delta);
     this.ayuda.setPosition(this.afinador.x, this.afinador.y - 55);
   }
@@ -173,7 +253,10 @@ export class CombatePolillas extends Duelo {
     const aqui = lamparaEn(estado, estado.sitio);
     this.anillas.forEach((anilla, i) => {
       this.tweens.killTweensOf(anilla);
-      anilla.setScale(1 / DENSIDAD).setY(ANILLA_Y).clearTint();
+      anilla
+        .setScale(1 / DENSIDAD)
+        .setY(ANILLA_Y)
+        .clearTint();
       if (i !== aqui || !puedeCadena(estado)) return;
       this.tweens.add({
         targets: anilla,
@@ -187,7 +270,10 @@ export class CombatePolillas extends Duelo {
     this.penumbra.setAlpha(estado.encendidas.length ? 0 : 0.36);
     this.anunciar();
     this.pasar.activar(true);
-    this.activarUtiles(estado.herramientas, (h) => puedeUsarEnEnjambre(estado, h));
+    this.activar((recurso) => this.puede(recurso));
+    // Sin gastar nada, esperar es hacer de estatua.
+    const quieto = this.sabe('quieto') && estado.acciones === ACCIONES_POR_TURNO;
+    this.pasar.cambiarIcono(quieto ? 'quieto' : 'esperar');
     if (this.jugadas < LECCION) this.senalarPlan();
   }
 
@@ -196,8 +282,33 @@ export class CombatePolillas extends Duelo {
     const { estado } = this;
     const { datos } = estado;
     const destinos = datos.nubes.map((_, i) => vuelo(estado, i));
-    this.rastros.forEach((rastro, i) => {
-      const de = estado.nubes[i];
+    this.trazar(this.rastros, estado.nubes, destinos);
+    const luego = moverEnjambre(estado, { tipo: 'esperar' }).estado;
+    const lejos = this.escuchando ? datos.nubes.map((_, i) => vuelo(luego, i)) : [];
+    this.trazar(this.rastrosLejos, luego.nubes, lejos);
+    this.avisos.forEach((aviso, i) => {
+      const [columna, fila] = datos.cueros[i]!;
+      const pasan = destinos.some((a) => a?.[0] === columna && a[1] === fila);
+      this.tweens.killTweensOf(aviso);
+      aviso.setVisible(pasan).setScale(1 / DENSIDAD);
+      if (!pasan) return;
+      this.tweens.add({
+        targets: aviso,
+        scale: 1.25 / DENSIDAD,
+        duration: 300,
+        yoyo: true,
+        repeat: -1,
+      });
+    });
+  }
+
+  private trazar(
+    rastros: readonly Imagen[],
+    desdes: readonly (Punto | null)[],
+    destinos: readonly (Punto | null)[],
+  ): void {
+    rastros.forEach((rastro, i) => {
+      const de = desdes[i];
       const a = destinos[i];
       rastro.setVisible(false);
       if (!de || !a || (de[0] === a[0] && de[1] === a[1])) return;
@@ -211,18 +322,10 @@ export class CombatePolillas extends Duelo {
         .setRotation(angulo)
         .setScale(Math.max(0.6, (largo - 52) / RASTRO) / DENSIDAD, 1 / DENSIDAD);
     });
-    this.avisos.forEach((aviso, i) => {
-      const [columna, fila] = datos.cueros[i]!;
-      const pasan = destinos.some((a) => a?.[0] === columna && a[1] === fila);
-      this.tweens.killTweensOf(aviso);
-      aviso.setVisible(pasan).setScale(1 / DENSIDAD);
-      if (!pasan) return;
-      this.tweens.add({ targets: aviso, scale: 1.25 / DENSIDAD, duration: 300, yoyo: true, repeat: -1 });
-    });
   }
 
   private callar(): void {
-    for (const rastro of this.rastros) rastro.setVisible(false);
+    for (const rastro of [...this.rastros, ...this.rastrosLejos]) rastro.setVisible(false);
     for (const aviso of this.avisos) aviso.setVisible(false);
     for (const marca of this.marcas) marca.setAlpha(0);
   }
@@ -233,7 +336,11 @@ export class CombatePolillas extends Duelo {
       if (puedeCadena(estado)) void this.jugar({ tipo: 'cadena' });
       return;
     }
-    void this.jugar({ tipo: 'mover', a: estado.sitio + Math.sign(columna - estado.sitio) });
+    // Con la zancada, de una vez hasta donde llegue.
+    const a = puedeMoverseEntre(estado, columna)
+      ? columna
+      : estado.sitio + Math.sign(columna - estado.sitio);
+    void this.jugar({ tipo: 'mover', a });
   }
 
   private senalarPlan(): void {
@@ -253,11 +360,14 @@ export class CombatePolillas extends Duelo {
     this.jugadas++;
     this.mano.señalar(null);
     this.pasar.activar(false);
-    this.activarUtiles(this.estado.herramientas, () => false);
+    this.activar(() => false);
+    this.cerrarDestinos();
+    this.escuchando = false;
     for (const marca of this.marcas) marca.setAlpha(0);
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
     const antes = this.estado;
     this.estado = estado;
+    this.afina(estado.nubes.filter((nube) => !nube).length / estado.nubes.length);
     for (const evento of eventos) await this.representar(evento, antes, eventos);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }
@@ -270,7 +380,7 @@ export class CombatePolillas extends Duelo {
     const { estado } = this;
     switch (evento.tipo) {
       case 'movido':
-        return this.andar(evento.a);
+        return this.andar(evento.a, antes);
       case 'encendida':
       case 'apagada':
         return this.tirar(evento.lampara, evento.tipo === 'encendida');
@@ -300,10 +410,19 @@ export class CombatePolillas extends Duelo {
         sonido.efecto('fallo');
         this.temple.poner(estado.temple);
         return this.esperar(400);
-      case 'golpeParado':
-        sonido.efecto('acierto');
-        this.onda(this.afinador.x, this.afinador.y - 60, COLOR.crema);
-        return this.esperar(420);
+      case 'plantada':
+        return this.taparCuero(evento.en);
+      case 'seLevanta':
+        return this.levantarCarcoma(undefined, SUELO);
+      case 'llevado':
+        sonido.efecto('llamada');
+        return this.llevarEnZancos(lugar(evento.a));
+      case 'alumbra':
+        return this.posar(evento.en);
+      case 'cierraFarol':
+        return this.despedirGuardiana();
+      case 'quieto':
+        return this.hacerEstatua();
       case 'turnoTerminado':
         return this.esperar(60);
       case 'victoria':
@@ -313,13 +432,60 @@ export class CombatePolillas extends Duelo {
     }
   }
 
-  private async andar(columna: number): Promise<void> {
-    const x = lugar(columna);
-    this.afinador.mirarA(x);
-    this.afinador.andar();
-    this.tweens.add({ targets: this.afinador, x, duration: 300 });
-    await this.esperar(310);
-    this.afinador.parar();
+  private async andar(columna: number, antes: EstadoEnjambre): Promise<void> {
+    const lejos = Math.abs(columna - antes.sitio) > 1;
+    await this.desplazar(lugar(columna), lejos ? 420 : 300, lejos);
+  }
+
+  /** La Guardiana baja aleteando y abre su farol: es la luz que más les tira. */
+  private async posar(en: Punto): Promise<void> {
+    const { x, y } = sitioDe(en);
+    const quien = new Guardiana(this, x < 640 ? -120 : 1400, y - 120, 'afinada').setScale(0.42);
+    this.invitados.add(quien);
+    sonido.efecto('llamada');
+    this.tweens.add({ targets: quien, x, y: y + 44, duration: 620, ease: 'Sine.out' });
+    await this.esperar(630);
+    const luz = resplandor(this, x, y, 170).setAlpha(0);
+    this.tweens.add({ targets: luz, alpha: 0.95, duration: 220 });
+    sonido.efecto('farol');
+    quien.mostrar('inflarse');
+    this.farolera = { quien, luz };
+    this.anunciar();
+    await this.esperar(420);
+  }
+
+  private async despedirGuardiana(): Promise<void> {
+    if (!this.farolera) return;
+    const { quien, luz } = this.farolera;
+    this.farolera = null;
+    quien.mostrar('afinada');
+    this.tweens.add({ targets: luz, alpha: 0, duration: 200, onComplete: () => luz.destroy() });
+    this.tweens.add({
+      targets: quien,
+      x: quien.x < 640 ? -140 : 1420,
+      y: 60,
+      duration: 620,
+      ease: 'Sine.in',
+      onComplete: () => {
+        this.invitados.delete(quien);
+        quien.destroy();
+      },
+    });
+    await this.esperar(260);
+  }
+
+  /** Carcoma trepa hasta el cuero y se sienta delante. */
+  private async taparCuero(columna: number): Promise<void> {
+    const cuero = POLILLAS.cueros.find(([c]) => c === columna)!;
+    const { x, y } = sitioDe(cuero);
+    sonido.efecto('llamada');
+    await this.sentarCarcoma(x, SUELO);
+    const { plantada } = this;
+    if (!plantada) return;
+    this.children.bringToTop(plantada);
+    this.tweens.add({ targets: plantada, y: y + 44, duration: 420, ease: 'Back.out' });
+    await this.esperar(430);
+    this.anunciar();
   }
 
   /** Un tirón de la cadena enciende o apaga. */
@@ -382,7 +548,13 @@ export class CombatePolillas extends Duelo {
     const nube = this.nubes[i]!;
     const { x, y } = sitioDe(POLILLAS.lamparas[POLILLAS.farol]!);
     nube.ensanchar(22, 300);
-    this.tweens.add({ targets: nube, x: x + (i - 1) * 8, y: y + (i - 1) * 6, scale: 0.8, duration: 300 });
+    this.tweens.add({
+      targets: nube,
+      x: x + (i - 1) * 8,
+      y: y + (i - 1) * 6,
+      scale: 0.8,
+      duration: 300,
+    });
     sonido.efecto('acierto');
     this.onda(x, y);
     await this.esperar(420);
@@ -392,9 +564,17 @@ export class CombatePolillas extends Duelo {
     const cuero = this.cueros[POLILLAS.cueros.findIndex(([c, f]) => c === en[0] && f === en[1])]!;
     const { x, y } = cuero;
     sonido.efecto('tijera');
-    this.tweens.add({ targets: cuero, angle: { from: -9, to: 9 }, duration: 70, yoyo: true, repeat: 4 });
+    this.tweens.add({
+      targets: cuero,
+      angle: { from: -9, to: 9 },
+      duration: 70,
+      yoyo: true,
+      repeat: 4,
+    });
     for (let n = 0; n < 5; n++) {
-      const trozo = pieza(this, x + (n - 2) * 14, y, 'nube').setTint(0xc97f52).setScale(0.3 / DENSIDAD);
+      const trozo = pieza(this, x + (n - 2) * 14, y, 'nube')
+        .setTint(0xc97f52)
+        .setScale(0.3 / DENSIDAD);
       this.tweens.add({
         targets: trozo,
         x: `+=${(n - 2) * 22}`,

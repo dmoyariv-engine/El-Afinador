@@ -6,11 +6,14 @@ import { camino } from './busqueda';
  */
 export type Lado = 'izquierda' | 'derecha';
 export type SitioPesa = 'suelo' | 'mano' | Lado;
+export type SitioCarcoma = 'suelo' | Lado;
 
 export interface EstadoBalanza {
   readonly barril: Lado;
-  /** Dónde está cada pesa de PESAS. */
+  /** Dónde está cada pesa. La de hierro, si la hay, es la última; en el suelo es que sigue en la caja. */
   readonly pesas: readonly SitioPesa[];
+  /** Si viaja con el afinador, hace de contrapeso. */
+  readonly carcoma: SitioCarcoma | null;
   /** El plato en el que se puede subir es siempre el izquierdo. */
   readonly afinador: 'suelo' | 'plato';
 }
@@ -19,6 +22,8 @@ export type AccionBalanza =
   | { readonly tipo: 'coger'; readonly pesa: number }
   | { readonly tipo: 'dejar'; readonly en: 'suelo' | Lado }
   | { readonly tipo: 'soplar' }
+  /** Carcoma salta a un plato, esté como esté, o baja de él. */
+  | { readonly tipo: 'carcoma'; readonly en: SitioCarcoma }
   | { readonly tipo: 'subir' }
   | { readonly tipo: 'bajar' };
 
@@ -28,23 +33,41 @@ export type AccionBalanza =
  */
 export type EfectoBalanza = 'hecho' | 'alto' | 'poco' | 'elevado' | 'catapulta' | 'nada';
 
-export const PESAS: readonly number[] = [2, 3];
+/** Las dos que hay en la pasarela y la cuña forjada en el taller. */
+export const PESAS: readonly number[] = [2, 3, 1];
+export const HIERRO = 2;
+export const PESO_CARCOMA = 2;
 export const PESO_BARRIL = 4;
 export const PESO_AFINADOR = 2;
 export const BALANZA_INICIAL: EstadoBalanza = {
   barril: 'derecha',
   pesas: ['suelo', 'derecha'],
+  carcoma: null,
   afinador: 'suelo',
 };
 export const BALANZA_RESUELTA: EstadoBalanza = {
   barril: 'izquierda',
   pesas: ['derecha', 'izquierda'],
+  carcoma: null,
   afinador: 'suelo',
 };
+
+/** Según quién le acompañe y lo que lleve. */
+export function iniciarBalanza(con: {
+  readonly carcoma: boolean;
+  readonly hierro: boolean;
+}): EstadoBalanza {
+  return {
+    ...BALANZA_INICIAL,
+    pesas: con.hierro ? [...BALANZA_INICIAL.pesas, 'suelo'] : BALANZA_INICIAL.pesas,
+    carcoma: con.carcoma ? 'suelo' : null,
+  };
+}
 
 const peso = (estado: EstadoBalanza, lado: Lado): number =>
   (estado.barril === lado ? PESO_BARRIL : 0) +
   (lado === 'izquierda' && estado.afinador === 'plato' ? PESO_AFINADOR : 0) +
+  (estado.carcoma === lado ? PESO_CARCOMA : 0) +
   estado.pesas.reduce((suma, sitio, i) => suma + (sitio === lado ? PESAS[i]! : 0), 0);
 
 /** Positivo si cae hacia la derecha. */
@@ -80,6 +103,9 @@ export function moverBalanza(estado: EstadoBalanza, accion: AccionBalanza): Paso
       return { estado: ponerPesa(estado, llevada, accion.en), efecto: 'hecho' };
     case 'soplar':
       return soplarBarril(estado, llevada);
+    case 'carcoma':
+      if (estado.carcoma === null || estado.carcoma === accion.en) return nada;
+      return levantar({ ...estado, carcoma: accion.en }, 'hecho');
     case 'subir':
       if (enPlato || llevada >= 0) return nada;
       if (!alAlcance(estado, 'izquierda')) return { estado, efecto: 'alto' };
@@ -97,11 +123,15 @@ function soplarBarril(estado: EstadoBalanza, llevada: number): PasoBalanza {
     return { estado: { ...estado, barril }, efecto: 'hecho' };
   }
   if (estado.barril === 'derecha') return { estado, efecto: 'nada' };
-  const soplado: EstadoBalanza = { ...estado, barril: 'derecha' };
-  const cae = desnivel(soplado);
-  if (cae <= 0) return { estado: soplado, efecto: 'poco' };
-  if (cae === 1) return { estado: soplado, efecto: 'elevado' };
-  return { estado: { ...soplado, afinador: 'suelo' }, efecto: 'catapulta' };
+  return levantar({ ...estado, barril: 'derecha' }, 'poco');
+}
+
+/** Qué le pasa al afinador, si está en el plato, con los pesos nuevos. */
+function levantar(estado: EstadoBalanza, quieto: EfectoBalanza): PasoBalanza {
+  const cae = estado.afinador === 'plato' ? desnivel(estado) : 0;
+  if (cae <= 0) return { estado, efecto: quieto };
+  if (cae === 1) return { estado, efecto: 'elevado' };
+  return { estado: { ...estado, afinador: 'suelo' }, efecto: 'catapulta' };
 }
 
 function ponerPesa(estado: EstadoBalanza, pesa: number, sitio: SitioPesa): EstadoBalanza {
@@ -114,6 +144,9 @@ const ACCIONES: readonly AccionBalanza[] = [
   { tipo: 'dejar', en: 'derecha' },
   { tipo: 'dejar', en: 'suelo' },
   { tipo: 'soplar' },
+  { tipo: 'carcoma', en: 'izquierda' },
+  { tipo: 'carcoma', en: 'derecha' },
+  { tipo: 'carcoma', en: 'suelo' },
   { tipo: 'subir' },
   { tipo: 'bajar' },
 ];

@@ -110,6 +110,7 @@ export class CombateCarcoma extends Duelo {
     const { estado, eventos } = aplicarAccion(this.estado, accion);
     this.estado = estado;
     this.escuchas.poner(estado.escuchas);
+    this.afina(estado.cadena / estado.patron.length);
     for (const evento of eventos) await this.representar(evento);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }

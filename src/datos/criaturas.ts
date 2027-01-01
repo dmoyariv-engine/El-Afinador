@@ -1,6 +1,6 @@
 import type { Gesto } from './gestos';
 
-export type IdCriatura = 'carcoma' | 'zancuda' | 'guardiana' | 'polillas' | 'bostezo';
+export type IdCriatura = 'carcoma' | 'zancuda' | 'guardiana' | 'polillas' | 'bostezo' | 'trompeton';
 
 /** Combate 1, de memoria: gestos que Carcoma repite en bucle, uno por turno. */
 export const PATRON_CARCOMA: readonly Gesto[] = ['inflarse', 'aflojarse', 'chirriar'];
@@ -43,7 +43,7 @@ export interface DatosGuardiana {
   /** Golpear un tubo en un puesto hace ruido en otra zona. */
   readonly tubos: readonly { readonly puesto: number; readonly zona: Zona }[];
   readonly barrido: readonly Zona[];
-  /** Barrido desde que hay dos telas en el nido: casi no aparta la vista de él. */
+  /** Barrido desde que solo le falta una tela: casi no aparta la vista de él. */
   readonly barridoNervioso: readonly Zona[];
   /** Turnos que se queda mirando hacia un ruido. */
   readonly turnosRuido: number;
@@ -54,7 +54,7 @@ export const GUARDIANA: DatosGuardiana = {
   nido: 3,
   salida: 1,
   columnas: [1, 5],
-  telas: [0, 4, 6],
+  telas: [0, 6],
   zonas: { izquierda: [0, 1, 2], centro: [2, 3, 4], derecha: [4, 5, 6] },
   tubos: [
     { puesto: 1, zona: 'derecha' },
@@ -127,4 +127,44 @@ export const BOSTEZO: DatosBostezo = {
   pulmones: [0, 0, 1],
   abiertas: [true, false, true],
   respiracion: ['inspira', 'inspira', 'espira', 'espira'],
+};
+
+/** Combate 6, de rebote. */
+export interface DatosTrompeton {
+  readonly columnas: number;
+  readonly filas: number;
+  readonly salida: Punto;
+  /** Planchas clavadas en su casilla, y cómo están al empezar. */
+  readonly planchas: readonly { readonly en: Punto; readonly giro: 'sube' | 'baja' }[];
+  /** Tarimas a las que va saltando, en bucle, y hacia dónde grita en cada una. */
+  readonly ronda: readonly {
+    readonly en: Punto;
+    readonly hacia: 'arriba' | 'derecha' | 'abajo' | 'izquierda';
+  }[];
+  /** Veces que tiene que oírse para callar. */
+  readonly golpes: number;
+  /** Gritos que aguanta la vidriera. */
+  readonly cristales: number;
+}
+
+export const TROMPETON: DatosTrompeton = {
+  columnas: 6,
+  filas: 4,
+  salida: [4, 2],
+  planchas: [
+    { en: [0, 3], giro: 'sube' },
+    { en: [3, 3], giro: 'baja' },
+    { en: [3, 0], giro: 'sube' },
+    { en: [1, 0], giro: 'sube' },
+    { en: [1, 3], giro: 'baja' },
+    { en: [0, 2], giro: 'baja' },
+  ],
+  ronda: [
+    { en: [3, 2], hacia: 'abajo' },
+    { en: [2, 3], hacia: 'izquierda' },
+    { en: [2, 0], hacia: 'derecha' },
+    { en: [1, 2], hacia: 'arriba' },
+  ],
+  golpes: 3,
+  cristales: 6,
 };

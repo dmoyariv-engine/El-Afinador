@@ -8,14 +8,16 @@ import {
   BALANZA_INICIAL,
   BALANZA_RESUELTA,
   desnivel,
+  HIERRO,
+  iniciarBalanza,
   moverBalanza,
-  PESAS,
   planBalanza,
   type AccionBalanza,
+  type EfectoBalanza,
   type EstadoBalanza,
   type Lado,
 } from '../logica/balanza';
-import { completar, hecho, toca } from '../logica/partida';
+import { completar, hayPaso, hecho, tiene, toca, viajan } from '../logica/partida';
 import { CAMINO, Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -37,8 +39,11 @@ const EN_EL_SUELO: readonly Punto[] = [
   { x: 196, y: 566 },
   { x: 936, y: 566 },
 ];
-const EN_EL_PLATO = [-58, 60];
+const EN_EL_PLATO = [-58, 60, 14];
+const PIEZA_PESA = ['pesa_2', 'pesa_3', 'hierro'] as const;
 const TAMANO_PESA = 0.74;
+/** Dónde se sienta Carcoma, desde el centro del plato. */
+const CARCOMA_EN_PLATO: Record<Lado, number> = { izquierda: 34, derecha: -30 };
 const ORILLAS: Record<Lado, number> = { izquierda: 236, derecha: 890 };
 
 /**
@@ -54,6 +59,7 @@ export class Pasarela extends Exploracion {
   private inclinacion = 0;
   /** Mientras vuela, el barril no sigue al plato. */
   private barrilEnElAire = false;
+  private carcomaEnElAire = false;
   private resuelta = false;
 
   constructor() {
@@ -63,9 +69,15 @@ export class Pasarela extends Exploracion {
   protected override montar(): void {
     // Una vez resuelta, el plato espera abajo para volver a subir.
     this.resuelta = hecho(this.partida, 'balanza');
-    this.balanza = this.resuelta ? BALANZA_RESUELTA : BALANZA_INICIAL;
+    this.balanza = this.resuelta
+      ? BALANZA_RESUELTA
+      : iniciarBalanza({
+          carcoma: viajan(this.partida).includes('carcoma'),
+          hierro: tiene(this.partida, 'hierro'),
+        });
     this.inclinacion = this.caida();
     this.barrilEnElAire = false;
+    this.carcomaEnElAire = false;
     this.limites = [130, 890];
     pieza(this, 0, 0, 'fondo_pasarela');
     for (const x of [330, 740]) lampara(this, x, -60, this.partida.carcoma === 'seQueda');
@@ -86,9 +98,12 @@ export class Pasarela extends Exploracion {
             this.balanza.barril === lado && !this.resuelta
               ? this.soplarBarril()
               : this.tocarPlato(lado),
+          hierro: () => this.ponerHierro(lado),
+          carcoma: () => this.mandarCarcoma(lado),
         },
       });
     }
+    this.interesa('carcoma', EJE.x, () => toca(this.partida, 'balanza') && !this.cargado);
     EN_EL_SUELO.forEach(({ x, y }, i) => {
       this.objeto({
         x,
@@ -99,8 +114,8 @@ export class Pasarela extends Exploracion {
         alUsar: () => this.dejarEnElSuelo(i),
       });
     });
-    this.pesas = PESAS.map((peso, i) => ({
-      imagen: pieza(this, 0, 0, peso === 2 ? 'pesa_2' : 'pesa_3').setScale(TAMANO_PESA / DENSIDAD),
+    this.pesas = this.balanza.pesas.map((_, i) => ({
+      imagen: pieza(this, 0, 0, PIEZA_PESA[i]!).setScale(TAMANO_PESA / DENSIDAD),
       zona: this.objeto({
         x: 0,
         y: 0,
@@ -108,12 +123,32 @@ export class Pasarela extends Exploracion {
         alto: 96,
         desde: () => this.desdePesa(i),
         alUsar: () => this.tocarPesa(i),
-        con: { fuelle: () => this.soplarPesa(i) },
+        con: {
+          fuelle: () => this.soplarPesa(i),
+          hierro: () => this.enSuPlato(i, (lado) => this.ponerHierro(lado)),
+          carcoma: () => this.enSuPlato(i, (lado) => this.mandarCarcoma(lado)),
+        },
       }),
     }));
     this.colocar();
     polvo(this);
     this.arco('izquierda', 'galeria');
+    if (hayPaso(this.partida, 'pasarela', 'muralla')) this.abrirPuente();
+  }
+
+  /** Una de las trompetas de la muralla llega ahora hasta aquí, y tapa el hueco. */
+  private abrirPuente(): void {
+    pieza(this, 1420, 652, 'trompeta_puente').setScale(-0.92 / DENSIDAD, 0.92 / DENSIDAD);
+    this.limites = [130, 1230];
+    this.objeto({
+      x: 1190,
+      y: 560,
+      ancho: 160,
+      alto: 150,
+      desde: 1180,
+      alUsar: () => this.salir('derecha', 'muralla'),
+      pasa: true,
+    });
   }
 
   protected override alEntrar(): void {}
@@ -134,6 +169,8 @@ export class Pasarela extends Exploracion {
         return ['pesa', accion.en === 'suelo' ? 'abajo' : 'plato'];
       case 'soplar':
         return ['fuelle', 'barril'];
+      case 'carcoma':
+        return ['carcoma', accion.en === 'suelo' ? 'abajo' : 'plato'];
       case 'bajar':
         return ['abajo'];
       default:
@@ -145,14 +182,21 @@ export class Pasarela extends Exploracion {
     if (!toca(this.partida, 'balanza')) return null;
     const accion = planBalanza(this.balanza)?.[0];
     if (!accion) return null;
-    if (accion.tipo === 'coger') return this.pesas[accion.pesa]!.imagen;
+    if (accion.tipo === 'coger') {
+      const { imagen } = this.pesas[accion.pesa]!;
+      return imagen.visible ? imagen : this.afinador.sitioCaja;
+    }
+    if (accion.tipo === 'carcoma') {
+      if (this.enMano !== 'carcoma') return this.afinador.sitioCaja;
+      return accion.en === 'suelo' ? this.companero('carcoma') : this.platos[accion.en];
+    }
     if (accion.tipo === 'soplar') {
       if (this.enMano !== 'fuelle') return this.afinador.sitioCaja;
       return { x: this.barril.x, y: this.barril.y - 50 };
     }
     if (accion.tipo === 'bajar') return { x: ORILLAS.izquierda, y: CAMINO };
     if (accion.tipo === 'dejar' && accion.en === 'suelo') {
-      return EN_EL_SUELO[this.balanza.pesas.indexOf('mano')]!;
+      return EN_EL_SUELO[this.balanza.pesas.indexOf('mano')] ?? this.afinador.sitioCaja;
     }
     return this.platos[accion.tipo === 'dejar' ? (accion.en as Lado) : 'izquierda'];
   }
@@ -208,6 +252,11 @@ export class Pasarela extends Exploracion {
       const { x, y } = this.extremo('izquierda');
       this.afinador.setPosition(x + AFINADOR_EN_PLATO, y - PLATO);
     }
+    const { carcoma } = this.balanza;
+    if (!this.carcomaEnElAire && carcoma && carcoma !== 'suelo') {
+      const { x, y } = this.extremo(carcoma);
+      this.companero('carcoma')?.setPosition(x + CARCOMA_EN_PLATO[carcoma], y - PLATO + 4);
+    }
   }
 
   private colocarPesas(): void {
@@ -218,15 +267,79 @@ export class Pasarela extends Exploracion {
       imagen.x += (x - imagen.x) * suave;
       imagen.y += (y - imagen.y) * suave;
       zona.setPosition(imagen.x, imagen.y - 34);
+      if (i !== HIERRO) return;
+      // La cuña de hierro no está en la pasarela: sale de la caja y vuelve a ella.
+      imagen.setVisible(sitio !== 'suelo');
+      zona.input!.enabled = sitio !== 'suelo';
     });
   }
 
   private sitioPesa(i: number, sitio: EstadoBalanza['pesas'][number]): Punto {
-    if (sitio === 'suelo') return EN_EL_SUELO[i]!;
+    if (sitio === 'suelo') return EN_EL_SUELO[i] ?? this.afinador.sitioCaja;
     // En brazos, por encima del gorro.
     if (sitio === 'mano') return { x: this.afinador.x, y: this.afinador.y - 176 };
     const { x, y } = this.extremo(sitio);
     return { x: x + EN_EL_PLATO[i]!, y: y - PLATO + 8 };
+  }
+
+  /** El plato en el que está una pesa, si está en alguno. */
+  private async enSuPlato(i: number, hacer: (lado: Lado) => Promise<void>): Promise<void> {
+    const sitio = this.balanza.pesas[i]!;
+    if (sitio === 'izquierda' || sitio === 'derecha') await hacer(sitio);
+    else await this.tocarPesa(i);
+  }
+
+  /** De la caja al plato de una vez. En la caja ocupa el sitio de una pesa que está en el suelo. */
+  private async ponerHierro(lado: Lado): Promise<void> {
+    if (this.resuelta || this.balanza.pesas[HIERRO] !== 'suelo') return this.tocarPlato(lado);
+    if (this.balanza.afinador === 'plato' || this.cargado) {
+      sonido.efecto('fallo');
+      return;
+    }
+    const { estado } = moverBalanza(this.balanza, { tipo: 'coger', pesa: HIERRO });
+    const { efecto } = moverBalanza(estado, { tipo: 'dejar', en: lado });
+    if (efecto === 'hecho') this.balanza = estado;
+    this.empunar(null);
+    await this.probar({ tipo: 'dejar', en: lado });
+  }
+
+  /** Salta de un plato a otro, esté arriba o abajo. Si ya estaba en ese, se baja. */
+  private async mandarCarcoma(lado: Lado): Promise<void> {
+    if (this.resuelta || !this.balanza.carcoma) return this.tocarPlato(lado);
+    const en = this.balanza.carcoma === lado ? 'suelo' : lado;
+    const { estado, efecto } = moverBalanza(this.balanza, { tipo: 'carcoma', en });
+    const carcoma = this.mandar('carcoma');
+    const antes = { x: carcoma.x, y: carcoma.y };
+    const { x, y } = this.extremo(lado);
+    const hasta =
+      en === 'suelo'
+        ? { x: ORILLAS[lado], y: CAMINO - 14 }
+        : { x: x + CARCOMA_EN_PLATO[lado], y: y - PLATO + 4 };
+    carcoma.scaleX = Math.abs(carcoma.scaleX) * (hasta.x < antes.x ? 1 : -1);
+    this.carcomaEnElAire = true;
+    sonido.efecto('zancada');
+    await this.durante(520, (t) =>
+      carcoma.setPosition(
+        antes.x + (hasta.x - antes.x) * t,
+        antes.y + (hasta.y - antes.y) * t - 120 * Math.sin(Math.PI * t),
+      ),
+    );
+    this.carcomaEnElAire = false;
+    sonido.efecto('golpeSeco');
+    if (en === 'suelo') this.licenciar('carcoma');
+    await this.responder({ ...estado, afinador: this.balanza.afinador }, estado, efecto);
+  }
+
+  /** Cómo reacciona la balanza con los pesos nuevos. */
+  private async responder(
+    ahora: EstadoBalanza,
+    estado: EstadoBalanza,
+    efecto: EfectoBalanza,
+  ): Promise<void> {
+    this.balanza = ahora;
+    if (efecto === 'elevado') return this.subir();
+    if (efecto === 'catapulta') return this.salirVolando(estado);
+    await this.inclinar();
   }
 
   private get cargado(): boolean {
@@ -338,12 +451,11 @@ export class Pasarela extends Exploracion {
     const { estado, efecto } = moverBalanza(this.balanza, { tipo: 'soplar' });
     if (efecto === 'nada') return;
     const enPlato = this.balanza.afinador === 'plato';
-    this.balanza = { ...estado, afinador: this.balanza.afinador };
+    const ahora = { ...estado, afinador: this.balanza.afinador };
+    this.balanza = ahora;
     await this.lanzarBarril();
-    if (efecto === 'elevado') return this.subir();
-    if (efecto === 'catapulta') return this.salirVolando(estado);
-    await this.inclinar();
-    if (enPlato) {
+    await this.responder(ahora, estado, efecto);
+    if (enPlato && efecto === 'poco') {
       sonido.efecto('fallo');
       this.pensar(['pesa', 'derecha'], 2200);
     }
@@ -408,7 +520,8 @@ export class Pasarela extends Exploracion {
     await this.inclinar(CAIDA, 1500, 'Sine.inOut');
     this.progresar(completar(this.partida, 'balanza'));
     sonido.efecto('victoria');
-    this.balanza = { ...this.balanza, afinador: 'suelo' };
+    this.balanza = { ...this.balanza, afinador: 'suelo', carcoma: null };
+    this.licenciar('carcoma');
     for (const companero of this.companeros) {
       // Sube flotando, hinchado como un globo.
       companero.mostrar('inflarse');

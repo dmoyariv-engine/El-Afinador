@@ -1,6 +1,6 @@
 /**
  * Curtiduría. De una piel llena de agujeros de polilla hay que sacar tres parches. Cada patrón se puede
- * girar, y no puede pisar un agujero ni otro patrón.
+ * girar, y no puede pisar un agujero ni otro patrón. Con el paño que sobró del nido, uno sale de la tela.
  */
 export type Casilla = readonly [columna: number, fila: number];
 
@@ -16,6 +16,8 @@ export interface Piel {
 export interface Puesto {
   readonly en: Casilla | null;
   readonly giro: number;
+  /** Este se corta del paño, y en la piel no ocupa nada. */
+  readonly pano?: boolean;
 }
 export type Corte = readonly Puesto[];
 
@@ -75,13 +77,20 @@ export function poner(corte: Corte, patron: number, puesto: Puesto, piel = PIEL)
   return corte.map((antes, i) => (i === patron ? puesto : antes));
 }
 
+/** Lo corta del paño. Solo da para uno: el que lo fuera antes vuelve a la piel. */
+export function dePano(corte: Corte, patron: number): Corte {
+  return corte.map(({ en, giro }, i) =>
+    i === patron ? { en: null, giro, pano: true } : { en, giro },
+  );
+}
+
 export function cortado(corte: Corte): boolean {
-  return corte.every(({ en }) => en !== null);
+  return corte.every(({ en, pano }) => en !== null || pano);
 }
 
 /** Todas las formas de colocar los patrones que faltan, sin mover los que ya están. */
 export function soluciones(corte: Corte = CORTE_INICIAL, piel = PIEL): readonly Corte[] {
-  const patron = corte.findIndex(({ en }) => en === null);
+  const patron = corte.findIndex(({ en, pano }) => en === null && !pano);
   if (patron < 0) return [corte];
   const vistas = new Set<string>();
   const todas: Corte[] = [];

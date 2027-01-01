@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { Efecto } from '../audio/sonido';
+import type { Habilidad } from '../datos/habilidades';
 import type { NombrePieza } from './piezas';
 
 export type Cara =
@@ -20,7 +21,8 @@ export type Mano = 'cadera' | 'alta' | 'cara';
 export interface Partes {
   readonly figura: Phaser.GameObjects.Container;
   readonly cuello: Phaser.GameObjects.Container;
-  readonly gorro: Phaser.GameObjects.Image;
+  /** Con sus chapas. */
+  readonly gorro: Phaser.GameObjects.Container;
   /** El brazo del mazo. */
   readonly hombro: Phaser.GameObjects.Container;
   /** El otro brazo. */
@@ -47,7 +49,13 @@ export interface Cuerpo {
   esperar(ms: number): Promise<void>;
   poner(cara: Cara, mano?: Mano): void;
   /** Suelta una pieza que se aleja y se desvanece. Coordenadas desde las botas. */
-  soltar(nombre: NombrePieza, x: number, y: number, hacia: readonly [number, number], tamano?: number): void;
+  soltar(
+    nombre: NombrePieza,
+    x: number,
+    y: number,
+    hacia: readonly [number, number],
+    tamano?: number,
+  ): void;
   sonar(efecto: Efecto): void;
 }
 
@@ -311,6 +319,114 @@ export const ADEMANES = {
     yo.poner('feliz');
     await yo.esperar(420);
   },
+  /** Pega la oreja a algo. */
+  async escucha(yo) {
+    yo.poner('parpado', 'cara');
+    void yo.llevar('cuello', { x: 9, angle: 17 }, 240);
+    await yo.llevar('figura', { x: 8, angle: 9 }, 240);
+    await yo.esperar(900);
+  },
+  /** Ni respira. */
+  async estatua(yo) {
+    yo.poner('asombro', 'alta');
+    void yo.llevar('hombro', { angle: -34 }, 110, 'Back.out');
+    await yo.llevar('figura', { angle: -7, scaleY: 1.04 }, 110, 'Back.out');
+    await yo.esperar(1500);
+    yo.poner('sopla');
+    await yo.llevar('figura', { angle: 0, scaleY: 1 }, 260);
+  },
+  /** Chasca los dedos y salta una chispa. */
+  async chispazo(yo) {
+    yo.poner('atras', 'alta');
+    await yo.llevar('mano', { angle: -30 }, 150);
+    yo.sonar('chispa');
+    void yo.llevar('mano', { angle: 24 }, 90, 'Quad.in');
+    for (const [dx, dy] of [
+      [-26, -52],
+      [6, -70],
+      [34, -44],
+    ] as const) {
+      yo.soltar('destello', -8, -112, [dx, dy], 0.4);
+    }
+    yo.poner('feliz', 'alta');
+    await yo.esperar(520);
+  },
+  /** Se llena de aire y no lo suelta. */
+  async aguanta(yo) {
+    yo.poner('sopla', 'cara');
+    await yo.llevar('cuello', { scaleX: 1.16, scaleY: 1.12 }, 260, 'Back.out');
+    await yo.menear('cuello', { angle: 3 }, 60, 14);
+    yo.poner('harto');
+    yo.soltar('vapor', 22, -96, [70, -14], 1);
+    yo.sonar('suspiro');
+    await yo.llevar('cuello', { scaleX: 1, scaleY: 1 }, 220);
+  },
+  /** Con las manos alrededor de la boca, llama a voces. */
+  async pregona(yo) {
+    yo.poner('atras', 'cara');
+    await yo.llevar('cuello', { x: -4, angle: -9 }, 240);
+    yo.poner('sopla', 'cara');
+    yo.sonar('trompetazo');
+    void yo.llevar('cuello', { x: 9, angle: 8, scaleX: 1.08 }, 110, 'Back.out');
+    for (const [dx, dy] of [
+      [96, -34],
+      [116, 0],
+      [96, 30],
+    ] as const) {
+      yo.soltar('onda', 30, -96, [dx, dy], 0.5);
+    }
+    await yo.esperar(620);
+    await yo.llevar('cuello', { x: 0, angle: 0, scaleX: 1 }, 220);
+  },
+  /** Algo se ha quejado bajo sus pies: baja la vista y espera, por si vuelve. */
+  async abajo(yo) {
+    yo.poner('asombro');
+    await yo.menear('figura', { x: 2 }, 45, 5);
+    await yo.llevar('cuello', { x: 4, y: 5, angle: 24 }, 280);
+    await yo.esperar(620);
+    yo.poner('atras');
+    await yo.llevar('cuello', { x: -3, y: 4, angle: 14 }, 220);
+    await yo.esperar(520);
+    yo.poner('normal');
+    await yo.llevar('cuello', { x: 0, y: 0, angle: 0 }, 260);
+  },
+  /** Mira abajo, mira el mazo y lo baja despacio: puede que sea cosa suya. */
+  async pesar(yo) {
+    yo.poner('asombro');
+    await yo.llevar('cuello', { x: 4, y: 5, angle: 24 }, 300);
+    await yo.esperar(700);
+    void yo.llevar('cuello', { x: 0, y: 0, angle: 6 }, 300);
+    await yo.llevar('hombro', { angle: -34 }, 380, 'Sine.out');
+    yo.poner('normal');
+    await yo.esperar(900);
+    yo.poner('parpado');
+    void yo.llevar('cuello', { x: 2, y: 6, angle: 18 }, 700);
+    await yo.llevar('hombro', { angle: 34 }, 760);
+    await yo.esperar(620);
+    void yo.llevar('cuello', { x: 0, y: 0, angle: 0 }, 300);
+    await yo.llevar('hombro', { angle: 0 }, 300);
+  },
+  /** Levanta el mazo, no se atreve y lo esconde detrás. */
+  async duda(yo) {
+    yo.poner('normal');
+    await yo.llevar('hombro', { angle: -62 }, 300, 'Back.out');
+    await yo.esperar(260);
+    yo.poner('atras');
+    await yo.menear('hombro', { angle: -50 }, 90, 3);
+    void yo.llevar('cuello', { angle: 12 }, 300);
+    await yo.llevar('hombro', { x: -14, angle: 46 }, 420);
+    yo.poner('parpado');
+    await yo.esperar(700);
+    void yo.llevar('cuello', { angle: 0 }, 260);
+    await yo.llevar('hombro', { x: 0, angle: 0 }, 260);
+  },
+  /** Se encoge de hombros: por ahí no hay nada que hacer. */
+  async ni(yo) {
+    yo.poner('harto');
+    await yo.menear('figura', { y: -5, scaleY: 1.05 }, 130, 2);
+    await yo.menear('cuello', { angle: 10 }, 110, 2);
+    await yo.esperar(150);
+  },
   async asombro(yo) {
     yo.poner('asombro');
     await yo.llevar('cuello', { x: 5, angle: 6 }, 200, 'Back.out');
@@ -342,3 +458,12 @@ export function elegirAdeman(
   );
   return posibles[Math.floor(azar * posibles.length)]!;
 }
+
+/** Cómo se hace cada cosa aprendida. La zancada no es un gesto: es un salto. */
+export const GESTO_DE: Record<Exclude<Habilidad, 'zancada'>, Ademan> = {
+  oreja: 'escucha',
+  quieto: 'estatua',
+  chispa: 'chispazo',
+  aguante: 'aguanta',
+  voz: 'pregona',
+};

@@ -1,8 +1,7 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { GUARDIANA, type Zona, ZONAS } from '../datos/criaturas';
-import type { Herramienta } from '../datos/herramientas';
-import { Afinador } from '../graficos/Afinador';
+import type { Recurso } from '../datos/objetos';
 import { Boton } from '../graficos/Boton';
 import { montarNido } from '../graficos/camara';
 import { sacudir } from '../graficos/efectos';
@@ -20,7 +19,9 @@ import {
   nerviosa,
   planAcecho,
   puedeGolpear,
+  puedeLlevar,
   puedeMoverse,
+  puedePlantar,
   puedeTela,
   puedeUsarEnAcecho,
   telaEnMano,
@@ -29,7 +30,7 @@ import {
   type EventoAcecho,
 } from '../logica/acecho';
 import { ayudas } from '../logica/partida';
-import { Duelo } from './Duelo';
+import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -53,18 +54,20 @@ const LARGO_HAZ = 480;
 const LECCION = 4;
 const NOTAS = ['largo', 'mediano', 'corto'] as const;
 
-/** Combate 3: devolver tres telas al nido sin que la Guardiana lo vea. Las reglas están en logica/acecho. */
+/** Combate 3: devolver las telas al nido sin que la Guardiana lo vea. Las reglas están en logica/acecho. */
 export class CombateGuardiana extends Duelo {
   private estado!: EstadoAcecho;
   private guardiana!: Guardiana;
   private haz!: Imagen;
   private aviso!: Imagen;
+  /** Lo que mirará después, si se pone a escuchar. */
+  private avisoLejos!: Imagen;
+  private escuchando = false;
   private telas!: readonly Imagen[];
   private bocas!: readonly Imagen[];
   private marcas!: readonly Imagen[];
   private pasar!: Boton;
   private ayuda!: Phaser.GameObjects.Zone;
-  private zonasRuido: readonly { imagen: Imagen; zona: Phaser.GameObjects.Zone }[] = [];
   private jugadas = 0;
 
   constructor() {
@@ -73,8 +76,8 @@ export class CombateGuardiana extends Duelo {
 
   protected override montar(): void {
     this.jugadas = 0;
-    this.zonasRuido = [];
-    this.estado = iniciarAcecho(GUARDIANA, ayudas(this.partida));
+    this.escuchando = false;
+    this.estado = iniciarAcecho(GUARDIANA, ayudas(this.partida, this.equipo));
     pieza(this, 0, 0, 'fondo_acecho');
     polvo(this);
     this.bocas = BOCAS.map(({ x, y, metal }) =>
@@ -84,13 +87,17 @@ export class CombateGuardiana extends Duelo {
     this.guardiana = new Guardiana(this, PERCHA.x, PERCHA.y, 'oculto').setScale(0.92);
     this.haz = pieza(this, PERCHA.x, PERCHA.y - 100, 'haz').setBlendMode(Phaser.BlendModes.ADD);
     this.aviso = pieza(this, CENTRO_ZONA.centro, 676, 'aviso_mirada');
+    this.avisoLejos = pieza(this, CENTRO_ZONA.centro, 700, 'aviso_mirada')
+      .setScale(0.6 / DENSIDAD)
+      .setAlpha(0.75)
+      .setVisible(false);
     this.marcas = Array.from({ length: GUARDIANA.puestos }, (_, i) =>
-      pieza(this, lugar(i), SUELO + 4, 'tabla_luz').setScale(0.7 / DENSIDAD).setAlpha(0),
+      pieza(this, lugar(i), SUELO + 4, 'tabla_luz')
+        .setScale(0.7 / DENSIDAD)
+        .setAlpha(0),
     );
     this.telas = GUARDIANA.telas.map((puesto) => pieza(this, lugar(puesto), SUELO - 8, 'jiron'));
-    this.afinador = new Afinador(this, lugar(this.estado.puesto), SUELO)
-      .setScale(0.92)
-      .llevarDiapason();
+    this.afinador = this.ponerAfinador(lugar(this.estado.puesto), SUELO);
     // Las columnas quedan por delante: quien se pone detrás no se ve.
     for (const puesto of GUARDIANA.columnas) {
       pieza(this, lugar(puesto) + 8, SUELO + 26, 'columna').setAlpha(0.94);
@@ -107,10 +114,22 @@ export class CombateGuardiana extends Duelo {
     BOCAS.forEach(({ x, y }, i) => {
       zonaTactil(this, x, y, 104, 120).on(Phaser.Input.Events.POINTER_UP, () => this.tocarTubo(i));
     });
-    this.ayuda = this.ponerAyuda(74, 90, () => {
+    this.ayuda = this.ponerAyuda(74, 90, {
       // Si está encima de una tela, tocarlo es recogerla.
-      if (puedeTela(this.estado)) void this.jugar({ tipo: 'tela' });
-      else this.senalarPlan();
+      actuar: () => {
+        if (!puedeTela(this.estado)) return false;
+        void this.jugar({ tipo: 'tela' });
+        return true;
+      },
+      peligro: () =>
+        moverAcecho(this.estado, { tipo: 'esperar' }).eventos.some(({ tipo }) => tipo === 'visto')
+          ? [{ x: lugar(this.estado.puesto), y: SUELO - 80 }]
+          : [],
+      meta: () => {
+        const puesto = dondeActua(planAcecho(this.estado), this.estado.puesto);
+        return puesto === null ? null : { x: lugar(puesto), y: SUELO - 40 };
+      },
+      jugada: () => this.senalarPlan(),
     });
     this.pasar = new Boton(this, 1212, 400, {
       icono: 'esperar',
@@ -119,11 +138,39 @@ export class CombateGuardiana extends Duelo {
       alPulsar: () => void this.jugar({ tipo: 'esperar' }),
     });
     // Arriba a la derecha, junto a la pausa: en medio taparían a la Guardiana.
-    const { herramientas } = this.estado;
-    this.ponerUtiles(herramientas, 1222 - herramientas.length * 118, 58, (util) => this.usar(util));
+    const utiles = this.utiles();
+    const distintos = new Set(utiles).size;
+    this.ponerRecursos(utiles, 1222 - distintos * 118, 58, (recurso) => this.usar(recurso));
+    this.ponerRecursos(this.estado.companeros, 70, 672, (quien) => this.usar(quien), { paso: 106 });
   }
 
-  override update(_tiempo: number, delta: number): void {
+  private utiles(): readonly Recurso[] {
+    return [...(this.sabe('oreja') ? (['oreja'] as const) : []), ...this.estado.herramientas];
+  }
+
+  private activar(puede: (recurso: Recurso) => boolean): void {
+    this.activarRecursos([...this.utiles(), ...this.estado.companeros], puede);
+  }
+
+  private puede(recurso: Recurso): boolean {
+    const { estado } = this;
+    switch (recurso) {
+      case 'oreja':
+        return !this.escuchando;
+      case 'carcoma':
+        return puedePlantar(estado);
+      case 'zancuda':
+        return GUARDIANA.zonas.centro.some((puesto) => puedeLlevar(estado, puesto));
+      case 'diapason':
+      case 'fuelle':
+        return puedeUsarEnAcecho(estado, recurso);
+      default:
+        return false;
+    }
+  }
+
+  override update(tiempo: number, delta: number): void {
+    super.update(tiempo, delta);
     this.guardiana.actualizar(delta);
     this.ayuda.setPosition(this.afinador.x, this.afinador.y - 50);
     const llevada = telaEnMano(this.estado);
@@ -168,7 +215,7 @@ export class CombateGuardiana extends Duelo {
     });
     this.anunciar();
     this.pasar.activar(true);
-    this.activarUtiles(estado.herramientas, (h) => puedeUsarEnAcecho(estado, h));
+    this.activar((recurso) => this.puede(recurso));
     if (this.jugadas < LECCION) this.senalarPlan();
   }
 
@@ -177,6 +224,20 @@ export class CombateGuardiana extends Duelo {
     const zona = miradaSiguiente(this.estado);
     this.aviso.setVisible(zona !== null);
     if (zona) this.tweens.add({ targets: this.aviso, x: CENTRO_ZONA[zona], duration: 200 });
+    const luego = this.escuchando
+      ? miradaSiguiente(moverAcecho(this.estado, { tipo: 'esperar' }).estado)
+      : null;
+    this.avisoLejos.setVisible(luego !== null);
+    if (luego) this.avisoLejos.setX(CENTRO_ZONA[luego]);
+  }
+
+  private escuchar(): void {
+    this.mano.señalar(null);
+    void this.afinador.hacer('escucha');
+    sonido.efecto('escuchar');
+    this.escuchando = true;
+    this.anunciar();
+    this.activar((recurso) => this.puede(recurso));
   }
 
   private apuntar(zona: Zona | null, duration: number): void {
@@ -202,7 +263,10 @@ export class CombateGuardiana extends Duelo {
       if (puedeTela(estado)) void this.jugar({ tipo: 'tela' });
       return;
     }
-    const a = estado.puesto + Math.sign(puesto - estado.puesto);
+    // Con la zancada, de una vez hasta donde llegue.
+    const a = puedeMoverse(estado, puesto)
+      ? puesto
+      : estado.puesto + Math.sign(puesto - estado.puesto);
     if (puedeMoverse(estado, a)) void this.jugar({ tipo: 'mover', a });
   }
 
@@ -212,44 +276,28 @@ export class CombateGuardiana extends Duelo {
     else this.tocarPuesto(puesto);
   }
 
-  /** El diapasón pide primero en qué zona debe sonar. */
-  private usar(util: Herramienta): void {
-    if (this.ocupado) return;
-    if (util === 'fuelle') {
-      void this.jugar({ tipo: 'fuelle' });
-      return;
+  /** El diapasón pide primero en qué zona debe sonar, y Zancuda, a dónde hay que ir. */
+  private usar(recurso: Recurso): void {
+    if (recurso === 'oreja') this.escuchar();
+    else if (recurso === 'fuelle') void this.jugar({ tipo: 'fuelle' });
+    else if (recurso === 'carcoma') void this.jugar({ tipo: 'plantar' });
+    else if (recurso === 'zancuda') {
+      this.elegirDestino(
+        recurso,
+        this.marcas.flatMap((_, valor) =>
+          puedeLlevar(this.estado, valor)
+            ? [{ x: lugar(valor), y: 540, ancho: 164, alto: 230, valor }]
+            : [],
+        ),
+        (a) => void this.jugar({ tipo: 'llevar', a }),
+      );
+    } else if (recurso === 'diapason') {
+      this.elegirDestino(
+        recurso,
+        ZONAS.map((valor) => ({ x: CENTRO_ZONA[valor], y: 450, ancho: 320, alto: 330, valor })),
+        (zona) => void this.jugar({ tipo: 'diapason', zona }),
+      );
     }
-    if (this.zonasRuido.length) {
-      this.cerrarZonas();
-      return;
-    }
-    this.mano.señalar(null);
-    this.zonasRuido = ZONAS.map((zona) => {
-      const imagen = pieza(this, CENTRO_ZONA[zona], 430, 'onda_elegir').setDepth(3);
-      this.tweens.add({
-        targets: imagen,
-        scale: 1.25 / DENSIDAD,
-        duration: 420,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.inOut',
-      });
-      const tocar = zonaTactil(this, CENTRO_ZONA[zona], 480, 320, 330).setDepth(3);
-      tocar.on(Phaser.Input.Events.POINTER_UP, () => {
-        this.cerrarZonas();
-        void this.jugar({ tipo: 'diapason', zona });
-      });
-      return { imagen, zona: tocar };
-    });
-  }
-
-  private cerrarZonas(): void {
-    for (const { imagen, zona } of this.zonasRuido) {
-      this.tweens.killTweensOf(imagen);
-      imagen.destroy();
-      zona.destroy();
-    }
-    this.zonasRuido = [];
   }
 
   private senalarPlan(): void {
@@ -269,14 +317,17 @@ export class CombateGuardiana extends Duelo {
     if (estado === this.estado) return;
     this.ocupado = true;
     this.jugadas++;
-    this.cerrarZonas();
+    this.cerrarDestinos();
     this.mano.señalar(null);
     this.pasar.activar(false);
-    this.activarUtiles(this.estado.herramientas, () => false);
+    this.activar(() => false);
+    this.escuchando = false;
+    this.avisoLejos.setVisible(false);
     for (const marca of this.marcas) marca.setAlpha(0);
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
     const antes = this.estado;
     this.estado = estado;
+    this.afina(estado.telas.filter((tela) => tela === 'nido').length / estado.telas.length);
     for (const evento of eventos) await this.representar(evento, antes);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }
@@ -285,7 +336,7 @@ export class CombateGuardiana extends Duelo {
     const { estado } = this;
     switch (evento.tipo) {
       case 'movido':
-        return this.andar(evento.a);
+        return this.andar(evento.a, antes);
       case 'recogida':
         this.afinador.actuar();
         sonido.efecto('tela');
@@ -295,7 +346,7 @@ export class CombateGuardiana extends Duelo {
         this.afinador.actuar();
         this.tweens.add({
           targets: tela,
-          x: NIDO.x + (evento.tela - 1) * 34,
+          x: NIDO.x + (evento.tela - 0.5) * 48,
           y: NIDO.y - 20,
           scale: 0.7 / DENSIDAD,
           duration: 380,
@@ -338,10 +389,14 @@ export class CombateGuardiana extends Duelo {
         sonido.efecto('fallo');
         this.temple.poner(estado.temple);
         return this.esperar(400);
-      case 'golpeParado':
-        sonido.efecto('acierto');
-        this.onda(this.afinador.x, this.afinador.y - 60, COLOR.crema);
-        return this.esperar(420);
+      case 'plantada':
+        sonido.efecto('llamada');
+        return this.sentarCarcoma(lugar(evento.en) + 6, SUELO + 10);
+      case 'seLevanta':
+        return this.levantarCarcoma();
+      case 'llevado':
+        sonido.efecto('llamada');
+        return this.llevarEnZancos(lugar(evento.a));
       case 'turnoTerminado':
         return this.esperar(60);
       case 'victoria':
@@ -351,13 +406,9 @@ export class CombateGuardiana extends Duelo {
     }
   }
 
-  private async andar(puesto: number): Promise<void> {
-    const x = lugar(puesto);
-    this.afinador.mirarA(x);
-    this.afinador.andar();
-    this.tweens.add({ targets: this.afinador, x, duration: 330 });
-    await this.esperar(340);
-    this.afinador.parar();
+  private async andar(puesto: number, antes: EstadoAcecho): Promise<void> {
+    const lejos = Math.abs(puesto - antes.puesto) > 1;
+    await this.desplazar(lugar(puesto), lejos ? 430 : 330, lejos);
     // De puntillas detrás de la columna.
     if (escondido(this.estado, puesto)) sonido.efecto('boton');
   }
