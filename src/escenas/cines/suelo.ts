@@ -1,10 +1,13 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
+import { Afinador } from '../../graficos/Afinador';
 import { cambiarPieza, COLOR, DENSIDAD, type NombrePieza } from '../../graficos/piezas';
 import type { Cine, Guion } from '../Cine';
 
 const ALZADO = { x: 1230, y: 640 };
 const MORADO = 0x6a5a8c;
+const LOBO = { y: 1160, tamano: 1.15, sombra: 0xb0a2c4 };
 const VECINOS: readonly (readonly [NombrePieza, number, number])[] = [
   ['aguadora', 820, 0.62],
   ['minero', 940, 0.8],
@@ -18,6 +21,7 @@ const VECINOS: readonly (readonly [NombrePieza, number, number])[] = [
 
 /** Cierre del segundo acto: el suelo del barrio abre los ojos y se levanta. */
 export const suelo: Guion = {
+  grupo: 'barrio2',
   fondos: [
     'fondo_fuelles_lejos',
     'fondo_fuelles',
@@ -31,6 +35,7 @@ export const suelo: Guion = {
     'ciudad_luces_b',
     'ciudad_luces_c',
     'fondo_abismo',
+    'lobo_cabeza',
   ],
   async contar(cine) {
     await parpados(cine);
@@ -38,6 +43,7 @@ export const suelo: Guion = {
     else await quedarse(cine);
     await soplo(cine);
     await abajo(cine);
+    await culpa(cine);
   },
 };
 
@@ -58,9 +64,11 @@ async function parpados(cine: Cine): Promise<void> {
     montarPlaza(cine, true);
     panza = cine.poner(1230, 560, 'panza');
     for (const [nombre, x, tamano] of VECINOS) vecinos.push(cine.poner(x, 512, nombre, tamano));
-    for (const x of [1080, 1380]) ojos.push(cine.poner(x, 640, 'parpado_cara_no', 0.95).setAlpha(0));
+    for (const x of [1080, 1380])
+      ojos.push(cine.poner(x, 640, 'parpado_cara_no', 0.95).setAlpha(0));
     cine.encuadre({ x: 1230, y: 380, zoom: 1.04 }, { x: 1230, y: 476, zoom: 1.5 }, 4800);
   });
+  await cine.decir(RELATO.suelo.ojos);
   for (let i = 0; i < 2; i++) {
     sonido.efecto('inspira');
     cine.sacudir(700, 0.004 + i * 0.003);
@@ -130,8 +138,9 @@ async function subir(cine: Cine, bostezo: Phaser.GameObjects.Image): Promise<voi
 async function quedarse(cine: Cine): Promise<void> {
   let bostezo!: Phaser.GameObjects.Image;
   await cine.plano(() => (bostezo = alzar(cine, 'bostezo_alzado')));
+  await cine.decir(RELATO.suelo.pulmon);
   await subir(cine, bostezo);
-  sonido.concierto(2);
+  sonido.concierto(2, 2);
   for (let i = 0; i < 3; i++) {
     cine.tweens.add({
       targets: bostezo,
@@ -158,13 +167,21 @@ async function marcharse(cine: Cine): Promise<void> {
     cine.poner(ALZADO.x, 560, 'hueco_plaza');
     for (const [i, [nombre, , tamano]] of VECINOS.entries()) {
       const vecino = cine.poner(800 + i * 96, 662 + (i % 2) * 10, nombre, tamano * 1.1);
-      cine.tweens.add({ targets: vecino, y: '-=22', duration: 280, yoyo: true, repeat: -1, delay: i * 70 });
+      cine.tweens.add({
+        targets: vecino,
+        y: '-=22',
+        duration: 280,
+        yoyo: true,
+        repeat: -1,
+        delay: i * 70,
+      });
     }
     const luz = cine.poner(2080, 380, 'destello', 14).setTint(0xfff0c8).setBlendMode('ADD');
     cine.tweens.add({ targets: luz, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
     bostezo = cine.poner(1500, 560, 'bostezo_anda', 1.5);
     cine.encuadre({ x: 1200, y: 380, zoom: 1.02 }, { x: 1540, y: 400, zoom: 1.12 }, 5200);
   });
+  await cine.decir(RELATO.suelo.libre);
   for (let i = 0; i < 5; i++) {
     cine.tweens.add({ targets: bostezo, x: '+=150', duration: 620, ease: 'Sine.inOut' });
     cine.tweens.add({ targets: bostezo, y: 530, angle: 3, duration: 310, yoyo: true });
@@ -196,8 +213,9 @@ async function soplo(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 640, y: 460, zoom: 1.4 }, { x: 640, y: 270, zoom: 1.25 }, 4200);
   });
+  await cine.decir(RELATO.suelo.aire);
   sonido.efecto('soplido');
-  sonido.concierto(1);
+  sonido.concierto(1, 2);
   await cine.esperar(3600);
 }
 
@@ -205,19 +223,34 @@ async function soplo(cine: Cine): Promise<void> {
 async function abajo(cine: Cine): Promise<void> {
   let maestra!: Phaser.GameObjects.Image;
   let lechera!: Phaser.GameObjects.Image;
+  let lobo!: Phaser.GameObjects.Image;
   await cine.plano(() => {
     cine.poner(0, 0, 'fondo_abismo');
+    lobo = cine
+      .poner(640, LOBO.y + 60, 'lobo_cabeza', LOBO.tamano)
+      .setTint(LOBO.sombra)
+      .setAlpha(0);
     cine.meter(cine.add.rectangle(640, 1010, 210, 12, 0x2a1b0e));
     maestra = cine.poner(630, 1004, 'maestra_jiron', 0.85);
     lechera = cine.poner(700, 1004, 'lechera', 0.8);
-    cine.encuadre({ y: 700, zoom: 1.1 }, { y: 1010, zoom: 1.35 }, 5600);
+    cine.encuadre({ y: 700, zoom: 1.1 }, { y: 1060, zoom: 1.3 }, 5600);
   }, 700);
+  await cine.decir(RELATO.suelo.duele);
   sonido.callar();
-  await cine.esperar(1500);
+  // De lo oscuro asoman dos orejas y una cabeza más grande que una casa.
+  cine.tweens.add({ targets: lobo, alpha: 1, y: LOBO.y, duration: 1900, ease: 'Sine.out' });
+  await cine.esperar(2100);
   sonido.efecto('aullido');
   cine.sacudir(2900, 0.01);
+  cine.tweens.add({
+    targets: lobo,
+    angle: { from: -5, to: 5 },
+    duration: 240,
+    yoyo: true,
+    repeat: 5,
+  });
   for (let i = 0; i < 6; i++) {
-    cine.onda(640, 1330, MORADO, 24, 1800);
+    cine.onda(640, LOBO.y, MORADO, 20, 1800);
     if (i === 1) {
       // Se tapa como puede con lo que le queda de capa.
       cine.tweens.add({ targets: maestra, scaleY: 0.72 / DENSIDAD, angle: -10, duration: 260 });
@@ -226,6 +259,7 @@ async function abajo(cine: Cine): Promise<void> {
     await cine.esperar(480);
   }
   cine.tweens.add({ targets: maestra, scaleY: 0.85 / DENSIDAD, angle: 0, duration: 700 });
+  cine.tweens.add({ targets: lobo, angle: 0, y: LOBO.y + 30, duration: 900, ease: 'Sine.inOut' });
   await cine.esperar(700);
   // Mira atrás un momento, y sigue bajando con la cena.
   maestra.setFlipX(true);
@@ -240,4 +274,23 @@ async function abajo(cine: Cine): Promise<void> {
   });
   sonido.efecto('latido');
   await cine.esperar(1300);
+}
+
+/** Arriba, él también lo ha oído. Mira el diapasón, que es lo que hace sonar la ciudad. */
+async function culpa(cine: Cine): Promise<void> {
+  let afinador!: Afinador;
+  await cine.plano(() => {
+    montarPlaza(cine, true);
+    afinador = cine.meter(new Afinador(cine, 760, 640).setScale(1.5).llevarDiapason());
+    cine.meter(cine.add.rectangle(1100, 360, 3400, 1700, 0x1c1838, 0.38));
+    cine.encuadre({ x: 760, y: 440, zoom: 1.4 }, { x: 770, y: 490, zoom: 1.9 }, 5200);
+  });
+  await cine.decir(RELATO.suelo.culpa);
+  sonido.efecto('latido');
+  await cine.esperar(700);
+  cine.onda(770, 700, MORADO, 8, 1300);
+  await afinador.hacer('susto');
+  await cine.esperar(900);
+  await afinador.hacer('duda');
+  await cine.esperar(900);
 }

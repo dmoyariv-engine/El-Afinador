@@ -61,10 +61,6 @@ describe('la respiración', () => {
       'turnoTerminado',
     ]);
     expect(paso.estado).toMatchObject({ sitio: 1, temple: 4 });
-    expect(jugar({ ...estado, golpeParado: true }, ESPERAR)).toMatchObject({
-      temple: 5,
-      golpeParado: false,
-    });
   });
 
   it('con el temple a 0 termina y no admite más acciones', () => {

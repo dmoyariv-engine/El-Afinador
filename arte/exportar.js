@@ -32,19 +32,10 @@ const PIEZAS = {
   chirridos: [[-270, -60, 270, 60], chirridos],
   sombra: [[-190, -36, 190, 36], sombraSuelo],
 
-  caja: [[-46, -62, 46, 10], cajaHerramientas],
-  afinador_cuerpo: [[-34, -84, 36, 8], cuerpoSolo],
-  afinador_cabeza: [[-32, -104, 38, 22], cabezaAfinador],
-  afinador_mano: [[-26, -8, 8, 34], manoCadera],
-  afinador_mano_alta: [[-26, -52, 8, 8], manoAlta],
-  afinador_mano_cara: [[-10, -24, 38, 20], manoCara],
   ...Object.fromEntries(
-    Object.entries(CARAS).map(([cual, dibujo]) => [`cara_${cual}`, [[-22, -46, 38, 22], dibujo]]),
+    Object.entries(PROTAGONISTA.piezas).map(([nombre, pieza]) => [`af_${nombre}`, pieza]),
   ),
-  afinador_bufanda: [[-40, -12, 10, 14], bufanda],
-  afinador_brazo: [[-10, -72, 64, 14], brazoMazo],
-
-  afinador_pierna: [[-12, -8, 18, 34], pierna],
+  afinador_cabeza: [[-32, -86, 46, 22], cabezaAfinador],
 
   nota_a: [[-16, -28, 20, 20], notaSuelta(false)],
   nota_b: [[-26, -28, 20, 22], notaSuelta(true)],
@@ -146,7 +137,6 @@ const PIEZAS = {
   vecino: [[-44, -68, 44, 32], vecino],
   jaula: [[-72, -10, 72, 166], jaula],
   fuelle: [[-70, -42, 68, 42], fuelle],
-  gorro: [[-32, -104, 36, -18], gorro],
 
   fondo_pasarela: [[0, 0, 1280, 720], fondoPasarela],
   viga: [[-250, -34, 250, 34], viga],
@@ -182,7 +172,7 @@ const PIEZAS = {
   montacargas: [[-68, -466, 68, 6], montacargas],
   trampilla: [[-98, -28, 98, 30], trampilla],
   carbonera: [[-86, -70, 86, 52], carbonera],
-  escala: [[-34, -4, 34, 342], escala],
+  escala: [[-44, -4, 44, 342], escala],
   cano_recta: [[-56, -56, 56, 56], canoRecta],
   cano_codo: [[-56, -56, 56, 56], canoCodo],
   cano_costra: [[-48, -48, 48, 48], costra],
@@ -267,14 +257,15 @@ const PIEZAS = {
   capsula: [[-68, -206, 68, 10], capsula(false)],
   capsula_llena: [[-68, -206, 68, 10], capsula(true)],
   hilo: [[-46, -530, 64, 50], hilo],
-  afinador_sentado: [[-76, -240, 60, 8], sentado(false)],
-  afinador_mira: [[-90, -240, 60, 8], sentado(true)],
+  afinador_sentado: [[-76, -240, 60, 66], sentado(false)],
+  afinador_mira: [[-90, -240, 60, 66], sentado(true)],
   maestra: [[-64, -250, 74, 12], () => maestra(1)],
   maestra_corta: [[-64, -250, 74, 12], () => maestra(0.45)],
   maestra_jiron: [[-64, -250, 74, 12], () => maestra(0.1)],
   lechera: [[-40, -108, 40, 12], lechera],
   cachorro_si: [[-90, -156, 110, 14], cachorro(true)],
   cachorro_no: [[-90, -156, 110, 14], cachorro(false)],
+  lobo_cabeza: [[-330, -250, 330, 130], cabezaLobo],
   cuenco_si: [[-48, -38, 48, 12], cuenco(true)],
   cuenco_no: [[-48, -38, 48, 12], cuenco(false)],
   nino: [[-60, -92, 44, 10], () => nino(false)],
@@ -392,6 +383,122 @@ const PIEZAS = {
   vineta_bostezo_pulmon: [[-206, -164, 212, 170], vinetaBPulmon],
   vineta_bostezo_libre: [[-206, -164, 212, 170], vinetaBLibre],
 
+  // Tercer barrio
+  fondo_muralla: [[0, 0, 1280, 720], fondoMuralla],
+  boca_adarve: [[-62, -60, 62, 60], bocaAdarve],
+  sordina_tapon: [[-50, -48, 50, 64], sordinaTapon],
+  trompeta_puente: [[-40, -72, 570, 134], trompetaPuente],
+  fondo_patio: [[0, 0, 1920, 720], fondoPatio],
+  fondo_patio_lejos: [[0, 0, 1600, 720], fondoPatioLejos],
+  soldado: [[-46, -186, 46, 16], soldado],
+  soldado_brazo: [[-12, -8, 12, 48], soldadoBrazo],
+  llave_cuerda: [[-27, -14, 27, 14], llaveCuerda],
+  vara_toques: [[-38, -252, 38, 14], varaToques],
+  aro_rojo: [[-30, -16, 30, 16], aroToque('#b8402c')],
+  aro_azul: [[-30, -16, 30, 16], aroToque('#3f7a9a')],
+  reja_patio: [[-98, -296, 98, 12], rejaPatio],
+  canon_patio: [[-88, -90, 96, 16], canonPatio],
+  curena_flores: [[-80, -146, 84, 16], curenaFlores],
+  horca_campana: [[-40, -262, 104, 14], horcaCampana],
+  campana_alarma: [[-50, -12, 50, 108], campanaAlarma],
+  muro_grietas: [[-100, -340, 100, 0], muroGrietas],
+  muro_boquete: [[-160, -326, 160, 44], muroBoquete],
+  fondo_banda: [[0, 0, 1280, 720], fondoBanda],
+  director_dormido: [[-76, -200, 104, 16], director(false)],
+  director_despierto: [[-76, -200, 104, 16], director(true)],
+  tubaza: [[-160, -322, 126, 20], tubaza],
+  valvula_tuba: [[-20, -34, 20, 18], valvulaTuba],
+  bulto_tuba: [[-32, -32, 32, 32], bultoTuba],
+  pizarra_pistones: [[-130, -214, 130, 12], pizarraPistones],
+  corneta_grande: [[-224, -88, 236, 74], cornetaGrande],
+  piston_alto: [[-30, -60, 30, 12], pistonCorneta(false)],
+  piston_bajo: [[-52, -68, 52, 36], pistonCorneta(true)],
+  fondo_palomar: [[0, 0, 1280, 720], fondoPalomar],
+  pio_diapason: [[-54, -60, 100, 52], pioAsoma(true)],
+  pio_asoma: [[-54, -60, 100, 52], pioAsoma(false)],
+  tapa_nido: [[-60, -58, 60, 60], tapaNido],
+  gorro_red: [[-62, 12, 64, 96], gorroRed],
+  nido_tesoro: [[-98, -72, 98, 18], nidoTesoro],
+  fondo_fundicion: [[0, 0, 1280, 720], fondoFundicion],
+  paleta_colada: [[-42, -34, 36, 44], paletaColada],
+  cazo_cobre: [[-84, -108, 84, 60], cazoColada('#f0893c', '#ff9a4a')],
+  cazo_estano: [[-84, -108, 84, 60], cazoColada('#e6ecea', '#cfe4f0')],
+  molde_0: [[-74, -42, 74, 42], moldeColada(0)],
+  molde_1: [[-74, -42, 74, 42], moldeColada(1)],
+  molde_2: [[-74, -42, 74, 42], moldeColada(2)],
+  molde_3: [[-74, -42, 74, 42], moldeColada(3)],
+  cubeta: [[-38, -14, 38, 56], cubeta],
+  tornillo_banco: [[-60, -152, 42, 8], tornilloBanco],
+  lengueta_grande: [[-226, -546, 160, 16], lenguetaGrande],
+  rasqueta: [[-42, -10, 42, 18], rasqueta],
+  fondo_torre: [[0, 0, 1280, 720], fondoTorre],
+  soporte_torre: [[-40, -36, 40, 36], soporteTorre],
+  espejo_torre: [[-44, -44, 44, 44], espejoTorre],
+  prisma_torre: [[-44, -44, 44, 44], prismaTorre],
+  espejo_fijo: [[-44, -44, 44, 44], espejoFijo],
+  muro_torre: [[-50, -44, 50, 44], muroTorre],
+  ventana_torre_si: [[-112, -112, 112, 112], ventanaTorre(true)],
+  ventana_torre_no: [[-38, -52, 38, 48], ventanaTorre(false)],
+  caja_espejos: [[-164, -30, 164, 52], cajaEspejos],
+  fondo_bastion: [[0, 0, 1280, 720], fondoBastion],
+  cajon_patio: [[-48, -46, 48, 46], cajonPatio],
+  estatua_patio: [[-44, -112, 44, 42], estatuaPatio],
+  platillo_pie: [[-38, -98, 38, 14], platilloPie],
+  platillo_disco: [[-52, -20, 52, 18], platilloDisco],
+  grieta_bastion: [[-30, -50, 30, 50], grietaBastion],
+  escombros: [[-76, -36, 76, 40], escombros],
+  escala_cuerda: [[-32, -12, 32, 184], escalaCuerda],
+  trompeton_cuerpo: [[-66, -118, 66, 14], trompetonCuerpo],
+  trompeton_brazo: [[-26, -10, 14, 66], trompetonBrazo],
+  trompeton_bocina: [[-6, -62, 122, 60], trompetonBocina],
+  trompeton_lengua: [[62, -14, 120, 14], trompetonLengua],
+  trompeton_cabeza: [[-40, -88, 40, 36], trompetonCabeza('loca')],
+  trompeton_cabeza_triste: [[-40, -88, 40, 36], trompetonCabeza('triste')],
+  trompeton_cabeza_afinada: [[-40, -88, 40, 36], trompetonCabeza('afinada')],
+  fondo_rebote: [[0, 0, 1280, 720], fondoRebote],
+  plancha: [[-54, -50, 54, 52], planchaRebote],
+  tarima: [[-62, -28, 62, 38], tarimaRebote],
+  cristal: [[-48, -50, 48, 50], cristalVidriera(false)],
+  cristal_roto: [[-48, -50, 48, 50], cristalVidriera(true)],
+  fondo_fuera: [[0, 0, 1280, 1500], fondoFuera],
+  corneta: [[-52, -26, 54, 26], cornetaObjeto],
+  molde: [[-50, -26, 50, 28], moldeObjeto],
+  lengueta: [[-20, -46, 20, 46], lenguetaObjeto],
+  plomada: [[-18, -54, 18, 46], plomadaObjeto],
+  tulipa: [[-38, -34, 38, 36], tulipaObjeto],
+  morrion: [[-32, -72, 32, 20], morrionObjeto],
+  vineta_metal_canones: [[-206, -164, 212, 170], vinetaCanones],
+  vineta_metal_campana: [[-206, -164, 212, 170], vinetaCampanaFunde],
+  vineta_trompeton_seQueda: [[-206, -164, 212, 170], vinetaTQueda],
+  vineta_trompeton_acompana: [[-206, -164, 212, 170], vinetaTAcompana],
+  pista_trompeton: [[-46, -46, 62, 46], () => en(-6, 12, 0.62, () => (trompetonBocina(), trompetonCabeza('loca')()))],
+  pista_trompeta: [[-48, -48, 48, 48], () => en(0, 0, 0.74, bocaAdarve)],
+  pista_sordina: [[-40, -40, 40, 44], () => en(0, 0, 0.74, sordinaTapon)],
+  pista_soldado: [[-26, -52, 26, 50], () => en(0, 44, 0.5, soldado)],
+  pista_tuba: [[-50, -52, 50, 50], () => en(4, 44, 0.29, tubaza)],
+  pista_banderas: [[-30, -56, 30, 50], () => en(0, 46, 0.4, () => (varaToques(), en(0, -82, 1, aroToque('#b8402c')), en(0, -166, 1, aroToque('#3f7a9a'))))],
+  pista_horno: [[-48, -50, 48, 48], () => (en(0, 42, 0.62, fuego), en(0, -8, 0.42, cazoColada('#f0893c', '#ff9a4a')))],
+  pista_cazo: [[-46, -56, 46, 34], () => en(0, 6, 0.5, cazoColada('#f0893c', '#ff9a4a'))],
+  pista_platillo: [[-44, -56, 44, 46], () => en(0, 40, 0.86, () => (platilloPie(), en(0, -96, 1, platilloDisco)))],
+  pista_grieta: [[-44, -52, 44, 50], () => (pieza(rec(-38, -44, 76, 88, 2), { base: '#8c6a54', tex: ['mancha', 'grano'], borde: 5, tinta: 2.4 }), en(0, 0, 0.9, grietaBastion))],
+  pista_canon: [[-46, -44, 50, 26], () => en(0, 18, 0.5, canonPatio)],
+  boton_corneta: [[-80, -80, 80, 84], placa(60, '#5a3a24', 'corneta')],
+  boton_molde: [[-80, -80, 80, 84], placa(60, '#54603a', 'molde')],
+  boton_lengueta: [[-80, -80, 80, 84], placa(60, '#4a5560', 'lengueta')],
+  boton_plomada: [[-80, -80, 80, 84], placa(60, '#5b6a55', 'plomada')],
+  boton_tulipa: [[-80, -80, 80, 84], placa(60, '#4a5560', 'tulipa')],
+  boton_morrion: [[-80, -80, 80, 84], placa(60, '#7a4a3a', 'morrion')],
+  boton_voz: [[-80, -80, 80, 84], placaHabilidad('voz')],
+  chapa_voz: [[-8, -8, 8, 8], chapa('voz')],
+  boton_trompeton: [[-80, -80, 80, 84], placaCompanero('trompeton')],
+  mini_muralla: [[-96, -56, 96, 56], mini(fondoMuralla)],
+  mini_patio: [[-96, -56, 96, 56], mini(() => (fondoPatioLejos(), fondoPatio()), [380, 60, 1000, 583])],
+  mini_banda: [[-96, -56, 96, 56], mini(fondoBanda)],
+  mini_palomar: [[-96, -56, 96, 56], mini(fondoPalomar)],
+  mini_fundicion: [[-96, -56, 96, 56], mini(fondoFundicion)],
+  mini_torre: [[-96, -56, 96, 56], mini(fondoTorre)],
+  mini_bastion: [[-96, -56, 96, 56], mini(fondoBastion)],
+
   panel: [[-474, -290, 474, 290], panel],
   texto_ajustes: [[-160, -44, 160, 44], rotuloTexto('Ajustes', 56, 'center', 1)],
   texto_pausa: [[-140, -44, 140, 44], rotuloTexto('Pausa', 56, 'center', 1)],
@@ -428,6 +535,15 @@ const PIEZAS = {
   recuerdo_suelo: [
     [-124, -72, 124, 72],
     mini(() => (fondoFuellesLejos(), c.translate(-560, 0), fondoFuelles(), fuellesLuces()), [100, 10, 1080, 620], 244, 140),
+  ],
+  recuerdo_fuera: [[-124, -72, 124, 72], mini(fondoFuera, [220, 330, 840, 488], 244, 140)],
+  recuerdo_heraldo: [
+    [-124, -72, 124, 72],
+    mini(() => (fondoBastion(), c.translate(640, 590), c.scale(2, 2), trompetonCuerpo(), c.translate(0, -136), trompetonBocina(), trompetonCabeza('triste')), [220, 130, 840, 488], 244, 140),
+  ],
+  recuerdo_puentes: [
+    [-124, -72, 124, 72],
+    mini(() => (fondoCiudad(), c.translate(0, 440), c.scale(1.3, 1.3), trompetaPuente()), [60, 160, 840, 488], 244, 140),
   ],
   mini_llegada: [[-96, -56, 96, 56], mini(fondoLlegada)],
   mini_calle: [
@@ -481,6 +597,8 @@ const PIEZAS = {
   boton_bostezar: [[-80, -80, 80, 84], placa(60, '#7a4a3a', 'bostezar')],
   boton_palmada: [[-80, -80, 80, 84], placa(60, '#7a4a3a', 'palmada')],
   boton_mapa: [[-80, -80, 80, 84], placa(60, '#4d6a62', 'mapa')],
+  boton_libreta: [[-80, -80, 80, 84], placa(60, '#7a3a2a', 'libreta')],
+  fondo_libreta: [[0, 0, 1280, 720], fondoLibreta],
   boton_diapason: [[-80, -80, 80, 84], placa(60, '#6b7a4a', 'diapason')],
   boton_fuelle: [[-80, -80, 80, 84], placa(60, '#8c3d22', 'fuelle')],
   boton_golpear: [[-80, -80, 80, 84], placa(60, '#b4562a', 'mazo')],
@@ -488,6 +606,32 @@ const PIEZAS = {
   boton_silenciar: [[-80, -80, 80, 84], placa(60, '#a8922c', 'silencio')],
   boton_usarEscenario: [[-80, -80, 80, 84], placa(60, '#77497f', 'palanca')],
   boton_escuchar: [[-80, -80, 80, 84], placa(60, '#5d4a30', 'oreja')],
+  ...Object.fromEntries(['tapa', 'lleva', 'gira', 'llena', 'alumbra'].map((h) => ['oficio_' + h, [[-36, -36, 36, 38], oficio(h)]])),
+  boton_oreja: [[-80, -80, 80, 84], placaHabilidad('oreja')],
+  chapa_oreja: [[-8, -8, 8, 8], chapa('oreja')],
+  boton_zancada: [[-80, -80, 80, 84], placaHabilidad('zancada')],
+  chapa_zancada: [[-8, -8, 8, 8], chapa('zancada')],
+  boton_quieto: [[-80, -80, 80, 84], placaHabilidad('quieto')],
+  chapa_quieto: [[-8, -8, 8, 8], chapa('quieto')],
+  boton_chispa: [[-80, -80, 80, 84], placaHabilidad('chispa')],
+  chapa_chispa: [[-8, -8, 8, 8], chapa('chispa')],
+  boton_aguante: [[-80, -80, 80, 84], placaHabilidad('aguante')],
+  chapa_aguante: [[-8, -8, 8, 8], chapa('aguante')],
+  boton_carcoma: [[-80, -80, 80, 84], placaCompanero('carcoma')],
+  boton_zancuda: [[-80, -80, 80, 84], placaCompanero('zancuda')],
+  boton_guardiana: [[-80, -80, 80, 84], placaCompanero('guardiana')],
+  boton_polillas: [[-80, -80, 80, 84], placaCompanero('polillas')],
+  boton_aceite: [[-80, -80, 80, 84], placa(60, '#54603a', 'aceite')],
+  boton_hierro: [[-80, -80, 80, 84], placa(60, '#4a5560', 'hierro')],
+  boton_pano: [[-80, -80, 80, 84], placa(60, '#5b6a55', 'pano')],
+  boton_vela: [[-80, -80, 80, 84], placa(60, '#5a3a24', 'vela')],
+  aceite: [[-32, -44, 32, 38], aceiteObjeto],
+  hierro: [[-34, -66, 34, 14], cunaHierro],
+  pano: [[-46, -34, 46, 36], panoObjeto],
+  cubo: [[-38, -8, 38, 76], cuboAguadora],
+  racha: [[-30, -86, 40, 70], racha],
+  tablon_hueco: [[-50, -52, 46, 56], tablonHueco],
+  cubo_agua: [[-34, 12, 34, 38], cuboLleno],
   boton_jugar: [[-112, -112, 112, 116], placa(90, '#a8702c', 'jugar')],
   liston: [[-122, -14, 122, 14], liston],
   temple_si: [[-22, -8, 22, 50], clavija(true)],
@@ -504,6 +648,7 @@ const PIEZAS = {
   pista_inflarse: [[-48, -48, 48, 48], retrato('inflarse')],
   pista_aflojarse: [[-48, -48, 48, 48], retrato('aflojarse')],
   pista_chirriar: [[-48, -48, 48, 48], retrato('chirriar')],
+  pista_embestir: [[-48, -48, 48, 48], retrato('embestir')],
   flecha: [[-16, -14, 20, 14], flecha],
   bucle: [[-124, -14, 118, 32], bucle],
   mano: [[-20, -96, 96, 16], mano],
@@ -512,28 +657,41 @@ const PIEZAS = {
 
 /** Se guardan sueltas y cada escena carga las suyas. Las demás piezas van juntas en hojas. */
 const esLamina = (nombre) =>
-  nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo|fuelles_luces|panza|bostezo_alzado|bostezo_suelto|hueco_plaza|andamio)$/.test(nombre);
+  nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo|lobo_cabeza|fuelles_luces|panza|bostezo_alzado|bostezo_suelto|hueco_plaza|andamio)$/.test(nombre);
+
+/** Las del protagonista se ven casi siempre ampliadas: llevan más píxeles (FINURA, en graficos/Afinador.ts). */
+const FINURA = 1.5;
+const pixelesDe = (nombre) => S * (nombre.startsWith('af_') ? FINURA : 1);
 
 function medidas() {
   return Object.entries(PIEZAS).map(([nombre, [[x0, y0, x1, y1]]]) => ({
     nombre,
     lamina: esLamina(nombre),
-    w: Math.round((x1 - x0) * S),
-    h: Math.round((y1 - y0) * S),
+    w: Math.round((x1 - x0) * pixelesDe(nombre)),
+    h: Math.round((y1 - y0) * pixelesDe(nombre)),
     origen: [-x0 / (x1 - x0), -y0 / (y1 - y0)].map((v) => +v.toFixed(5)),
   }));
+}
+
+/** Semilla por nombre: cambiar una pieza no altera las demás. */
+function semillaDe(nombre) {
+  return [...nombre].reduce((s, l) => (s * 31 + l.charCodeAt(0)) | 0, 7);
 }
 
 function lienzoDe(nombre) {
   const [[x0, y0, x1, y1], dibujar] = PIEZAS[nombre];
   const lienzo = document.createElement('canvas');
-  lienzo.width = Math.round((x1 - x0) * S);
-  lienzo.height = Math.round((y1 - y0) * S);
+  lienzo.width = Math.round((x1 - x0) * pixelesDe(nombre));
+  lienzo.height = Math.round((y1 - y0) * pixelesDe(nombre));
   c = lienzo.getContext('2d');
+  if (nombre.startsWith('af_')) {
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(lienzoAf(nombre.slice(3)), 0, 0, lienzo.width, lienzo.height);
+    return lienzo;
+  }
   c.scale(S, S);
   c.translate(-x0, -y0);
-  // Semilla por nombre: cambiar una pieza no altera las demás.
-  sem = [...nombre].reduce((s, l) => (s * 31 + l.charCodeAt(0)) | 0, 7);
+  sem = semillaDe(nombre);
   dibujar();
   return lienzo;
 }
@@ -548,5 +706,16 @@ function dibujarHoja({ lado, alto, suyas }) {
   const pincel = hoja.getContext('2d');
   for (const [nombre, [, x, y]] of suyas) pincel.drawImage(lienzoDe(nombre), x, y);
   return hoja.toDataURL('image/webp', 0.9);
+}
+
+/** Icono del juego: el afinador asomado a la boca de un tubo. Lo que importa cabe en el círculo central. */
+function dibujarIcono(lado) {
+  const lienzo = document.createElement('canvas');
+  lienzo.width = lienzo.height = lado;
+  c = lienzo.getContext('2d');
+  c.scale(lado / 200, lado / 200);
+  sem = 41;
+  icono();
+  return lienzo.toDataURL('image/png');
 }
 window.listo = true;

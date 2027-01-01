@@ -8,8 +8,13 @@ Lo que hay construido en el primer barrio, pantalla a pantalla, con sus solucion
 - **Tocar la caja de herramientas:** salen las herramientas y los objetos. Se toca uno y después dónde usarlo.
 - **Tocar al afinador:** piensa una viñeta con una pista, cada vez más clara. Si se insiste, una mano señala qué tocar. Al llegar a un sitio nuevo no señala nada: primero deja explorar.
 - **Tocar un pájaro, un reloj o la ropa tendida:** se mueve y suena. No sirve para nada más, y no hace falta.
-- **Mapa y pausa:** arriba a la derecha. El mapa lleva a cualquier zona ya visitada.
+- **Mapa, libreta y pausa:** arriba a la derecha. El mapa lleva a cualquier zona ya visitada. La libreta guarda lo que se busca, lo que se sabe de la historia y lo que se ha decidido.
+- **A qué se va:** al entrar en una pantalla, y cuando cambia, una tira lo dice un momento arriba a la izquierda.
+- **Antes de cada combate:** una ficha cuenta quién es la criatura, qué le ha pasado y qué hay que conseguir. En la pausa se puede volver a leer.
+- **Habilidades y compañeros:** están en la caja, como las herramientas. A un compañero también se le puede tocar a él y después dónde ayudar.
 - Fallar un puzle no castiga: algo gracioso ocurre y se vuelve a intentar.
+
+Las soluciones de este guion son las de siempre, que funcionan en cualquier partida. Las que dependen de lo aprendido y lo decidido están en [SISTEMAS.md](SISTEMAS.md).
 
 ## El menú
 - **Empezar** o **Continuar**, **Partida nueva** (pregunta antes de borrar), **Recuerdos** (las cinemáticas ya vistas) y **Ajustes** (música, efectos, vibración y menos movimiento).
@@ -73,8 +78,8 @@ La torre alumbra hacia donde hay ruido. Así se descubren los tres signos que fa
 - El campanario del medio no es un campanario. El **diapasón** a su lado lo despierta, y deja un paso al desván.
 
 ### 5. Galería
-El **diapasón** descubre tres tubos que comparten el aire: cada cuarto de vuelta le quita una onda a uno y se la pasa al siguiente. Hay que dejarlos a todos sin ondas.
-- Solución más corta: **cuarto tubo, dos veces; primero, tres; tercero, una**.
+El **diapasón** descubre tres tubos de distinto tamaño que se pasan el aire en corro: del cuarto al primero, del primero al tercero y del tercero al cuarto. Cada válvula sopla todo lo que le cabe al siguiente. Hay que dejarlos al unísono, con el aire en la marca de tiza de cada uno.
+- Solución más corta: **cuarto tubo, tercero, primero, tercero, cuarto, primero**.
 - En los otros dos tubos vive un vecino, que protesta.
 - Al parar el vapor, baja la jaula con el **fuelle**.
 
@@ -105,31 +110,33 @@ Vacío hasta que Zancuda despierta. **Combate 2: Zancuda.** Después, tercera de
 | | Carcoma | Zancuda | Guardiana |
 | --- | --- | --- | --- |
 | **Tipo** | Memoria | Posición | Sigilo |
-| **Qué se hace** | Aprender un patrón y responder a cada gesto | Moverse por siete tablas y tensar las cuatro patas | Llevar tres telas rojas al nido |
+| **Qué se hace** | Aprender un patrón y responder a cada gesto | Moverse por siete tablas y tensar las cuatro patas | Llevar dos telas rojas al nido |
 | **Qué se ve** | Los gestos ya aprendidos | Dónde va a pisar cada pata | Hacia dónde mirará después |
 | **Qué quita temple** | Fallar | Que una pata caiga encima; se suelta la última tensada | Que lo vea; la tela que llevaba queda donde estaba |
 | **La gracia** | Acertar sin escuchar | Una pata tensada ocupa su tabla para siempre, salvo que se afloje | Golpear un tubo hace ruido en el otro lado y atrae la mirada |
 | **Diapasón** | — | Enseña dos pasos por delante durante tres turnos | Hace ruido donde se elija |
 | **Fuelle** | — | Zancuda no da el siguiente paso | Apaga su farol un turno |
 
+Cada criatura afinada enseña una habilidad: Carcoma, **Oreja**; Zancuda, **Zancada**; la Guardiana, **Quieto**.
+
 Las reglas exactas están en `CLAUDE.md`.
 
 ## Las decisiones
-Se eligen entre viñetas y no se pueden deshacer. No hay opción buena ni mala.
+Cada opción enseña su viñeta, qué se gana y qué se pierde. Se toca una, se confirma y no se puede deshacer: después, una cinemática corta cuenta lo que ha provocado. No hay opción buena ni mala.
 
 | Decisión | Opciones | Qué cambia |
 | --- | --- | --- |
-| **Carcoma** | Se queda en la fragua | Hay fuego en la fragua. La caldera se enciende llevando un ascua |
-| | Acompaña | Enciende la caldera ella. Un uso más del fuelle en los combates 2 y 3 |
-| **Vapor** | A las casas | Los vecinos descuelgan una escala al desván. Una clavija más de temple en los combates 2 y 3 |
-| | Al órgano | Funciona el montacargas. Un uso más del diapasón en los combates 2 y 3 |
-| **Zancuda** | Se queda | Hace de puente. Para entrar en la cámara hay que traer la manivela del desván |
-| | Acompaña | Sube al afinador a la cámara por la claraboya. Para el primer golpe del combate 3 |
-| **Nido** | A una campana | Los polluelos se quedan en el barrio |
-| | Con el afinador | La Guardiana lo acompaña |
-| | En su tubo | Ese tubo no vuelve a sonar |
+| **Carcoma** | Se queda en la fragua | Hay fuego en la fragua: de allí salen un ascua para la caldera y una cuña de hierro, que sirve en la balanza y en la plaza |
+| | Acompaña | Enciende la caldera, ablanda el óxido, hace de peso y frena carros. En los combates se planta y guarda un sitio |
+| **Vapor** | A las casas | Los vecinos descuelgan una escala al desván. Una clavija más de temple en los combates. Dejan una vela en la mina |
+| | Al órgano | Funciona el montacargas. Un uso más del diapasón en los combates. Las campanas del desván zumban |
+| **Zancuda** | Se queda | Hace de puente. Para entrar en la cámara hay que traer la manivela del desván. La Aguadora cruza y lleva cubos al aljibe |
+| | Acompaña | Sube al afinador a la cámara por la claraboya. Alcanza el huevo y presta una rueda. En los combates, lleva al afinador a otro sitio |
+| **Nido** | A una campana | Los polluelos se quedan en el barrio. Sobra un paño rojo, que sirve en la Curtiduría |
+| | Con el afinador | La Guardiana lo acompaña y alumbra |
+| | En su tubo | Ese tubo no vuelve a sonar. Su aire baja por el pozo y aparta a las polillas |
 
-**Huevo:** si se le devuelve a la Guardiana antes del combate, no se pone nerviosa cuando faltan menos telas.
+**Huevo:** si se le devuelve a la Guardiana antes del combate, no se pone nerviosa cuando faltan menos telas. Si después viaja, acude dos veces en cada combate.
 
 ## Los objetos
 
@@ -141,3 +148,7 @@ Se eligen entre viñetas y no se pueden deshacer. No hay opción buena ni mala.
 | Ascua | Fragua, si Carcoma se queda | Caldera del sótano |
 | Manivela | Desván, al resolver las campanas | Reja del puente, si Zancuda se queda |
 | Huevo (opcional) | Repisa del desván | Dárselo a la Guardiana |
+| Aceite (opcional) | Detrás de la pared hueca del taller, que se oye con la Oreja | Lámparas del pozo |
+| Cuña de hierro (opcional) | Se forja en la fragua, si Carcoma se queda | Balanza de la pasarela y carros de la plaza |
+| Vela (opcional) | Primer tejado, con la Zancada | Mina de polvo |
+| Paño rojo (opcional) | Cámara, si el nido fue a una campana | Mesa de la Curtiduría |

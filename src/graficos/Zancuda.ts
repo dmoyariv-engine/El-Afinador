@@ -98,6 +98,7 @@ export class Zancuda extends Phaser.GameObjects.Container {
   private readonly cuerpo: Imagen;
   private readonly pendulo: Imagen;
   private readonly pupilas: readonly Imagen[];
+  private peso: Imagen | null = null;
   private readonly chirridos: Imagen;
   private readonly patas: readonly { muslo: Imagen; tibia: Imagen; pie: Imagen }[];
   private readonly nubes: readonly Imagen[];
@@ -121,7 +122,9 @@ export class Zancuda extends Phaser.GameObjects.Container {
     this.pendulo = pieza(scene, 0, -100, 'zpendulo');
     this.cuerpo = pieza(scene, 0, 0, this.postura.cuerpo);
     this.pupilas = [pieza(scene, 0, 0, 'pupila'), pieza(scene, 0, 0, 'pupila')];
-    this.chirridos = pieza(scene, 0, -110, 'chirridos').setScale(0.6 / DENSIDAD).setAlpha(0);
+    this.chirridos = pieza(scene, 0, -110, 'chirridos')
+      .setScale(0.6 / DENSIDAD)
+      .setAlpha(0);
     this.tronco = scene.add.container(0, 0, [
       this.pendulo,
       this.cuerpo,
@@ -145,6 +148,13 @@ export class Zancuda extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
+  /** Lleva colgada la plomada: ya no se le va el compás. */
+  aplomar(): this {
+    this.peso ??= pieza(this.scene, 0, 26, 'plomada').setScale(0.95 / DENSIDAD);
+    this.tronco.addAt(this.peso, 0);
+    return this;
+  }
+
   mostrar(nombre: keyof typeof POSTURAS): void {
     if (nombre === this.nombre) return;
     this.nombre = nombre;
@@ -153,7 +163,13 @@ export class Zancuda extends Phaser.GameObjects.Container {
     this.scene.tweens.chain({
       targets: this.tronco,
       tweens: [
-        { scaleX: 1.2, scaleY: 0.55, duration: 80, ease: 'Quad.in', onComplete: () => this.vestir() },
+        {
+          scaleX: 1.2,
+          scaleY: 0.55,
+          duration: 80,
+          ease: 'Quad.in',
+          onComplete: () => this.vestir(),
+        },
         { scaleX: 1, scaleY: 1, duration: 480, ease: 'Elastic.out' },
       ],
     });
@@ -180,6 +196,7 @@ export class Zancuda extends Phaser.GameObjects.Container {
     this.pendulo.y = this.nombre === 'aflojarse' ? -24 : -100;
     this.pendulo.rotation =
       this.nombre === 'chirriar' ? Math.sin(t * 40) * 0.5 : Math.sin(t * 3.4) * 0.42;
+    this.peso?.setRotation(-this.pendulo.rotation * 0.7);
     this.chirridos.setAlpha(this.nombre === 'chirriar' && Math.sin(t * 26) > -0.2 ? 1 : 0);
     const parpadeo = t % 3.1 < 0.12;
     this.pupilas.forEach((pupila, i) => {

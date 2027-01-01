@@ -1,11 +1,14 @@
 import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { BOSTEZO, type AlientoBostezo } from '../datos/criaturas';
-import { Afinador } from '../graficos/Afinador';
+import type { Recurso } from '../datos/objetos';
 import { Boton } from '../graficos/Boton';
+import { Cadena } from '../graficos/Cadena';
 import { sacudir } from '../graficos/efectos';
+import { Guardiana } from '../graficos/Guardiana';
 import { Marcador } from '../graficos/Marcador';
-import { cambiarPieza, COLOR, DENSIDAD, pieza, resplandor, type NombrePieza } from '../graficos/piezas';
+import { cambiarPieza, DENSIDAD, pieza, resplandor, type NombrePieza } from '../graficos/piezas';
+import { Polillas } from '../graficos/Polillas';
 import { zonaTactil } from '../graficos/zona';
 import { ayudas } from '../logica/partida';
 import {
@@ -14,13 +17,16 @@ import {
   iniciarPulmones,
   moverPulmones,
   planPulmones,
+  puedeChispa,
   puedeIrACompuerta,
+  puedeLlamarEnPulmones,
   puedeUsarEnPulmones,
   type AccionPulmones,
   type EstadoPulmones,
   type EventoPulmones,
 } from '../logica/pulmones';
-import { Duelo } from './Duelo';
+import { puedeQuieto } from '../logica/preparacion';
+import { dondeActua, Duelo } from './Duelo';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -39,6 +45,8 @@ const COLA = [
   { x: 66, y: 330, tamano: 1.02 },
   { x: 60, y: 238, tamano: 0.68 },
   { x: 52, y: 172, tamano: 0.5 },
+  // Esta solo la oye quien pega la oreja.
+  { x: 46, y: 122, tamano: 0.38 },
 ] as const;
 const BOCANADA_MS = 620;
 const LECCION = 4;
@@ -51,6 +59,8 @@ export class CombateBostezo extends Duelo {
   private pulmones!: readonly Imagen[];
   private cuentas!: readonly (readonly Phaser.GameObjects.Arc[])[];
   private valvas!: readonly Imagen[];
+  /** De cada compuerta cuelga una cadena para abrirla desde el suelo. */
+  private cadenas!: readonly Cadena[];
   private rastros!: readonly Imagen[];
   private marcas!: readonly Imagen[];
   private cola!: readonly Imagen[];
@@ -59,6 +69,7 @@ export class CombateBostezo extends Duelo {
   private pasar!: Boton;
   private ayuda!: Phaser.GameObjects.Zone;
   private jugadas = 0;
+  private escuchando = false;
 
   constructor() {
     super('bostezo', 'garganta', 'fondo_pulmones');
@@ -66,11 +77,14 @@ export class CombateBostezo extends Duelo {
 
   protected override montar(): void {
     this.jugadas = 0;
-    this.estado = iniciarPulmones(BOSTEZO, ayudas(this.partida));
+    this.escuchando = false;
+    this.estado = iniciarPulmones(BOSTEZO, ayudas(this.partida, this.equipo));
     this.aire = [...this.estado.pulmones];
     pieza(this, 0, 0, 'fondo_pulmones');
     this.marcas = COMPUERTA_X.map((x) =>
-      pieza(this, x, SUELO + 4, 'tabla_luz').setScale(0.72 / DENSIDAD).setAlpha(0),
+      pieza(this, x, SUELO + 4, 'tabla_luz')
+        .setScale(0.72 / DENSIDAD)
+        .setAlpha(0),
     );
     this.pulmones = PULMON_X.map((x, i) => {
       const pulmon = pieza(this, x, PULMON_Y, 'pulmon').setScale(this.tamano(i));
@@ -91,19 +105,20 @@ export class CombateBostezo extends Duelo {
           .setStrokeStyle(4, 0x2a120a),
       ),
     );
+    this.cadenas = COMPUERTA_X.map((x) => new Cadena(this, x, SUELO, COMPUERTA_Y));
     this.valvas = COMPUERTA_X.map((x, i) =>
       pieza(this, x, COMPUERTA_Y, this.estado.abiertas[i] ? 'valva_si' : 'valva_no'),
     );
     this.rastros = COMPUERTA_X.map((x) =>
-      pieza(this, x, COMPUERTA_Y, 'rastro').setScale(1.2 / DENSIDAD).setVisible(false),
+      pieza(this, x, COMPUERTA_Y, 'rastro')
+        .setScale(1.2 / DENSIDAD)
+        .setVisible(false),
     );
     this.toses = PULMON_X.map((x) => pieza(this, x, 210, 'peligro').setVisible(false));
     this.cola = COLA.map(({ x, y, tamano }) =>
       pieza(this, x, y, 'aliento_inspira').setScale(tamano / DENSIDAD),
     );
-    this.afinador = new Afinador(this, COMPUERTA_X[this.estado.sitio]!, SUELO)
-      .setScale(0.92)
-      .llevarDiapason();
+    this.afinador = this.ponerAfinador(COMPUERTA_X[this.estado.sitio]!, SUELO);
     this.aviso = pieza(this, 0, SUELO - 158, 'peligro').setVisible(false);
     this.contar();
 
@@ -114,7 +129,21 @@ export class CombateBostezo extends Duelo {
         this.tocarCompuerta(i),
       );
     });
-    this.ayuda = this.ponerAyuda(80, 110, () => this.senalarPlan());
+    this.ayuda = this.ponerAyuda(80, 110, {
+      peligro: () =>
+        moverPulmones(this.estado, { tipo: 'esperar' }).eventos.flatMap(
+          (evento): { x: number; y: number }[] => {
+            if (evento.tipo === 'tose') return [{ x: PULMON_X[evento.pulmon]!, y: 200 }];
+            if (evento.tipo !== 'arrastrado') return [];
+            return [{ x: COMPUERTA_X[this.estado.sitio]!, y: SUELO - 90 }];
+          },
+        ),
+      meta: () => {
+        const cual = dondeActua(planPulmones(this.estado), this.estado.sitio);
+        return cual === null ? null : { x: COMPUERTA_X[cual]!, y: COMPUERTA_Y };
+      },
+      jugada: () => this.senalarPlan(),
+    });
     this.pasar = new Boton(this, 1216, 420, {
       icono: 'esperar',
       lado: 112,
@@ -122,18 +151,92 @@ export class CombateBostezo extends Duelo {
       alPulsar: () => void this.jugar({ tipo: 'esperar' }),
     });
     // Abajo a la derecha y en dos filas: en otro sitio taparían el tercer pulmón o la última tabla.
-    const { herramientas } = this.estado;
-    const x = 1222 - (Math.min(herramientas.length, 2) - 1) * 118;
-    this.ponerUtiles(
-      herramientas,
-      x,
-      548,
-      (herramienta) => void this.jugar({ tipo: 'usar', herramienta }),
-      2,
-    );
+    this.ponerRecursos(this.utiles(), 1104, 548, (recurso) => this.usar(recurso), { porFila: 2 });
+    this.ponerRecursos(this.estado.companeros, 70, 672, (quien) => this.usar(quien), { paso: 106 });
   }
 
-  override update(): void {
+  private utiles(): readonly Recurso[] {
+    return [
+      ...(this.sabe('oreja') ? (['oreja'] as const) : []),
+      ...this.estado.herramientas,
+      ...(this.estado.chispa ? (['chispa'] as const) : []),
+    ];
+  }
+
+  private activar(puede: (recurso: Recurso) => boolean): void {
+    this.activarRecursos([...this.utiles(), ...this.estado.companeros], puede);
+  }
+
+  private puede(recurso: Recurso): boolean {
+    const { estado } = this;
+    switch (recurso) {
+      case 'oreja':
+        return !this.escuchando;
+      case 'chispa':
+        return puedeChispa(estado);
+      case 'carcoma':
+      case 'zancuda':
+      case 'guardiana':
+      case 'polillas':
+        return puedeLlamarEnPulmones(estado, recurso);
+      case 'diapason':
+      case 'fuelle':
+        return puedeUsarEnPulmones(estado, recurso);
+      default:
+        return false;
+    }
+  }
+
+  private usar(recurso: Recurso): void {
+    const lejos = COMPUERTA_X.flatMap((x, valor) =>
+      valor === this.estado.sitio ? [] : [{ x, ancho: 300, valor }],
+    );
+    switch (recurso) {
+      case 'oreja':
+        return this.escuchar();
+      case 'chispa':
+        return void this.jugar({ tipo: 'chispa' });
+      case 'carcoma':
+        return void this.jugar({ tipo: 'plantar' });
+      case 'zancuda':
+        return this.elegirDestino(
+          recurso,
+          lejos.map((sitio) => ({ ...sitio, y: 560, alto: 230 })),
+          (a) => void this.jugar({ tipo: 'llevar', a }),
+        );
+      case 'polillas':
+        return this.elegirDestino(
+          recurso,
+          lejos.map((sitio) => ({ ...sitio, y: COMPUERTA_Y, alto: 260 })),
+          (cual) => void this.jugar({ tipo: 'enviar', cual }),
+        );
+      case 'guardiana':
+        return this.elegirDestino(
+          recurso,
+          PULMON_X.flatMap((x, valor) =>
+            this.estado.pulmones[valor]! < BOSTEZO.lleno
+              ? [{ x, y: 200, ancho: 300, alto: 280, valor }]
+              : [],
+          ),
+          (pulmon) => void this.jugar({ tipo: 'aletear', pulmon }),
+        );
+      case 'diapason':
+      case 'fuelle':
+        return void this.jugar({ tipo: 'usar', herramienta: recurso });
+    }
+  }
+
+  private escuchar(): void {
+    this.mano.señalar(null);
+    void this.afinador.hacer('escucha');
+    sonido.efecto('escuchar');
+    this.escuchando = true;
+    this.anunciar();
+    this.activar((recurso) => this.puede(recurso));
+  }
+
+  override update(tiempo: number, delta: number): void {
+    super.update(tiempo, delta);
     this.ayuda.setPosition(this.afinador.x, this.afinador.y - 55);
     this.aviso.x = this.afinador.x;
   }
@@ -183,7 +286,10 @@ export class CombateBostezo extends Duelo {
     });
     this.anunciar();
     this.pasar.activar(true);
-    this.activarUtiles(estado.herramientas, (h) => puedeUsarEnPulmones(estado, h));
+    this.activar((recurso) => this.puede(recurso));
+    // Sin gastar nada, esperar es hacer de estatua.
+    const quieto = puedeQuieto(estado);
+    this.pasar.cambiarIcono(quieto ? 'quieto' : 'esperar');
     if (this.jugadas < LECCION) this.senalarPlan();
   }
 
@@ -193,7 +299,11 @@ export class CombateBostezo extends Duelo {
     const proximos = alientos(estado, COLA.length);
     this.cola.forEach((dibujo, i) => {
       const contenido = i === 0 && estado.contenido;
-      cambiarPieza(dibujo, (contenido ? 'aliento_contenido' : `aliento_${proximos[i]!}`) as NombrePieza);
+      dibujo.setVisible(i < COLA.length - 1 || this.escuchando);
+      cambiarPieza(
+        dibujo,
+        (contenido ? 'aliento_contenido' : `aliento_${proximos[i]!}`) as NombrePieza,
+      );
     });
     const { eventos } = moverPulmones(estado, { tipo: 'esperar' });
     const respira = eventos.find((evento) => evento.tipo === 'respira');
@@ -230,7 +340,11 @@ export class CombateBostezo extends Duelo {
   private tocarCompuerta(cual: number): void {
     const { sitio } = this.estado;
     if (cual === sitio) void this.jugar({ tipo: 'compuerta' });
-    else void this.jugar({ tipo: 'mover', a: sitio + Math.sign(cual - sitio) });
+    else {
+      // Con la zancada, de una vez hasta donde llegue.
+      const a = puedeIrACompuerta(this.estado, cual) ? cual : sitio + Math.sign(cual - sitio);
+      void this.jugar({ tipo: 'mover', a });
+    }
   }
 
   private senalarPlan(): void {
@@ -251,32 +365,44 @@ export class CombateBostezo extends Duelo {
     this.jugadas++;
     this.mano.señalar(null);
     this.pasar.activar(false);
-    this.activarUtiles(this.estado.herramientas, () => false);
+    this.activar(() => false);
+    this.cerrarDestinos();
+    this.escuchando = false;
     this.callar();
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
+    const antes = this.estado;
     this.estado = estado;
-    for (const evento of eventos) await this.representar(evento);
+    const aire = estado.pulmones.reduce((suma, lleno) => suma + lleno, 0);
+    this.afina(aire / (estado.pulmones.length * estado.datos.lleno));
+    for (const evento of eventos) await this.representar(evento, accion, antes);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }
 
-  private async representar(evento: EventoPulmones): Promise<void> {
+  private async representar(
+    evento: EventoPulmones,
+    accion: AccionPulmones,
+    antes: EstadoPulmones,
+  ): Promise<void> {
     const { estado } = this;
     switch (evento.tipo) {
       case 'movido':
-        return this.andar(evento.a);
+        return this.andar(evento.a, Math.abs(evento.a - antes.sitio) > 1);
       case 'compuerta':
+        if (accion.tipo === 'enviar') await this.enviarPolillas(evento.cual);
         return this.girar(evento.cual, evento.abierta);
       case 'soplado': {
-        await this.animarUtil('fuelle', this.afinador.x, this.afinador.y - 150);
-        this.soplar(
-          { x: this.afinador.x, y: this.afinador.y - 150 },
-          { x: PULMON_X[evento.pulmon]!, y: 200 },
-        );
+        if (accion.tipo === 'aletear') {
+          await this.aletear(evento.pulmon);
+          this.aire[evento.pulmon]!++;
+          return this.inflar();
+        }
+        await this.usarFuelle({ x: PULMON_X[evento.pulmon]!, y: 200 });
         this.aire[evento.pulmon]!++;
         return this.inflar();
       }
       case 'contiene':
-        await this.animarUtil('diapason', this.afinador.x, this.afinador.y - 150);
+        if (accion.tipo === 'chispa') await this.cosquillear();
+        else await this.tocarDiapason();
         cambiarPieza(this.cola[0]!, 'aliento_contenido');
         for (const pulmon of this.pulmones) {
           this.tweens.add({ targets: pulmon, x: '+=4', duration: 40, yoyo: true, repeat: 10 });
@@ -292,10 +418,18 @@ export class CombateBostezo extends Duelo {
         sonido.efecto('fallo');
         this.temple.poner(estado.temple);
         return this.esperar(400);
-      case 'golpeParado':
-        sonido.efecto('acierto');
-        this.onda(this.afinador.x, this.afinador.y - 60, COLOR.crema);
-        return this.esperar(420);
+      case 'plantada':
+        sonido.efecto('llamada');
+        await this.sentarCarcoma(COMPUERTA_X[evento.en]! + 74, SUELO);
+        this.anunciar();
+        return;
+      case 'seLevanta':
+        return this.levantarCarcoma();
+      case 'llevado':
+        sonido.efecto('llamada');
+        return this.llevarEnZancos(COMPUERTA_X[evento.a]!);
+      case 'quieto':
+        return this.hacerEstatua();
       case 'turnoTerminado':
         return this.esperar(60);
       case 'victoria':
@@ -305,20 +439,77 @@ export class CombateBostezo extends Duelo {
     }
   }
 
-  private async andar(a: number): Promise<void> {
-    const x = COMPUERTA_X[a]!;
-    this.afinador.mirarA(x);
-    this.afinador.andar();
-    this.tweens.add({ targets: this.afinador, x, duration: 460 });
-    await this.esperar(470);
-    this.afinador.parar();
+  private async andar(a: number, lejos = false): Promise<void> {
+    await this.desplazar(COMPUERTA_X[a]!, lejos ? 620 : 460, lejos);
+  }
+
+  /** Una chispa en el paladar: le hace cosquillas y se le olvida respirar. */
+  private async cosquillear(): Promise<void> {
+    const { x, y } = this.afinador;
+    void this.afinador.hacer('chispazo');
+    await this.esperar(170);
+    const chispa = pieza(this, x, y - 120, 'destello')
+      .setScale(0.4 / DENSIDAD)
+      .setDepth(5);
+    chispa.setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({
+      targets: chispa,
+      x: COLA[0].x,
+      y: COLA[0].y,
+      duration: 380,
+      ease: 'Sine.in',
+      onComplete: () => chispa.destroy(),
+    });
+    await this.esperar(400);
+    sonido.efecto('chispa');
+    this.onda(COLA[0].x, COLA[0].y);
+  }
+
+  /** La Guardiana baja hasta un pulmón y lo llena de un aletazo. */
+  private async aletear(pulmon: number): Promise<void> {
+    const x = PULMON_X[pulmon]!;
+    const quien = new Guardiana(this, -120, 360, 'afinada').setScale(0.46);
+    this.invitados.add(quien);
+    sonido.efecto('llamada');
+    this.tweens.add({ targets: quien, x: x - 40, y: 440, duration: 700, ease: 'Sine.out' });
+    await this.esperar(710);
+    quien.mostrar('inflarse');
+    sonido.efecto('aleteo');
+    this.soplar({ x, y: 380 }, { x, y: 200 });
+    await this.esperar(300);
+    quien.mostrar('afinada');
+    this.tweens.add({
+      targets: quien,
+      x: 1420,
+      y: 300,
+      duration: 700,
+      ease: 'Sine.in',
+      onComplete: () => {
+        this.invitados.delete(quien);
+        quien.destroy();
+      },
+    });
+  }
+
+  /** Las polillas van en nube hasta una compuerta y la giran entre todas. */
+  private async enviarPolillas(cual: number): Promise<void> {
+    const nube = new Polillas(this, this.afinador.x, this.afinador.y - 150, 9, 30, 0.36);
+    this.invitados.add(nube);
+    sonido.efecto('aleteo');
+    await nube.volar(COMPUERTA_X[cual]!, COMPUERTA_Y, 560);
+    this.time.delayedCall(420, () => {
+      void nube.volar(1420, 120, 700).then(() => {
+        this.invitados.delete(nube);
+        nube.destroy();
+      });
+    });
   }
 
   private async girar(cual: number, abierta: boolean): Promise<void> {
     const valva = this.valvas[cual]!;
     this.tweens.killTweensOf(valva);
     valva.setScale(1 / DENSIDAD);
-    this.afinador.actuar();
+    if (cual === this.estado.sitio) await this.tirarDe(this.cadenas[cual]!);
     sonido.efecto('valvula');
     this.tweens.add({
       targets: valva,
@@ -401,7 +592,13 @@ export class CombateBostezo extends Duelo {
     sonido.efecto('soplido');
     sonido.efecto('despertar');
     sacudir(this, 420, 0.009);
-    this.tweens.add({ targets: pulmon, scaleX: 1.24 / DENSIDAD, duration: 90, yoyo: true, repeat: 1 });
+    this.tweens.add({
+      targets: pulmon,
+      scaleX: 1.24 / DENSIDAD,
+      duration: 90,
+      yoyo: true,
+      repeat: 1,
+    });
     await this.esperar(260);
     this.soplar({ x: pulmon.x, y: 210 }, { x: pulmon.x, y: 420 });
     this.aire[i] = 0;
@@ -412,7 +609,7 @@ export class CombateBostezo extends Duelo {
     const x = COMPUERTA_X[a]!;
     const desde = this.afinador.x;
     const contra = x === desde;
-    this.afinador.recibirGolpe();
+    this.afinador.salirVolando();
     sonido.efecto('soplido');
     const tope = contra ? desde + (desde < 640 ? -70 : 90) : x;
     const vuelta = Math.sign(tope - desde) * 360;
@@ -421,7 +618,9 @@ export class CombateBostezo extends Duelo {
     this.tweens.add({ targets: this.afinador, angle: contra ? 0 : vuelta, duration: 420 });
     await this.esperar(440);
     this.afinador.setAngle(0);
+    this.afinador.recibirGolpe();
     sonido.efecto('golpeSeco');
+    if (contra) await this.esperar(260);
     if (contra) await this.andar(a);
   }
 
@@ -446,7 +645,7 @@ export class CombateBostezo extends Duelo {
       this.soplar({ x: 900 - i * 90, y: 300 }, { x: -60, y: 340 });
       await this.esperar(200);
     }
-    this.afinador.andar();
+    this.afinador.salirVolando();
     this.tweens.add({ targets: this.afinador, x: -80, y: SUELO - 60, angle: -380, duration: 900 });
     await this.esperar(1000);
     await this.ganado();

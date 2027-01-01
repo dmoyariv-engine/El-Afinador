@@ -1,22 +1,37 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import type { Habilidad } from '../datos/habilidades';
 import { Boton } from '../graficos/Boton';
 import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
 import { polvo } from '../graficos/escenario';
 import { cambiarPieza, DENSIDAD, pieza, resplandor, type NombrePieza } from '../graficos/piezas';
+import { Polillas } from '../graficos/Polillas';
 import {
   bostezos,
+  chispear,
   contagiado,
   GARGANTA,
   girarVecino,
+  huecos,
   planContagio,
   ve,
+  type DatosContagio,
+  type Hueco,
   type Mirada,
   type Vecino,
 } from '../logica/contagio';
-import { completar, decidir, hayPaso, hecho, reunidos, toca, tocaDecidir } from '../logica/partida';
-import { CAMINO, Exploracion } from './Exploracion';
+import {
+  completar,
+  decidir,
+  hayPaso,
+  hecho,
+  reunidos,
+  sabe,
+  toca,
+  tocaDecidir,
+} from '../logica/partida';
+import { CAMINO, Exploracion, type Maestro } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -26,6 +41,8 @@ const balcon = ([columna, fila]: readonly [number, number]): { x: number; y: num
   y: 238 + fila * 140,
 });
 const PULPITO = balcon(GARGANTA.afinador);
+/** Altura de uno de los travesaños de su escala. */
+const TRAVESANO = 256;
 const DIBUJO: Record<Vecino['quien'], { readonly nombre: NombrePieza; readonly tamano: number }> = {
   mediano: { nombre: 'hermano_mediano', tamano: 0.84 },
   mayor: { nombre: 'hermano_mayor', tamano: 0.74 },
@@ -44,6 +61,8 @@ const FAUCES = { x: 640, y: 318 };
 const OJO_Y = 16;
 const OJO_X = [300, 980] as const;
 const BOTON = { x: 292, y: 152 };
+/** Lo aprendido y las polillas, bajo el mapa. */
+const ATAJO = { x: 1108, y: 184, paso: 118 };
 const MOMENTO_MS = 560;
 const SOMNOLIENTO = 0xffd08a;
 
@@ -58,10 +77,15 @@ interface Asistente {
 
 /**
  * La garganta. Puzle: los bostezos se contagian, y con las miradas bien puestas el bostezo del afinador
- * llega a la vez a los tres hermanos. Eso sí que se le contagia a quien duerme debajo del barrio.
+ * llega a la vez a los tres hermanos. Eso sí que se le contagia a quien duerme debajo del barrio. Una
+ * chispa hace que se vuelvan todos los que la ven, y el polvo de las polillas da el mismo sueño que él.
  */
 export class Garganta extends Exploracion {
   private miradas: readonly Mirada[] = GARGANTA.miradas;
+  private datos: DatosContagio = GARGANTA;
+  private polvillo: Polillas | null = null;
+  private zonasHueco: readonly { readonly en: Hueco; readonly zona: Phaser.GameObjects.Zone }[] =
+    [];
   private asistentes!: readonly Asistente[];
   private ojos!: readonly Imagen[];
   private labio!: Imagen;
@@ -82,6 +106,8 @@ export class Garganta extends Exploracion {
     this.subido = false;
     this.bajada = null;
     this.miradas = GARGANTA.miradas;
+    this.datos = GARGANTA;
+    this.polvillo = null;
     const abierta = hecho(partida, 'boca') && !hecho(partida, 'bostezo');
     const despierto = partida.bostezo !== null;
     pieza(this, 0, 0, 'fondo_garganta');
@@ -124,6 +150,8 @@ export class Garganta extends Exploracion {
       alto: 240,
       desde: 130,
       alUsar: () => this.salirPorLaMina(),
+      a: 'mina',
+      pasa: true,
     });
     this.objeto({
       x: 1200,
@@ -132,17 +160,19 @@ export class Garganta extends Exploracion {
       alto: 240,
       desde: 1190,
       alUsar: () => this.salir('derecha', 'columnas'),
+      a: 'columnas',
+      pasa: true,
     });
-    const boca = this.objeto({
-      x: 780,
-      y: 440,
-      ancho: 560,
-      alto: 200,
-      desde: null,
-      alUsar: () => this.tocarBoca(),
-    });
-    // Por debajo de las demás, pero por encima de la de caminar: si no, no le llega ningún toque.
-    this.children.moveTo(boca, 1);
+    this.alFondo(
+      this.objeto({
+        x: 780,
+        y: 440,
+        ancho: 560,
+        alto: 200,
+        desde: null,
+        alUsar: () => this.tocarBoca(),
+      }),
+    );
     this.objeto({
       x: PULPITO.x,
       y: 400,
@@ -161,8 +191,124 @@ export class Garganta extends Exploracion {
         alto: 134,
         desde: null,
         alUsar: () => this.girar(i),
+        con: { chispa: () => this.chasquear(en) },
       });
     });
+    // El hueco del botón no cuenta: bastante hay ya allí.
+    this.zonasHueco = huecos(GARGANTA)
+      .filter((en) => String(en) !== '0,0')
+      .map((en) => {
+        const { x, y } = balcon(en);
+        const zona = this.objeto({
+          x,
+          y: y - 58,
+          ancho: 132,
+          alto: 134,
+          desde: null,
+          alUsar: () => this.recogerPolvo(),
+          con: {
+            chispa: () => this.chasquear(en),
+            polillas: () => this.echarPolvo(en),
+          },
+        }).setDepth(0.5);
+        return { en, zona };
+      });
+    const pendiente = (): boolean => toca(this.partida, 'boca');
+    const [izquierda, derecha] = [ATAJO.x, ATAJO.x + ATAJO.paso];
+    this.ponerAtajo(
+      'chispa',
+      izquierda,
+      ATAJO.y,
+      () => pendiente() && sabe(this.partida, 'chispa'),
+    );
+    this.ponerAtajo(
+      'polillas',
+      derecha,
+      ATAJO.y,
+      () => pendiente() && this.partida.polillas === 'acompana',
+    );
+  }
+
+  override update(tiempo: number, delta: number): void {
+    super.update(tiempo, delta);
+    this.polvillo?.actualizar(delta);
+    const { enMano, datos } = this;
+    for (const { en, zona } of this.zonasHueco) {
+      if (!zona.input) continue;
+      zona.input.enabled =
+        toca(this.partida, 'boca') &&
+        (enMano === 'chispa' || enMano === 'polillas' || String(datos.polvo) === String(en));
+    }
+  }
+
+  /** Una chispa en el aire, y todo el que la tiene a la vista se vuelve. */
+  private async chasquear(en: Hueco): Promise<void> {
+    if (!toca(this.partida, 'boca')) return;
+    this.borrarPuntos();
+    void this.afinador.hacer('chispazo');
+    await this.esperar(320);
+    const { x, y } = balcon(en);
+    const chispa = pieza(this, this.afinador.x, this.afinador.y - 70, 'destello').setScale(
+      0.3 / DENSIDAD,
+    );
+    const desde = { x: chispa.x, y: chispa.y };
+    await this.durante(340, (t) =>
+      chispa.setPosition(
+        desde.x + (x - desde.x) * t,
+        desde.y + (y - 74 - desde.y) * t - 50 * Math.sin(Math.PI * t),
+      ),
+    );
+    chispa.destroy();
+    sonido.efecto('chispa');
+    this.destellar(x, y - 74, 150, 620);
+    const antes = this.miradas;
+    this.miradas = chispear(this.datos, antes, en);
+    const giran = this.asistentes.flatMap(({ flecha }, i) =>
+      antes[i] === this.miradas[i]
+        ? []
+        : [{ flecha, desde: flecha.angle, hasta: ANGULO[this.miradas[i]!] }],
+    );
+    await this.durante(200, (t) => {
+      for (const { flecha, desde: de, hasta } of giran) {
+        // Por el lado más corto.
+        const vuelta = ((((hasta - de) % 360) + 540) % 360) - 180;
+        flecha.setAngle(de + vuelta * t);
+      }
+    });
+    this.pintar();
+    if (giran.length) sonido.efecto('aciertoEscuchado');
+    await this.esperar(200);
+  }
+
+  /** Las polillas se quedan en ese hueco, y a quien mira su polvo le entra el sueño. */
+  private async echarPolvo(en: Hueco): Promise<void> {
+    if (!toca(this.partida, 'boca')) return;
+    this.borrarPuntos();
+    const { x, y } = balcon(en);
+    if (!this.polvillo) {
+      const { x: ax, y: ay } = this.enjambre ?? this.afinador;
+      this.polvillo = new Polillas(this, ax, ay, 9, 34, 0.3);
+      this.enjambre?.setVisible(false);
+    }
+    await this.afinador.actuar();
+    sonido.efecto('aleteo');
+    this.datos = { ...GARGANTA, polvo: en };
+    await this.polvillo.volar(x, y - 60, 620);
+    this.destellar(x, y - 60, 110, 900, SOMNOLIENTO);
+    this.pintar();
+    await this.esperar(150);
+  }
+
+  private async recogerPolvo(): Promise<void> {
+    if (!this.polvillo) return;
+    this.borrarPuntos();
+    this.datos = GARGANTA;
+    this.pintar();
+    sonido.efecto('aleteo');
+    await this.polvillo.volar(this.afinador.x, this.afinador.y - 130, 520);
+    this.polvillo.destroy();
+    this.polvillo = null;
+    this.enjambre?.setPosition(this.afinador.x, this.afinador.y - 130).setVisible(true);
   }
 
   /** Se marchó: queda su hueco, y por donde respiraba entra la luz de fuera. */
@@ -206,7 +352,7 @@ export class Garganta extends Exploracion {
       }
       flecha.setAngle(ANGULO[mirada]);
       // La flecha brilla cuando de verdad tiene a alguien delante.
-      flecha.setAlpha(ve(GARGANTA, i, mirada) === null ? 0.4 : 1);
+      flecha.setAlpha(ve(this.datos, i, mirada) === null ? 0.4 : 1);
     });
   }
 
@@ -215,6 +361,18 @@ export class Garganta extends Exploracion {
       for (const punto of asistente.puntos) punto.destroy();
       asistente.puntos = [];
     }
+  }
+
+  protected override maestro(habilidad: Habilidad): Maestro | null {
+    if (habilidad !== 'aguante' || this.partida.bostezo !== null) return null;
+    return {
+      x: LABIO.x,
+      y: LABIO.y - 60,
+      gesto: () => {
+        sonido.efecto('inspira');
+        for (let i = 0; i < 6; i++) this.aspirar(i);
+      },
+    };
   }
 
   protected override async alEntrar(): Promise<void> {
@@ -262,16 +420,23 @@ export class Garganta extends Exploracion {
   }
 
   private async trepada(y: number): Promise<void> {
-    const desde = this.afinador.y;
-    this.afinador.andar();
-    await this.durante(760, (t) => this.afinador.setPosition(PULPITO.x, desde + (y - desde) * t));
-    this.afinador.parar();
+    const { afinador } = this;
+    await afinador.colgarse(y < afinador.y, TRAVESANO, 26, 16);
+    const desde = afinador.y;
+    await this.durante(1050, (t) => afinador.setPosition(PULPITO.x, desde + (y - desde) * t));
+    void afinador.descolgarse();
   }
 
   protected override siguiente(): { x: number; y: number } | null {
     if (toca(this.partida, 'bostezo')) return LABIO;
     if (!toca(this.partida, 'boca')) return null;
-    const vecino = planContagio(GARGANTA, this.miradas)?.[0];
+    const plan = planContagio(this.datos, this.miradas);
+    // Con el polvo ahí no hay manera: que vuelvan.
+    if (!plan && this.datos.polvo) {
+      const { x, y } = balcon(this.datos.polvo);
+      return { x, y: y - 50 };
+    }
+    const vecino = plan?.[0];
     if (vecino === undefined) return BOTON;
     const { x, y } = balcon(GARGANTA.vecinos[vecino]!.en);
     return { x, y: y - 50 };
@@ -292,7 +457,7 @@ export class Garganta extends Exploracion {
     await this.durante(140, (t) => flecha.setAngle(angulo + 90 * t));
     this.pintar();
     // Si ahora ve a alguien, se le nota.
-    if (ve(GARGANTA, i, this.miradas[i]!) !== null) sonido.efecto('aciertoEscuchado');
+    if (ve(this.datos, i, this.miradas[i]!) !== null) sonido.efecto('aciertoEscuchado');
   }
 
   /** El bostezo del afinador va saltando de mirada en mirada. */
@@ -305,16 +470,16 @@ export class Garganta extends Exploracion {
     this.boton.activar(false);
     this.afinador.mirarA(1000);
     this.soltarBostezo(PULPITO.x + 34, PULPITO.y - 84, 'derecha');
-    this.tweens.add({
-      targets: this.afinador,
-      scaleY: this.escala * 1.1,
-      duration: 300,
-      yoyo: true,
-      ease: 'Sine.inOut',
-    });
+    if (this.datos.polvo) {
+      const { x, y } = balcon(this.datos.polvo);
+      for (const mirada of ['arriba', 'derecha', 'abajo', 'izquierda'] as const) {
+        this.soltarBostezo(x, y - 60, mirada);
+      }
+    }
+    void this.afinador.hacer('bostezo');
     sonido.efecto('bostezo');
     await this.esperar(MOMENTO_MS);
-    const cuando = bostezos(GARGANTA, this.miradas);
+    const cuando = bostezos(this.datos, this.miradas);
     const ultimo = Math.max(0, ...cuando.map((momento) => momento ?? 0));
     for (let momento = 1; momento <= ultimo; momento++) {
       const juntos = this.asistentes.filter((_, i) => cuando[i] === momento);
@@ -325,7 +490,7 @@ export class Garganta extends Exploracion {
       await this.esperar(MOMENTO_MS);
     }
     await this.esperar(300);
-    if (contagiado(GARGANTA, this.miradas)) await this.abrirBoca();
+    if (contagiado(this.datos, this.miradas)) await this.abrirBoca();
     else {
       sonido.efecto(ultimo ? 'ronquido' : 'fallo');
       this.boton.activar(true);
@@ -386,6 +551,7 @@ export class Garganta extends Exploracion {
   }
 
   private async abrirBoca(): Promise<void> {
+    this.empunar(null);
     this.progresar(completar(this.partida, 'boca'));
     this.boton.setVisible(false);
     for (const { flecha } of this.asistentes) flecha.setVisible(false);
@@ -478,26 +644,8 @@ export class Garganta extends Exploracion {
     await this.esperar(400);
     const elegida = await elegir(this, 'bostezo');
     this.progresar(decidir(this.partida, 'bostezo', elegida));
-    await this.esperar(300);
-    for (const ojo of this.ojos) cambiarPieza(ojo, 'parpado_cara_si');
-    sonido.efecto('despertar');
-    sacudir(this, 500, 0.004);
-    await this.esperar(700);
-    sonido.efecto('victoria');
-    for (const [i, { imagen }] of this.asistentes.entries()) {
-      this.tweens.add({
-        targets: imagen,
-        y: '-=26',
-        duration: 170,
-        delay: i * 60,
-        yoyo: true,
-        repeat: 3,
-        ease: 'Quad.out',
-      });
-    }
-    await this.esperar(1700);
-    // Queda volver a la plaza y devolver el aire.
-    this.pensar(this.dibujosPista(0), 2600);
+    await this.esperar(400);
+    await this.contar(`bostezo_${elegida}`);
   }
 
   private async salirPorLaMina(): Promise<void> {
@@ -506,7 +654,7 @@ export class Garganta extends Exploracion {
       return;
     }
     // Por aquí respira: un pliegue de cuero tapa el paso.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('ronquido');
     this.bocanada(96, 520, 60, 2);
     await this.esperar(300);

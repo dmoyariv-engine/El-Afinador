@@ -104,12 +104,19 @@ export class CombateCarcoma extends Duelo {
     for (const boton of this.botones) boton.activar(false);
     this.mano.señalar(null);
     this.acciones.poner(this.estado.acciones - 1);
-    if (accion.tipo === 'escuchar') sonido.efecto('escuchar');
-    else this.afinador.actuar();
+    if (accion.tipo === 'escuchar') {
+      sonido.efecto('escuchar');
+      void this.afinador.hacer('escucha');
+    } else {
+      this.afinador.atender(CENTRO);
+      if (accion.respuesta === 'golpear') await this.afinador.golpear();
+      else await this.afinador.actuar();
+    }
 
     const { estado, eventos } = aplicarAccion(this.estado, accion);
     this.estado = estado;
     this.escuchas.poner(estado.escuchas);
+    this.afina(estado.cadena / estado.patron.length);
     for (const evento of eventos) await this.representar(evento);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }

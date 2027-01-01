@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import { BARRIOS, PASOS, type Pantalla } from '../datos/aventura';
 import { barrio, hayPaso, puedeEntrar, type Partida } from '../logica/partida';
-import { ALTO, ANCHO, borde, DENSIDAD, pieza } from './piezas';
+import { ALTO, ANCHO, borde, DENSIDAD, pieza, traerGrupo } from './piezas';
 import { zonaTactil } from './zona';
 
 /** Cada pantalla en su sitio del barrio: arriba lo alto y abajo lo hondo. */
@@ -24,13 +24,35 @@ const SITIO: Record<Pantalla, readonly [x: number, y: number]> = {
   mina: [410, 446],
   columnas: [1010, 446],
   garganta: [720, 610],
+  muralla: [190, 480],
+  patio: [470, 480],
+  banda: [470, 300],
+  palomar: [470, 120],
+  fundicion: [760, 480],
+  torre: [790, 230],
+  bastion: [1050, 300],
 };
 const FICHA = { ancho: 196, alto: 116 };
 /** Por dónde se pasa de un barrio al de arriba o al de abajo. */
 const FLECHA = { x: 1206, arriba: 190, abajo: 620 };
 
+/** Una pantalla en pequeño, con su marco. Hace falta haber traído el grupo del mapa. */
+export function miniatura(
+  scene: Phaser.Scene,
+  pantalla: Pantalla,
+  aqui = false,
+): Phaser.GameObjects.Container {
+  return scene.add.container(0, 0, [
+    scene.add
+      .rectangle(0, 0, FICHA.ancho, FICHA.alto, aqui ? 0xf3e2b8 : 0x6a4826)
+      .setStrokeStyle(4, 0x1a0f07),
+    pieza(scene, 0, 0, `mini_${pantalla}`),
+  ]);
+}
+
 /** Enseña las zonas conocidas y sus caminos. Devuelve a cuál se quiere ir, o null si se cierra. */
 export async function abrirMapa(scene: Phaser.Scene, partida: Partida): Promise<Pantalla | null> {
+  await traerGrupo(scene, 'mapa');
   const izquierda = borde(scene);
   const sombra = scene.add
     .rectangle(izquierda + ANCHO / 2, ALTO / 2, ANCHO, ALTO, 0x120c07, 0.86)
@@ -90,12 +112,7 @@ async function elegirEnBarrio(
       capa.add(pieza(scene, x, y, 'pista_oculta'));
       continue;
     }
-    capa.add([
-      scene.add
-        .rectangle(x, y, FICHA.ancho, FICHA.alto, aqui ? 0xf3e2b8 : 0x6a4826)
-        .setStrokeStyle(4, 0x1a0f07),
-      pieza(scene, x, y, `mini_${pantalla}`),
-    ]);
+    capa.add(miniatura(scene, pantalla, aqui).setPosition(x, y));
     if (aqui) capa.add(pieza(scene, x + 4, y + 56, 'afinador_cabeza').setScale(1.1 / DENSIDAD));
   }
   const otros = [cual - 1, cual + 1].filter((otro) => BARRIOS[otro]?.pantallas.some(conocida));
@@ -107,9 +124,7 @@ async function elegirEnBarrio(
   scene.tweens.add({ targets: capa, alpha: 1, duration: 200 });
 
   const elegida = await new Promise<Pantalla | number | null>((resolver) => {
-    const zonas = [
-      zonaTactil(scene, izquierda + ANCHO / 2, ALTO / 2, ANCHO, ALTO).setDepth(2),
-    ];
+    const zonas = [zonaTactil(scene, izquierda + ANCHO / 2, ALTO / 2, ANCHO, ALTO).setDepth(2)];
     const cerrar = (destino: Pantalla | number | null) => (): void => {
       for (const zona of zonas) zona.destroy();
       resolver(destino);

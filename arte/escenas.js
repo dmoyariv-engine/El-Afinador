@@ -186,4 +186,83 @@ const DETALLES={
  acecho(){for(const[x,l]of[[24,180],[60,110],[1220,150],[1258,200],[420,90],[860,90]])liana(x,-6,l,V.musgo,15);en(40,700,1.2,()=>helecho('#5d8a46',9,70));en(1240,700,1.2,()=>helecho('#5d8a46',9,70));en(120,712,1,setas('#b0563c'));en(1160,712,1,setas('#c98a3a'));hierba(60,1230,26,'#527038');broza(60,1240,60,V.musgo.concat(['#a5432c']))},
  enjambre(){en(56,150,1,()=>tenida(70,190,'#8a3f6a'));en(1224,150,1,()=>tenida(70,170,'#4f5a9a'));en(150,640,1,()=>mancha(90,'#4f5a9a'));en(1100,650,1,()=>mancha(90,'#8a3f6a'));en(660,670,1,()=>mancha(120,'#d09a2c'));telarana(2,2,1,1);telarana(1278,2,-1,1)},
  pulmones(){for(const[x,y,w,h,q,g]of[[1210,150,90,80,'#c99a3c',.05],[1220,420,80,90,'#6a7ab0',-.05]])en(x,y,1,()=>parcheColor(w,h,q),g)},
+ // La muralla: un balcón al mundo de fuera. Azul de lejanía, chapa oxidada y la colada de los centinelas.
+ muralla(){
+  rayosSol(1180,-20,[[-40,30,-430,560],[60,150,-240,560],[-190,-120,-620,560]],.13);
+  for(const[x,c1]of[[164,'#a5432c'],[1116,'#3f6a8a']])banderola(x,40,44,150,c1,signoTrompeta);
+  tendedero([516,250],[562,262],12,[['calcetin','#c9604a']],.8);tendedero([718,262],[772,250],14,[['calcetin','#5f8aa8'],['calcetin','#5f8aa8']],.72);
+  enredadera([[142,556],[150,470],[140,380],[156,300],[146,230]],V.agua,14);enredadera([[1140,556],[1132,460],[1142,370],[1128,290]],V.agua,14);liana(1100,300,70,V.agua);liana(214,346,74,V.agua);liana(520,346,60,V.agua);
+  en(700,262,.8,nidoViejo);en(872,-6,1,()=>liana(0,0,110,V.agua,13));en(418,-6,1,()=>liana(0,0,90,V.agua,13));
+  en(196,322,.7,()=>maceta(conFlores('#d8606a',4),'#4d6a86'));en(1066,322,.7,()=>maceta(conHelecho('#5f8a6a'),'#a5583a'));en(784,322,.66,()=>regadera('#8a4a3a'));en(496,322,.7,()=>taza('#c9a24a'));
+  en(566,470,.7,()=>cartel('ojo'),-.05);en(1150,470,.62,()=>cartel('luna'),.06);
+  musgo(150,560,110,'#5f8a6a');musgo(860,560,90,'#6a8f6a');musgo(420,638,130,'#5f8a6a');musgo(1010,638,90,'#6a8f6a');for(const[x,l]of[[232,40],[474,54],[820,46],[1066,60]])liana(x,652,l,V.agua,11);
+  en(736,596,.7,()=>banco('#5a6a72'));broza(120,1180,30,V.agua.concat(V.otono),8,566,632);
+ },
+ // Fuera del patio todo queda lejos: ropa, banderas y humo de cocina.
+ patioLejos(){
+  tendedero([300,366],[352,330],16,[['camisa','#c9704f'],['pantalon','#4d7a96']],.7);tendedero([1240,372],[1282,340],14,[['vestido','#d8a040']],.7);
+  banderines([500,330],[820,392],30);banderines([840,392],[1300,340],36);
+  for(const[x,y,q]of[[130,352,'#a5432c'],[700,390,'#3f7a78'],[1440,340,'#c99a3c']]){linea([[x,y],[x,y-80]],3,1,'#3a2a20',false);pieza(tiembla(sm([[x,y-80],[x+26,y-74],[x+48,y-80],[x+46,y-56],[x+22,y-52],[x,y-56]],true,4),.9),{base:q,tex:['mancha'],borde:2,tinta:1.4})}
+ },
+ // El patio de armas: ladrillo rojo, banderas descoloridas y huertos plantados en los cañones de la última salva.
+ patio(){
+  for(const[x,q,s]of[[176,'#a5432c',signoTrompeta],[486,'#3f6a80',signoNota],[930,'#a5432c',signoTrompeta],[1562,'#3f6a80',signoNota]])banderola(x,264,52,150,q,s);
+  banderines([20,206],[556,150],40,['#a5432c','#d8c49a','#3f6a80']);banderines([876,150],[1236,206],40,['#a5432c','#d8c49a','#3f6a80']);
+  for(const[x,y]of[[96,470],[1086,474]])grietaPared([[x,y],[x+12,y-40],[x-6,y-86],[x+14,y-130]],2);
+  for(const x of[228,274,384,426,990,1034,1140,1176])en(x,362,.6,()=>[()=>taza('#c9a24a'),()=>frasco('#5f8aa8'),()=>zapato('#33231a')][x%3]());
+  en(250,424,.7,()=>muneco());en(1156,424,.62,()=>libros(4));en(404,424,.6,peonza);
+  enredadera([[14,490],[22,400],[10,320],[30,250]],V.musgo,14);enredadera([[1222,490],[1214,410],[1224,330],[1210,262]],V.otono,13);liana(1490,152,100,V.otono);liana(1256,152,70,V.otono);enredadera([[1514,490],[1524,400],[1512,300],[1530,220],[1518,140]],V.musgo,14);
+  en(566,500,.9,()=>maceta(conFlores('#d8606a',5),'#4d6a86'));en(868,500,.9,()=>maceta(conHelecho('#6f8a46'),'#a5583a'));en(610,360,.7,()=>cartel('concierto'),-.04);en(836,360,.7,()=>cartel('calla'),.05);
+  en(160,502,.9,()=>arcon(70,46,'#4f6a52'));en(152,456,.8,()=>casco('#8b6a35'));en(1590,500,1,()=>saco('#8a7a5a'));en(1560,506,.8,()=>saco('#a08a5c'));en(1890,502,.95,()=>monton(90,44));en(1898,470,.8,pala,.3);
+  en(1660,636,.8,()=>zapato('#33231a'));papeles([900,630,.4],[1230,646,-.6],[420,662,1]);charco&&en(1130,662,1,()=>charco(120));
+  hierba(60,1880,34,'#76803e');broza(40,1880,60,V.otono.concat(V.musgo));
+ },
+
+ // La banda: el teatro del regimiento, con las sillas esperando a los músicos. Granate y dorado.
+ banda(){
+  for(const[x,g]of[[286,.04],[388,-.05],[884,.05],[986,-.03]])en(x,500,.96,()=>silla('#6a3a34'),g);for(const x of[336,936])en(x,500,.96,atril);
+  en(292,448,.74,()=>trompeta(null,'#c09a48'),-.5);en(990,456,.62,()=>muneco());en(388,452,.6,()=>libros(3));
+  en(470,262,.6,()=>retrato_(()=>trompeton(),62,74));en(812,262,.6,()=>retrato_(()=>nino(),62,74));banderines([250,64],[1030,64],44,['#d0a04a','#8c2c3c','#e8d6a0']);
+  papeles([300,590,.3],[520,640,-.4],[930,600,.6],[1040,660,-.3],[420,690,1]);en(1090,506,.9,()=>maceta(conHelecho('#8a6a4a',8,56),'#4a3a5a'));en(182,506,.9,()=>arcon(76,50,'#5a3440'));en(176,456,.72,jarro);en(214,508,.7,()=>taza('#c9a24a'));
+  liana(1100,20,120,V.malva);liana(214,30,80,V.malva);telarana(1276,30,64);en(700,650,.8,()=>gorras());broza(150,1160,26,V.malva.concat(V.otono));
+ },
+ // El palomar: plumas, nidos y todo lo que brilla y ya no está donde estaba. Blanco sucio y cielo.
+ palomar(){
+  for(const[x,y,e]of[[340,112,.8],[950,120,.7],[1112,356,.9],[318,300,.7]])en(x,y,e,nidoViejo);
+  for(const[x,y,g]of[[360,520,.4],[520,560,-.6],[760,530,1.2],[900,610,.2],[1040,560,-1],[430,640,.8],[1180,620,.5],[690,670,-.3]])en(x,y,.8,()=>pluma(['#a5432c','#e6dcc0','#5f7a86'][R()*3|0],24),g);
+  en(1112,356,.62,()=>frasco('#c9a24a'));en(1080,356,.6,()=>taza('#a5432c'));en(1140,356,.5,()=>carrete('#3f6a80'));
+  enredadera([[1160,374],[1184,300],[1170,220],[1206,150]],V.agua,13);liana(1066,374,86,V.agua);liana(300,196,96,V.agua);
+  for(const x of[250,1030])for(const y of[180,330])en(x,y,.5,()=>cartel(y<200?'nota':'luna'),rr(-.06,.06));
+  en(1186,506,1,()=>monton(110,40,'#c9b98a'));en(1210,470,.8,pala,.24);en(1070,506,.9,()=>cubo('#7a8a92'));en(330,504,.86,()=>cesta_());en(966,500,.8,()=>jaula_());
+  for(const[x,y,h]of[[420,218,30],[620,218,44],[820,356,34],[420,494,18],[1100,372,26],[250,196,30]])linea([[x,y],[x+2,y+h]],5,.8,'#efe9d6');broza(130,1200,40,['#d9d0b4','#c9b98a','#8a9a8a']);
+ },
+ // La fundición: hierro, hollín y un catre para el que no salía nunca. Naranja contra azul petróleo.
+ fundicion(){
+  halo(198,420,260,'#ff8a3a',.3);for(const[x,l]of[[372,120],[1090,96],[1032,150]]){linea([[x,84],[x,84+l]],3,1,'#2a1b0e',false);en(x,84+l,.8,()=>[tenaza_,cazoColgado_,martillo_][x%3]())}
+  en(352,502,.9,()=>monton(110,46));en(390,470,.8,pala,-.2);en(898,502,.92,()=>cubo('#5a6a72'));en(934,502,.7,()=>cubo('#7a5a3a'));en(1020,500,.86,()=>arcon(76,40,'#4a5a5a'));en(1114,500,.7,()=>saco('#7a6a52'));
+  en(900,330,.7,()=>cartel('ojo','#b8a07a'),.05);en(908,214,.62,()=>relojPared('#5a3a2a'));en(372,330,.6,()=>cartel('nota','#b8a07a'),-.06);en(1010,420,.62,()=>taza('#4f7a8a'));en(1150,420,.62,()=>frasco('#8aa0a0'));
+  tendedero([992,206],[1186,196],18,[['calcetin','#4f7a8a'],['camisa','#8a5a3a']],.8);enredadera([[948,500],[956,420],[944,340],[952,280]],V.otono,12);liana(300,86,70,V.otono);
+  for(let i=0;i<46;i++)punto(rr(120,1160),rr(504,660),rr(1.4,3.6),R()<.4?'rgba(255,150,60,.55)':'rgba(16,10,8,.6)');en(1086,650,.8,()=>tenaza_(),1.4);broza(120,1190,18,V.otono);
+ },
+ // La torre de señales: quien vigilaba miraba más las estrellas que la muralla. Añil y luz amarilla.
+ torre(){
+  en(1040,504,.92,telescopio_);en(1100,500,.7,()=>libros(5));en(1130,504,.8,()=>silla('#4a4a6a'));en(306,500,.8,()=>arcon(74,46,'#4a4a6a'));en(300,454,.6,()=>esfera(24));en(340,500,.66,()=>taza('#c9a24a'));
+  banderines([262,30],[20,120],22,['#e8d080','#6a8ac8','#c95a4a']);banderines([1018,30],[1270,130],22,['#e8d080','#6a8ac8','#c95a4a']);
+  for(let i=0;i<12;i++){const x=rr(20,250),y=rr(30,300);en(x,y,rr(.3,.6),()=>{linea([[-6,0],[6,0]],2,.8,'#e8e6ff');linea([[0,-6],[0,6]],2,.8,'#e8e6ff')})}
+  enredadera([[288,490],[280,400],[292,300],[278,200],[290,110]],V.agua,13);enredadera([[992,490],[1002,380],[990,280],[1000,190]],V.agua,13);liana(420,-6,60,V.agua);liana(880,-6,76,V.agua);
+  papeles([520,560,.3],[700,640,-.5],[960,600,.8],[400,660,1.2]);en(620,660,.8,()=>pluma('#6a8ac8',26),.5);broza(280,1130,22,V.agua);
+ },
+ // El bastión: sacos, pelotas perdidas y un huerto en la muralla. Ocre de media tarde.
+ bastion(){
+  en(214,502,1,()=>saco('#8a7a5a'));en(176,508,.86,()=>saco('#a08a5c'));en(1090,500,.96,()=>saco('#8a7a5a'));en(1060,506,.8,()=>saco('#a08a5c'));
+  en(1200,560,1,()=>jardinera(110,['#d8606a','#e8c060']));en(1206,640,.9,()=>regadera('#4f7a8a'));en(150,640,.9,()=>monton(110,34,'#6a5238'));en(120,628,.7,pala,-.3);
+  for(const[x,q,s]of[[1206,'#a5432c',signoTrompeta]])banderola(x,120,64,190,q,s);banderola(74,40,54,150,'#3f6a80',signoNota);
+  enredadera([[1060,500],[1052,400],[1064,300],[1050,190],[1062,90]],V.musgo,14);enredadera([[290,500],[284,400],[294,300],[282,210]],V.otono,14);musgo(340,486,120);musgo(760,486,140);
+  papeles([420,600,.4],[880,650,-.5]);en(980,600,.86,()=>zapato('#33231a'));en(320,650,.8,()=>gorras());hierba(180,1100,10,'#76803e');broza(160,1160,40,V.otono.concat(V.musgo),8,520,700);
+ },
+ // El combate: la vieja sala de ensayo, con los atriles volcados.
+ rebote(){
+  en(86,600,1,atril,.5);en(214,520,.9,()=>silla('#6a3a34'),-1.3);en(1150,640,.9,()=>silla('#6a3a34'),1.2);papeles([180,650,.4],[420,650,-.5],[760,640,.6],[930,680,1],[1080,560,-.6],[90,500,.2]);
+  en(210,330,.8,()=>trompeta(null,'#c09a48'),.6);broza(60,1220,30,V.otono);for(const x of[300,980])grietaPared([[x,600],[x+10,640],[x-8,680]],1.8);
+ },
 };

@@ -1,3 +1,4 @@
+import type { Habilidad } from './habilidades';
 import type { Herramienta } from './herramientas';
 import type { Objeto } from './objetos';
 
@@ -50,6 +51,24 @@ export const HECHOS = [
   'boca',
   'bostezo',
   'aliento',
+  // Tercer barrio: La Trompetería.
+  'rafagas',
+  'robo',
+  'corneta',
+  'desfile',
+  'pio',
+  'horno',
+  'molde',
+  'colada',
+  'lengueta',
+  'plomada',
+  'compas',
+  'senal',
+  'tulipa',
+  'cobijo',
+  'muro',
+  'trompeton',
+  'metales',
 ] as const;
 export type Hecho = (typeof HECHOS)[number];
 
@@ -71,6 +90,13 @@ export const PANTALLAS = [
   'mina',
   'columnas',
   'garganta',
+  'muralla',
+  'patio',
+  'banda',
+  'palomar',
+  'fundicion',
+  'torre',
+  'bastion',
 ] as const;
 export type Pantalla = (typeof PANTALLAS)[number];
 
@@ -80,7 +106,8 @@ export const BARRIOS: readonly {
   readonly pantallas: readonly Pantalla[];
 }[] = [
   { cierre: 'registro', pantallas: PANTALLAS.slice(0, 10) },
-  { cierre: 'aliento', pantallas: PANTALLAS.slice(10) },
+  { cierre: 'aliento', pantallas: PANTALLAS.slice(10, 17) },
+  { cierre: 'metales', pantallas: PANTALLAS.slice(17) },
 ];
 
 export const DECISIONES = {
@@ -95,10 +122,18 @@ export const DECISIONES = {
   polillas: ['seQueda', 'acompana'],
   /** Es el pulmón del órgano, con el barrio a la espalda, o se marcha y deja un hueco en la plaza. */
   bostezo: ['pulmon', 'libre'],
+  /** Lo que se funde para la lengüeta: los cañones del patio o la campana de alarma. */
+  metal: ['canones', 'campana'],
+  /** Se queda en la torre a dar las horas o viaja con el afinador. */
+  trompeton: ['seQueda', 'acompana'],
 } as const;
 export type Decision = keyof typeof DECISIONES;
 export type Opcion<D extends Decision = Decision> = (typeof DECISIONES)[D][number];
 export type Destino = Opcion<'carcoma'>;
+/** Cada final que puede tener una decisión: tiene su propia cinemática. */
+export type Desenlace<D extends Decision = Decision> = {
+  [Cual in D]: `${Cual}_${Opcion<Cual>}`;
+}[D];
 
 /** Dónde ocurre cada cosa. */
 export const LUGAR_DE: Record<Hecho | Decision, Pantalla> = {
@@ -150,6 +185,24 @@ export const LUGAR_DE: Record<Hecho | Decision, Pantalla> = {
   boca: 'garganta',
   bostezo: 'garganta',
   aliento: 'plaza',
+  rafagas: 'muralla',
+  robo: 'patio',
+  corneta: 'banda',
+  desfile: 'patio',
+  pio: 'palomar',
+  horno: 'fundicion',
+  metal: 'fundicion',
+  molde: 'taller',
+  colada: 'fundicion',
+  lengueta: 'fundicion',
+  plomada: 'fundicion',
+  compas: 'puente',
+  senal: 'torre',
+  tulipa: 'torre',
+  cobijo: 'mina',
+  muro: 'bastion',
+  trompeton: 'bastion',
+  metales: 'bastion',
 };
 
 export type Rumbo = 'izquierda' | 'derecha' | 'arriba' | 'abajo';
@@ -177,6 +230,15 @@ export const PASOS = [
   ['entonadores', 'abajo', 'columnas'],
   ['columnas', 'izquierda', 'garganta'],
   ['mina', 'derecha', 'garganta'],
+  ['entonadores', 'derecha', 'muralla'],
+  ['muralla', 'derecha', 'patio'],
+  ['patio', 'arriba', 'banda'],
+  ['banda', 'arriba', 'palomar'],
+  ['patio', 'derecha', 'fundicion'],
+  ['fundicion', 'arriba', 'torre'],
+  ['torre', 'derecha', 'bastion'],
+  ['bastion', 'abajo', 'patio'],
+  ['pasarela', 'derecha', 'muralla'],
 ] as const satisfies readonly (readonly [Pantalla, Rumbo, Pantalla])[];
 
 export type Tubo = 'corto' | 'mediano' | 'largo';
@@ -200,6 +262,10 @@ export const SIGNOS_EN_MURAL = 2;
 
 /** Dibujos que pueden salir en la viñeta de pista. */
 export type Dibujo =
+  | 'caja'
+  | 'juntas'
+  | 'hermanos'
+  | 'bostezar'
   | 'tela'
   | 'pajaro'
   | Tubo
@@ -210,6 +276,7 @@ export type Dibujo =
   | Rumbo
   | Herramienta
   | Objeto
+  | Habilidad
   | Signo
   | 'valvula'
   | 'ondas1'
@@ -241,31 +308,60 @@ export type Dibujo =
   | 'carro'
   | 'cuna'
   | 'cuero'
-  | 'vela';
+  | 'cubo'
+  | 'trompeton'
+  | 'trompeta'
+  | 'sordina'
+  | 'soldado'
+  | 'tuba'
+  | 'banderas'
+  | 'horno'
+  | 'cazo'
+  | 'espejo'
+  | 'platillo'
+  | 'grieta'
+  | 'canon'
+  | 'tapa'
+  | 'palmada';
 
-/** Pistas de cada cosa, de menos a más clara. */
+/**
+ * Pistas de cada cosa, de menos a más clara: primero dónde mirar, luego qué usar y, si se insiste, cómo.
+ * Desde lejos solo se ve el último dibujo de la primera.
+ */
 export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = {
   tela: [['tela']],
   fieltro: [['largo'], ['fieltro', 'largo']],
-  tubos: [['pajaro'], ORDEN_TUBOS],
+  tubos: [['pajaro'], ['pajaro', ORDEN_TUBOS[0]!], ORDEN_TUBOS],
   corchos: [['corcho']],
-  cesta: [['rejilla', 'cesta'], ['corcho', 'rejilla'], ['farola', 'rejilla']],
+  cesta: [
+    ['rejilla', 'cesta'],
+    ['corcho', 'rejilla'],
+    ['farola', 'rejilla'],
+  ],
   cajon: [['cajon']],
   carcoma: [['carcoma']],
   aceitera: [['cajon']],
   ascua: [['fuego']],
-  galeria: [['diapason']],
-  farola: [['farola'], ['diapason', 'farola']],
-  valvulas: [['valvula'], ['ondas3', 'ondas2', 'ondas1']],
+  galeria: [['caja', 'diapason']],
+  farola: [['zancuda'], ['caja', 'diapason', 'zancuda']],
+  valvulas: [['valvula'], ['ondas2', 'ondas2', 'ondas2']],
   jaula: [['jaula']],
   caldera: [['fuego']],
   junta: [['aceitera', 'cano']],
   presion: [['cano'], ['cano', 'palanca']],
   vapor: [['manometro']],
-  campanas: [['mural', 'campana'], ['torre', 'campana'], ORDEN_CAMPANAS],
+  campanas: [
+    ['mural', 'campana'],
+    ['torre', 'campana'],
+    [...ORDEN_CAMPANAS.slice(0, SIGNOS_EN_MURAL), 'torre'],
+    ORDEN_CAMPANAS,
+  ],
   manivela: [['manivela']],
   huevo: [['fuelle', 'nido']],
-  balanza: [['fuelle', 'barril'], ['pesa', 'plato']],
+  balanza: [
+    ['fuelle', 'barril'],
+    ['pesa', 'plato'],
+  ],
   zancuda: [['zancuda']],
   puerta: [['manivela', 'reja']],
   consuelo: [['huevo', 'guardiana']],
@@ -280,17 +376,17 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   tapon: [['carro', 'corcho']],
   cortina: [['polillas', 'lampara']],
   farol: [['farol']],
-  llama: [['farol', 'fuego']],
+  llama: [['farol'], ['caja', 'farol', 'fuego']],
   patron: [['patron']],
   parche: [['patron', 'cuero']],
   retal: [['cuero']],
   remiendo: [['retal', 'carcoma']],
   fuelles: [['parche', 'fuelle']],
   rueda: [['farol', 'vela'], ['rueda']],
-  eje: [['rueda']],
+  eje: [['rueda'], ['caja', 'rueda']],
   ritmo: [
-    ['rueda', 'ondas1'],
-    ['ondas1', 'ondas1', 'ondas1'],
+    ['hermanos', 'rueda'],
+    ['rueda', 'juntas'],
   ],
   galerias: [
     ['farol', 'vela'],
@@ -299,7 +395,31 @@ export const PISTAS: Record<Hecho | Decision, readonly (readonly Dibujo[])[]> = 
   polillas: [['polillas']],
   fuga: [['tapon', 'cano']],
   nivel: [['valvula', 'cano']],
-  boca: [['ondas3', 'bostezo']],
+  boca: [['bostezo'], ['bostezar', 'hermanos'], ['bostezar', 'hermanos', 'bostezo']],
   bostezo: [['bostezo']],
   aliento: [['palanca']],
+  rafagas: [['trompeta'], ['sordina', 'trompeta']],
+  robo: [['pajaro']],
+  corneta: [['corneta'], ['fuelle', 'tuba']],
+  desfile: [['soldado'], ['banderas', 'corneta']],
+  pio: [
+    ['pajaro', 'diapason'],
+    ['tapa', 'pajaro'],
+  ],
+  horno: [['farol', 'horno']],
+  metal: [['horno']],
+  molde: [['molde']],
+  colada: [
+    ['molde', 'horno'],
+    ['cazo', 'molde'],
+  ],
+  lengueta: [['diapason', 'lengueta']],
+  plomada: [['horno', 'plomada']],
+  compas: [['plomada', 'zancuda']],
+  senal: [['torre'], ['espejo', 'torre']],
+  tulipa: [['tulipa']],
+  cobijo: [['tulipa', 'polillas']],
+  muro: [['platillo'], ['trompeton', 'grieta']],
+  trompeton: [['trompeton']],
+  metales: [['lengueta', 'trompeton']],
 };

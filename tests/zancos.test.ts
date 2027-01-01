@@ -83,12 +83,6 @@ describe('golpes', () => {
     expect(estado.patas.some(({ tabla }) => tabla === estado.sitio)).toBe(false);
   });
 
-  it('un compañero para el primer golpe', () => {
-    const { estado, eventos } = moverZancos(iniciarZancos(ZANCUDA, { golpeParado: true }), ESPERAR);
-    expect(eventos.map(({ tipo }) => tipo)).toContain('golpeParado');
-    expect(estado).toMatchObject({ temple: 5, golpeParado: false });
-  });
-
   it('con el temple a 0 termina y no admite más acciones', () => {
     let estado = inicio;
     for (let i = 0; i < 200 && estado.resultado === 'enCurso'; i++) {
@@ -96,7 +90,8 @@ describe('golpes', () => {
         (tabla, i) => tabla !== null && !estado.patas[i]!.tensada && puedeMover(estado, tabla),
       );
       const a = pisadas(estado)[riesgo];
-      estado = a === undefined || a === null ? jugar(estado, ESPERAR) : jugar(estado, mover(a), ESPERAR);
+      estado =
+        a === undefined || a === null ? jugar(estado, ESPERAR) : jugar(estado, mover(a), ESPERAR);
     }
     expect(estado).toMatchObject({ resultado: 'derrota', temple: 0 });
     expect(jugar(estado, ESPERAR)).toBe(estado);

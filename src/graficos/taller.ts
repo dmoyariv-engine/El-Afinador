@@ -5,6 +5,8 @@ import { DENSIDAD, pieza, resplandor } from './piezas';
 
 export interface Taller {
   readonly cajones: readonly Phaser.GameObjects.Image[];
+  /** Tapa la parte de arriba del mural, menos la punta que le falta. */
+  readonly telaMural: Phaser.GameObjects.Image;
   /** Enciende la fragua y las lámparas. */
   encender(duracion: number): void;
 }
@@ -13,10 +15,12 @@ export interface Taller {
 export const CAJON_DIAPASON = 1;
 /** En el de abajo, la aceitera. */
 export const CAJON_ACEITERA = 2;
+const TELA_MURAL = { x: 782, y: 112 };
 
 /** Escenario del taller. Lo comparten la exploración y el combate 1. */
 export function montarTaller(scene: Phaser.Scene, partida: Partida): Taller {
   pieza(scene, 0, 0, 'fondo_taller');
+  const telaMural = pieza(scene, TELA_MURAL.x, TELA_MURAL.y, 'mural_tela');
   const cajones = [0, 1, 2].map((i) => pieza(scene, 310, 343 + i * 60, 'cajon'));
   if (hecho(partida, 'cajon')) abrirCajon(cajones[CAJON_DIAPASON]!);
   if (hecho(partida, 'aceitera')) abrirCajon(cajones[CAJON_ACEITERA]!);
@@ -39,7 +43,7 @@ export function montarTaller(scene: Phaser.Scene, partida: Partida): Taller {
     scene.tweens.add({ targets: [fragua, ...luces], alpha: 1, duration: duracion });
   };
   if (partida.carcoma === 'seQueda') encender(0);
-  return { cajones, encender };
+  return { cajones, telaMural, encender };
 }
 
 export function abrirCajon(cajon: Phaser.GameObjects.Image): void {

@@ -6,7 +6,9 @@ import { cortarCuero } from '../graficos/mesa';
 import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import { Polillas } from '../graficos/Polillas';
 import { CORTE_INICIAL, type Corte } from '../logica/cuero';
-import { completar, hecho, lugarDe, reunidos, toca } from '../logica/partida';
+import { completar, hecho, lugarDe, reunidos, tiene, toca } from '../logica/partida';
+import type { IdCompanero } from '../datos/companeros';
+import type { Util } from '../datos/objetos';
 import { Exploracion } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -22,7 +24,8 @@ const CURTIDORA = { dentro: 270, fuera: 476, suelo: 520 };
 
 /**
  * Curtiduría. Una cortina de polillas tapa la alcoba: solo se van si se quedan a oscuras y se enciende
- * otra luz. Después, puzle: sacar tres parches de una piel llena de agujeros.
+ * otra luz. Después, puzle: sacar tres parches de una piel llena de agujeros. Si sobró paño del nido, uno
+ * puede salir de él.
  */
 export class Curtiduria extends Exploracion {
   private cerrada = false;
@@ -73,7 +76,10 @@ export class Curtiduria extends Exploracion {
       .setScale(1.04 / DENSIDAD)
       .setVisible(!libre);
     this.trampa = pieza(this, TRAMPA.x, TRAMPA.y, 'trampa_luz').setAngle(TRAMPA.abierta);
-    const cordon = pieza(this, CORDON.x, CORDON.y, 'cordon').setScale(1 / DENSIDAD, 1.35 / DENSIDAD);
+    const cordon = pieza(this, CORDON.x, CORDON.y, 'cordon').setScale(
+      1 / DENSIDAD,
+      1.35 / DENSIDAD,
+    );
     this.tweens.add({
       targets: cordon,
       angle: { from: -1.6, to: 1.6 },
@@ -124,7 +130,7 @@ export class Curtiduria extends Exploracion {
       alto: 130,
       desde: MESA.x - 60,
       alUsar: () => this.tocarMesa(),
-      con: { patron: () => this.cortar() },
+      con: { patron: () => this.cortar(), pano: () => this.cortar() },
     });
     this.objeto({
       x: MAQUINA.x,
@@ -143,6 +149,12 @@ export class Curtiduria extends Exploracion {
       desde: CURTIDORA.fuera + 110,
       alUsar: () => this.hablar(),
     });
+  }
+
+  /** Darle el retal a Carcoma es pedirle a la Curtidora que se lo cosa. */
+  protected override dar(util: Util, quien: IdCompanero): (() => Promise<void>) | null {
+    if (util === 'retal' && quien === 'carcoma') return () => this.coserRemiendo();
+    return super.dar(util, quien);
   }
 
   override update(tiempo: number, delta: number): void {
@@ -188,8 +200,7 @@ export class Curtiduria extends Exploracion {
 
   private async tocarAlcoba(): Promise<void> {
     if (!hecho(this.partida, 'cortina')) {
-      this.afinador.actuar();
-      await this.esperar(160);
+      await this.afinador.actuar();
       await this.revolver();
       this.afinador.perderGorro();
       await this.esperar(1100);
@@ -197,15 +208,14 @@ export class Curtiduria extends Exploracion {
       return;
     }
     if (!toca(this.partida, 'farol')) return;
-    this.afinador.actuar();
-    await this.esperar(160);
+    await this.afinador.actuar();
     this.farol.setVisible(false);
     this.progresar(completar(this.partida, 'farol'));
     await this.recoger('farol', GANCHO.x, GANCHO.y);
   }
 
   private async tirarCordon(cordon: Imagen): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.tweens.add({ targets: cordon, y: CORDON.y + 22, duration: 130, yoyo: true });
     await this.esperar(160);
     this.cerrada = !this.cerrada;
@@ -222,8 +232,7 @@ export class Curtiduria extends Exploracion {
   }
 
   private async tocarCandil(): Promise<void> {
-    this.afinador.actuar();
-    await this.esperar(160);
+    await this.afinador.actuar();
     this.encendido = !this.encendido;
     sonido.efecto(this.encendido ? 'farol' : 'apagon');
     cambiarPieza(this.candil, this.encendido ? 'candil_si' : 'candil_no');
@@ -277,7 +286,12 @@ export class Curtiduria extends Exploracion {
     this.cerrada = false;
     this.encendido = false;
     cambiarPieza(this.candil, 'candil_no');
-    this.tweens.add({ targets: this.trampa, angle: TRAMPA.abierta, duration: 460, ease: 'Bounce.out' });
+    this.tweens.add({
+      targets: this.trampa,
+      angle: TRAMPA.abierta,
+      duration: 460,
+      ease: 'Bounce.out',
+    });
     await this.alumbrar();
     sonido.efecto('aleteo');
     await this.nube.volar(676, -90, 900);
@@ -297,7 +311,7 @@ export class Curtiduria extends Exploracion {
   }
 
   private async tocarMesa(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (toca(this.partida, 'retal')) {
       this.retal.setVisible(false);
       this.progresar(completar(this.partida, 'retal'));
@@ -314,7 +328,7 @@ export class Curtiduria extends Exploracion {
   private async cortar(): Promise<void> {
     if (!toca(this.partida, 'parche')) return this.tocarMesa();
     this.empunar(null);
-    if (!(await cortarCuero(this, this.mesa))) return;
+    if (!(await cortarCuero(this, this.mesa, tiene(this.partida, 'pano')))) return;
     this.progresar(completar(this.partida, 'parche'));
     sonido.efecto('victoria');
     await this.recoger('parche', MESA.x, MESA.y - 10);
@@ -323,7 +337,7 @@ export class Curtiduria extends Exploracion {
   }
 
   private async tocarMaquina(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('tictac');
     await this.esperar(300);
     if (toca(this.partida, 'remiendo') && lugarDe(this.partida, 'remiendo') === 'curtiduria') {
@@ -336,10 +350,9 @@ export class Curtiduria extends Exploracion {
     if (!toca(this.partida, 'remiendo') || lugarDe(this.partida, 'remiendo') !== 'curtiduria') {
       return this.tocarMaquina();
     }
-    const carcoma = this.companeros[0]!;
-    this.companerosAlPaso = false;
+    const carcoma = this.mandar('carcoma');
     this.empunar(null);
-    this.tweens.add({ targets: carcoma, x: MAQUINA.x - 10, y: 520, duration: 700 });
+    void this.adelantar(carcoma, MAQUINA.x - 10, 520);
     this.tweens.add({ targets: this.curtidora, x: MAQUINA.x - 150, duration: 1100 });
     await this.esperar(1150);
     for (let i = 0; i < 4; i++) {
@@ -357,6 +370,6 @@ export class Curtiduria extends Exploracion {
     sonido.efecto('victoria');
     this.tweens.add({ targets: this.curtidora, x: CURTIDORA.fuera, duration: 1300 });
     await this.esperar(900);
-    this.companerosAlPaso = true;
+    this.licenciar('carcoma');
   }
 }

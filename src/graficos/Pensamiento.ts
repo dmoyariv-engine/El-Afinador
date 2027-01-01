@@ -1,9 +1,12 @@
 import type * as Phaser from 'phaser';
-import type { Dibujo } from '../datos/aventura';
+import type { Dibujo, Pantalla } from '../datos/aventura';
+import { COMPANEROS, type IdCompanero } from '../datos/companeros';
+import { miniatura } from './Mapa';
 import { borde, DENSIDAD, pieza, type NombrePieza } from './piezas';
 
 /** Piezas de cada dibujo, desde el centro de su hueco, y su tamaño. */
 const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, number, number])[]]> = {
+  caja: [0.62, ['af_maletin', 0, -36]],
   tela: [0.72, ['tela', 0, 56]],
   pajaro: [0.85, ['pajaro', 0, 46], ['pajaro_cabeza', 26, -30]],
   corto: [0.36, ['tubo_corto', 0, 120]],
@@ -23,6 +26,15 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   ondas1: [0.62, ['onda', -36, 0]],
   ondas2: [0.62, ['onda', -46, 0], ['onda', -26, 0]],
   ondas3: [0.62, ['onda', -56, 0], ['onda', -36, 0], ['onda', -16, 0]],
+  /** Las tres luces de la compuerta, encendidas a la vez. */
+  juntas: [1.05, ['accion_si', -26, 0], ['accion_si', 0, 0], ['accion_si', 26, 0]],
+  hermanos: [
+    0.34,
+    ['hermano_mayor', 0, 74],
+    ['hermano_mediano', -84, 80],
+    ['hermano_pequeno', 80, 80],
+  ],
+  bostezar: [0.5, ['boton_bostezar', 0, 0]],
   jaula: [0.5, ['jaula', 0, -78], ['fuelle', 0, 34]],
   barril: [0.65, ['barril', 0, 48]],
   plato: [0.55, ['plato', 0, 24]],
@@ -64,10 +76,53 @@ const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, numbe
   parche: [0.85, ['parche', 0, 0]],
   retal: [0.85, ['retal', 0, 0]],
   rueda: [0.9, ['rueda', 0, 0]],
+  aceite: [1, ['aceite', 0, 2]],
+  hierro: [0.9, ['hierro', 0, 24]],
+  pano: [0.75, ['pano', 0, 0]],
+  cubo: [0.85, ['cubo', 0, -32]],
+  oreja: [0.5, ['boton_oreja', 0, 0]],
+  zancada: [0.5, ['boton_zancada', 0, 0]],
+  quieto: [0.5, ['boton_quieto', 0, 0]],
+  chispa: [0.5, ['boton_chispa', 0, 0]],
+  aguante: [0.5, ['boton_aguante', 0, 0]],
+  voz: [0.5, ['boton_voz', 0, 0]],
+  corneta: [0.8, ['corneta', 0, 0]],
+  molde: [0.9, ['molde', 0, 0]],
+  lengueta: [1, ['lengueta', 0, 0]],
+  plomada: [0.9, ['plomada', 0, 4]],
+  tulipa: [1, ['tulipa', 0, 0]],
+  morrion: [0.85, ['morrion', 0, 26]],
+  trompeton: [0.8, ['pista_trompeton', 0, 0]],
+  trompeta: [0.9, ['pista_trompeta', 0, 0]],
+  sordina: [0.9, ['pista_sordina', 0, 0]],
+  soldado: [0.9, ['pista_soldado', 0, 0]],
+  tuba: [0.9, ['pista_tuba', 0, 0]],
+  banderas: [0.9, ['pista_banderas', 0, 0]],
+  horno: [0.9, ['pista_horno', 0, 0]],
+  cazo: [0.9, ['pista_cazo', 0, 8]],
+  espejo: [0.95, ['espejo_torre', 0, 0]],
+  platillo: [0.9, ['pista_platillo', 0, 0]],
+  grieta: [0.85, ['pista_grieta', 0, 0]],
+  canon: [0.95, ['pista_canon', 0, 6]],
+  tapa: [0.68, ['tapa_nido', 0, 0]],
+  palmada: [0.5, ['boton_palmada', 0, 0]],
 };
 
 const CENTRO = { x: 30, y: -104 };
 const PASO = 70;
+/** Con el dibujo de una pantalla en medio, los demás se aprietan. */
+const SITIO = { escala: 0.62, paso: 126, resto: 0.72, hueco: 56 };
+/** Lo que sobresale el globo por encima de su punta. */
+const ALTURA = 192;
+
+interface Pensado {
+  readonly dibujos: readonly Dibujo[];
+  readonly duracion: number;
+  /** La pantalla a la que hay que ir: su dibujo va detrás del rumbo. */
+  readonly sitio?: Pantalla | undefined;
+  /** Criaturas que ya viajan con él. */
+  readonly amigos: readonly IdCompanero[];
+}
 
 const GIRO: { readonly [D in Dibujo]?: number } = { arriba: -90, abajo: 90 };
 
@@ -78,29 +133,31 @@ export class Pensamiento {
   constructor(private readonly scene: Phaser.Scene) {}
 
   /** Sin dibujos, el globo vacío invita a preguntar. */
-  mostrar(x: number, y: number, dibujos: readonly Dibujo[], duracion: number): void {
+  mostrar(x: number, y: number, { dibujos, duracion, sitio, amigos }: Pensado): void {
     this.globo?.destroy();
     // Cerca del borde derecho, el globo se abre hacia la izquierda.
     const lado = x - borde(this.scene) > 960 ? -1 : 1;
     const fondo = pieza(this.scene, 0, 0, 'pensamiento');
     fondo.scaleX *= lado;
-    const paso = [PASO, PASO, PASO, PASO, 62, 50][dibujos.length] ?? 50;
-    const apretado = dibujos.length > 4 ? 0.8 : 1;
-    const globo = this.scene.add.container(x, y, [fondo]).setScale(0);
-    dibujos.forEach((dibujo, i) => {
-      const [escala, ...partes] = DIBUJOS[dibujo];
-      const hueco = this.scene.add
-        .container(CENTRO.x * lado + (i - (dibujos.length - 1) / 2) * paso, CENTRO.y, [
-          ...partes.map(([nombre, px, py]) => pieza(this.scene, px, py, nombre)),
-        ])
-        // Una escala negativa refleja el dibujo.
-        .setScale(escala * apretado, Math.abs(escala) * apretado)
-        .setAngle(GIRO[dibujo] ?? 0);
-      globo.add(hueco);
+    const apretado = sitio ? SITIO.resto : dibujos.length > 4 ? 0.8 : 1;
+    const globo = this.scene.add.container(x, Math.max(y, ALTURA), [fondo]).setScale(0);
+    const paso = sitio ? SITIO.hueco : ([PASO, PASO, PASO, PASO, 62, 50][dibujos.length] ?? 50);
+    const huecos = dibujos.map((dibujo) => ({ ancho: paso, imagen: this.dibujar(dibujo, amigos) }));
+    for (const { imagen } of huecos) {
+      imagen.setScale(imagen.scaleX * apretado, imagen.scaleY * apretado);
+    }
+    if (sitio) {
+      const imagen = miniatura(this.scene, sitio, true).setScale(SITIO.escala);
+      huecos.splice(1, 0, { ancho: SITIO.paso, imagen });
+    }
+    let derecha = CENTRO.x * lado - huecos.reduce((suma, { ancho }) => suma + ancho, 0) / 2;
+    huecos.forEach(({ ancho, imagen }, i) => {
+      globo.add(imagen.setPosition(derecha + ancho / 2, CENTRO.y));
       if (i > 0) {
-        const flecha = pieza(this.scene, hueco.x - paso / 2, CENTRO.y + 36, 'flecha');
+        const flecha = pieza(this.scene, derecha, CENTRO.y + (sitio ? 46 : 36), 'flecha');
         globo.add(flecha.setScale(0.8 / DENSIDAD));
       }
+      derecha += ancho;
     });
     this.globo = globo;
     this.scene.tweens.chain({
@@ -110,6 +167,24 @@ export class Pensamiento {
         { scale: 0, duration: 180, delay: duracion, ease: 'Back.in' },
       ],
     });
+  }
+
+  private dibujar(dibujo: Dibujo, amigos: readonly IdCompanero[]): Phaser.GameObjects.Container {
+    const amigo = COMPANEROS.find((quien) => quien === dibujo && amigos.includes(quien));
+    const [escala, ...partes] = amigo
+      ? ([0.5, [`boton_${amigo}`, 0, 0]] as const)
+      : DIBUJOS[dibujo];
+    return (
+      this.scene.add
+        .container(
+          0,
+          0,
+          partes.map(([nombre, px, py]) => pieza(this.scene, px, py, nombre)),
+        )
+        // Una escala negativa refleja el dibujo.
+        .setScale(escala, Math.abs(escala))
+        .setAngle(GIRO[dibujo] ?? 0)
+    );
   }
 
   ocultar(): void {

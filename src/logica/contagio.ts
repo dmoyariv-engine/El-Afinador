@@ -1,7 +1,8 @@
 /**
  * La garganta. Los bostezos se contagian: quien ve bostezar bosteza un momento después. El afinador
  * empieza, y cada vecino se fija en el primero que tiene delante. El que duerme es tan grande que uno
- * solo no le basta: los tres hermanos tienen que bostezar a la vez.
+ * solo no le basta: los tres hermanos tienen que bostezar a la vez. El polvo de las polillas da sueño: quien
+ * lo mira bosteza como si mirase al afinador. Y una chispa hace que se vuelvan todos los que la ven.
  */
 export type Mirada = 'arriba' | 'derecha' | 'abajo' | 'izquierda';
 const MIRADAS: readonly Mirada[] = ['arriba', 'derecha', 'abajo', 'izquierda'];
@@ -38,7 +39,10 @@ export interface DatosContagio {
   /** Los que tienen que bostezar a la vez, por su sitio en `vecinos`. */
   readonly hermanos: readonly number[];
   readonly miradas: readonly Mirada[];
+  /** Hueco en el que flota el polvo de las polillas. */
+  readonly polvo?: Hueco | null;
 }
+export type Hueco = readonly [columna: number, fila: number];
 
 export const GARGANTA: DatosContagio = {
   columnas: 6,
@@ -85,6 +89,7 @@ export function ve(
     if (x < 0 || y < 0 || x >= datos.columnas || y >= datos.filas) return null;
     if (datos.pilares.some(([px, py]) => px === x && py === y)) return null;
     if (datos.afinador[0] === x && datos.afinador[1] === y) return 'afinador';
+    if (datos.polvo?.[0] === x && datos.polvo[1] === y) return 'afinador';
     const otro = datos.vecinos.findIndex(({ en }) => en[0] === x && en[1] === y);
     if (otro >= 0) return otro;
   }
@@ -117,6 +122,42 @@ export function girarVecino(miradas: readonly Mirada[], vecino: number): readonl
   return miradas.map((mirada, i) =>
     i === vecino ? MIRADAS[(MIRADAS.indexOf(mirada) + 1) % MIRADAS.length]! : mirada,
   );
+}
+
+/** Sitios sin nadie. */
+export function huecos({
+  columnas,
+  filas,
+  afinador,
+  vecinos,
+  pilares,
+}: DatosContagio): readonly Hueco[] {
+  const ocupados = [afinador, ...vecinos.map(({ en }) => en), ...pilares].map(String);
+  return Array.from({ length: columnas * filas }, (_, i): Hueco => [
+    i % columnas,
+    Math.floor(i / columnas),
+  ]).filter((hueco) => !ocupados.includes(String(hueco)));
+}
+
+/** Todos los que tienen a la vista ese sitio, haya alguien en él o no, se vuelven a mirar la chispa. */
+export function chispear(
+  datos: DatosContagio,
+  miradas: readonly Mirada[],
+  en: Hueco,
+): readonly Mirada[] {
+  const lejos = [-1, -1] as const;
+  const chispa: DatosContagio = {
+    ...datos,
+    afinador: lejos,
+    polvo: en,
+    vecinos: datos.vecinos.map((vecino) =>
+      String(vecino.en) === String(en) ? { ...vecino, en: lejos } : vecino,
+    ),
+  };
+  return miradas.map((mirada, i) => {
+    if (chispa.vecinos[i]!.en === lejos) return mirada;
+    return MIRADAS.find((otra) => ve(chispa, i, otra) === 'afinador') ?? mirada;
+  });
 }
 
 /** Cuartos de vuelta que le faltan a uno para mirar hacia otro lado. */

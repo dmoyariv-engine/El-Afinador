@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
-import { ALTO, ANCHO, cargarPiezas, COLOR, encuadrar } from '../graficos/piezas';
+import { prepararLetra } from '../graficos/letra';
+import { ALTO, ANCHO, cargarGrupos, COLOR, encuadrar } from '../graficos/piezas';
 
 const ANCHO_BARRA = 320;
 
@@ -17,10 +18,10 @@ export class Carga extends Phaser.Scene {
     this.load.on(Phaser.Loader.Events.PROGRESS, (parte: number) => {
       barra.setSize(Math.max(1, ANCHO_BARRA * parte), 8);
     });
-    cargarPiezas(this);
+    cargarGrupos(this, ['menu']);
   }
 
   create(): void {
-    this.scene.start('Inicio');
+    void prepararLetra().then(() => this.scene.start('Inicio'));
   }
 }

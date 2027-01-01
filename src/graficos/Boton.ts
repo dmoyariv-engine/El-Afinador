@@ -1,18 +1,19 @@
 import * as Phaser from 'phaser';
 import type { Respuesta } from '../datos/gestos';
-import type { Util } from '../datos/objetos';
+import type { Recurso } from '../datos/objetos';
 import { cambiarPieza, fijar, pieza } from './piezas';
 import { zonaTactil } from './zona';
 
 export type Icono =
   | Respuesta
-  | Util
+  | Recurso
   | 'escuchar'
   | 'palmada'
   | 'bostezar'
   | 'esperar'
   | 'jugar'
   | 'mapa'
+  | 'libreta'
   | 'pausa'
   | 'ajustes'
   | 'recuerdos'
@@ -91,6 +92,27 @@ export class Boton extends Phaser.GameObjects.Container {
     fijar(this);
     fijar(this.zona);
     return this;
+  }
+
+  /** Dónde se ve en el escenario un botón fijo, para poder señalarlo. */
+  get sitio(): { readonly x: number; readonly y: number } {
+    const { scrollX, scrollY } = this.scene.cameras.main;
+    return { x: this.x + scrollX, y: this.y + scrollY };
+  }
+
+  /** Es nuevo: late hasta que se toca. */
+  latir(): void {
+    const { scale } = this;
+    const { tweens } = this.scene;
+    tweens.add({
+      targets: this,
+      scale: { from: scale, to: scale * 1.12 },
+      duration: 420,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
+    });
+    this.once(Phaser.GameObjects.Events.DESTROY, () => tweens.killTweensOf(this));
   }
 
   activar(activo: boolean): void {

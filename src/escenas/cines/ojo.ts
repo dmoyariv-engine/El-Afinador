@@ -1,10 +1,12 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../../audio/sonido';
+import { RELATO } from '../../datos/textos';
 import { COLOR, DENSIDAD } from '../../graficos/piezas';
 import type { Cine, Guion } from '../Cine';
 
 /** Cierre del primer acto: el barrio canta, y muy abajo se abre un ojo. */
 export const ojo: Guion = {
+  grupo: 'barrio1',
   fondos: [
     'fondo_plaza',
     'plaza_luces',
@@ -49,7 +51,8 @@ async function plaza(cine: Cine): Promise<void> {
     cine.poner(470, 552, 'corcho', 0.9);
     cine.encuadre({ x: 640, y: 420, zoom: 1.35 }, { zoom: 1.02 }, 5200);
   });
-  sonido.concierto(3);
+  await cine.decir(RELATO.ojo.fiesta);
+  sonido.concierto(3, 1);
   for (let i = 0; i < 4; i++) {
     cine.onda(640, 250, i % 2 ? COLOR.crema : COLOR.luz, 12, 1500);
     await cine.esperar(1150);
@@ -66,6 +69,7 @@ async function ciudad(cine: Cine): Promise<void> {
     }
     cine.encuadre({ x: 640, y: 240, zoom: 1.4 }, { x: 640, y: 470, zoom: 1.4 }, 5600);
   });
+  await cine.decir(RELATO.ojo.bajada);
   for (const luz of luces) {
     sonido.efecto('farol');
     cine.tweens.add({ targets: luz, alpha: 1, duration: 500 });
@@ -84,6 +88,7 @@ async function bajada(cine: Cine): Promise<void> {
     cine.meter(cine.add.rectangle(560, 838, 190, 12, 0x2a1b0e));
     cine.encuadre({ y: 370 }, { y: 1130 }, 8200);
   });
+  await cine.decir(RELATO.ojo.maestra);
   for (let i = 0; i < 3; i++) {
     cine.onda(640, 200 + i * 230, [COLOR.crema, 0xa5835f, 0x6a5a8c][i]!, 12, 1900);
     await cine.esperar(1500);
@@ -119,10 +124,16 @@ async function despierta(cine: Cine): Promise<void> {
     cine.tweens.add({ targets: parpado, y: '+=5', duration: 160, yoyo: true });
     await cine.esperar(1150);
   }
+  await cine.decir(RELATO.ojo.ojo);
   sonido.efecto('latido');
   iris.setAlpha(1);
   cine.tweens.add({ targets: sombra, fillAlpha: 0.12, duration: 1500 });
-  cine.tweens.add({ targets: parpado, scaleY: 0.1 / DENSIDAD, duration: 1500, ease: 'Quint.inOut' });
+  cine.tweens.add({
+    targets: parpado,
+    scaleY: 0.1 / DENSIDAD,
+    duration: 1500,
+    ease: 'Quint.inOut',
+  });
   await cine.esperar(1500);
   // Busca de dónde viene la nota, y la encuentra.
   for (const x of [610, 664, 640]) {

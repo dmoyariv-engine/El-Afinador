@@ -29,14 +29,15 @@ curtiduría ─── plaza ─── entonadores             │
 | Recuerdo | Cuándo | Qué cuenta |
 | --- | --- | --- |
 | **Descenso** | Al llegar abajo del pozo | A mitad de camino, la Maestra se esconde al ver pasar la cesta. Le queda muy poca capa y lleva una lechera tapada. Después se abre el barrio, dormido sobre un suelo que respira |
-| **Siesta** | Al afinar a Bostezo | Lo que él recuerda: el afinador de niño dormido en su barriga mientras la Maestra baja, muy abajo, a dar de cenar a un cachorro. La sombra del cachorro ya es más grande que él |
-| **Suelo** | Al tirar de la palanca | El suelo abre los ojos y se levanta. Cambia según se quede o se vaya. Abajo, el aullido suena más fuerte |
+| **Siesta** | Al afinar a Bostezo | Lo que él recuerda: el afinador de niño dormido en su barriga mientras la Maestra baja, muy abajo, a dar leche a un cachorro de lobo. La sombra del cachorro ya es más grande que él |
+| **Suelo** | Al tirar de la palanca | El suelo abre los ojos y se levanta. Cambia según se quede o se vaya. Abajo asoma la cabeza del cachorro, ya enorme, y se encoge con cada nota. El afinador cae en la cuenta de que las ha despertado él, y de por qué la Maestra huye |
 
 ## Los monstruos, antes de su combate
 - **Las Polillas** se comen la cuerda del pozo, tapan una alcoba haciéndose pasar por cortina y apagan el farol en la mina.
 - **Bostezo** es el suelo de la plaza, el tapón que late en la mina, el costado que mueve el agua del aljibe y la pared de la garganta. Tres puzles funcionan con su respiración.
 
 ## Las pantallas
+Con la solución de siempre, que funciona en cualquier partida. Las demás están en [SISTEMAS.md](SISTEMAS.md).
 
 ### 1. Pozo del viento
 Se baja en una cesta. Las polillas vuelan a la última lámpara encendida y, si se cruzan con la cuerda, se la comen. Solo hay aceite para dos lámparas, y la cesta no baja a oscuras.
@@ -86,6 +87,8 @@ Cuando los hermanos van al compás, el agua está igualada y las polillas afinad
 | **Diapasón** | Ese turno no se acercan al cuero | Contiene la respiración un turno |
 | **Fuelle** | Ese turno no vuelan | Llena un poco el pulmón de al lado |
 
+Las Polillas enseñan la **Chispa** y Bostezo, el **Aguante**.
+
 Las reglas exactas están en `CLAUDE.md`.
 
 ## Las decisiones
@@ -93,11 +96,11 @@ Las reglas exactas están en `CLAUDE.md`.
 | Decisión | Opciones | Qué cambia |
 | --- | --- | --- |
 | **Polillas** | Se quedan en el faro | La mina y la plaza tienen luz. Una clavija más de temple |
-| | Acompañan | Alumbran al afinador. Paran el primer golpe de cada combate |
+| | Acompañan | Alumbran al afinador. En la garganta, su polvo contagia el bostezo; contra él, mueven una válvula lejana |
 | **Bostezo** | Es el pulmón | La plaza queda llena de su cara, con las casas a cuestas |
 | | Se marcha | Deja un hueco en la plaza, con un puente de cuerda, y luz de fuera en la garganta |
 
-**Remiendo:** con Carcoma acompañando, para el primer golpe. Si se quedó, da un uso más del fuelle.
+**Remiendo:** con Carcoma acompañando, acude dos veces en cada combate. Si se quedó, da un uso más del fuelle.
 
 ## Los objetos
 

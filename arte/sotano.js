@@ -20,7 +20,7 @@ function fondoSotano(){c.fillStyle='#4a3a26';c.fillRect(0,0,W,H);
  for(let i=0;i<13;i++)pieza(eli(378+i*7,rr(474,486),8,7,.8),{base:'#2c1f16',tex:['grano'],vol:.6,borde:1,tinta:1.4});
  for(let i=0;i<26;i++)pieza(eli(rr(208,286),rr(476,504),rr(7,13),rr(6,10),1),{base:'#221813',tex:['grano'],vol:.7,borde:2,tinta:1.5});
  // escala de mano a la galería
- for(const x of[72,122])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[72,122])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=38)pieza(rec(64,y,68,9,1),{base:'#9a7040',tex:[['vetaH',1],'grano'],borde:2,tinta:1.9});
+ for(const x of[67,127])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[67,127])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=31)pieza(rec(58,y,78,9,1),{base:'#9a7040',tex:[['vetaH',1],'grano'],borde:2,tinta:1.9});
  halo(98,0,170,'#ffe0a0',.55);
  // base de la llave de paso
  pieza(rec(946,690,108,26,1.4),{base:'#5a4022',tex:[['vetaH',1]],vol:.3,borde:5,tinta:2.3});pieza(rec(978,687,44,9,.8),{base:'#120a05',tex:[],borde:0,tinta:1.8});
@@ -39,7 +39,7 @@ function montacargas(){pieza(rec(-62,-190,124,190,1.6),{base:'#6a4826',tex:[['ve
 // Trampilla en el suelo de la galería. Origen en el centro.
 function trampilla(){pieza(tiembla(lin([[-74,-20],[74,-20],[92,22],[-92,22]]),1.4),{base:'#3f2b17',tex:[['vetaH',1],'grano'],borde:4,tinta:2.4});pieza(tiembla(lin([[-60,-14],[60,-14],[74,15],[-74,15]]),1),{base:'#0f0804',tex:[],borde:0,tinta:2});linea([[-24,-14],[-26,14]],4.6,1,'#5a3d20',false);linea([[24,-14],[26,14]],4.6,1,'#5a3d20',false);for(const y of[-6,5])linea([[-24,y],[25,y]],4,1,'#6b4a28',false);halo(0,2,70,'#ffb347',.35)}
 // Escala de cuerda. Origen en el gancho de arriba.
-function escala(){for(const x of[-20,20])linea([[x,0],[x+3,110],[x-3,220],[x,338]],6,1,'#1d120a');for(const x of[-20,20])linea([[x,0],[x+3,110],[x-3,220],[x,338]],3,1,'#8a6a3a');for(let y=22;y<336;y+=31)pieza(rec(-25,y,50,8,1),{base:'#7a5530',tex:[['vetaH',1],'grano'],borde:2,tinta:1.8})}
+function escala(){for(const x of[-29,29])linea([[x,0],[x+3,110],[x-3,220],[x,338]],6,1,'#1d120a');for(const x of[-29,29])linea([[x,0],[x+3,110],[x-3,220],[x,338]],3,1,'#8a6a3a');for(let y=22;y<336;y+=31)pieza(rec(-36,y,72,8,1),{base:'#7a5530',tex:[['vetaH',1],'grano'],borde:2,tinta:1.8})}
 const paisajeVineta=(a,b)=>{const g=c.createLinearGradient(0,-140,0,130);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(-200,-150,400,300)};
 const nubecilla=(x,y,e=1)=>{c.save();c.translate(x,y);c.scale(e,e);vapor();c.restore()};
 const vinetaCasas=()=>marco(()=>{paisajeVineta('#8c7446','#d8b872');for(const[x,w,y]of[[-138,66,-150],[-46,58,-96],[52,62,-150],[142,60,-110]])tubo(x,w,y,92,{base:'#7d6238',tex:[['veta',.8],['mancha',.7],'grano'],cil:.8,trama:.25,m:.7});for(const[x,y]of[[-156,-70],[-128,-10],[-60,-40],[34,-80],[60,-20],[126,-50]])ventana(x,y,22,32);nubecilla(-46,-116,.8);nubecilla(-30,-136,.6);nubecilla(142,-128,.8);sueloVineta();

@@ -5,13 +5,16 @@ const GALERIAS_MINA=[[0,1],[1,2],[2,3],[3,4],[4,5],[1,6],[2,7],[6,7],[6,9],[7,10
 function fondoMina(){c.fillStyle='#2a1c13';c.fillRect(0,0,W,H);c.globalAlpha=.9;c.drawImage(T.mancha,0,0);c.drawImage(T.cuero,0,0);c.globalAlpha=1;
  // vetas de carbón y piedras
  for(let i=0;i<46;i++){const x=rr(0,1280),y=rr(0,720);pieza(eli(x,y,rr(14,44),rr(8,24),3,rr(-.6,.6)),{base:['#1a110c','#3a2a1c','#241811'][i%3],tex:['mancha','grano'],vol:.5,borde:3,tinta:1.4})}
- const tramos=[...GALERIAS_MINA.map(([a,b])=>[SALAS_MINA[a],SALAS_MINA[b]]),[[-30,606],SALAS_MINA[0]],[[610,-20],SALAS_MINA[8]],[SALAS_MINA[16],[1320,506]]];
+ const tramos=[...GALERIAS_MINA.map(([a,b])=>[SALAS_MINA[a],SALAS_MINA[b]]),[[-30,606],SALAS_MINA[0]],[[610,-20],SALAS_MINA[8]],[SALAS_MINA[16],[1320,506]],[SALAS_MINA[13],[934,206]],[SALAS_MINA[17],[1066,264]]];
  const camino=([[x0,y0],[x1,y1]],k)=>{const mx=(x0+x1)/2+(y1-y0)*.08*(k%2?1:-1),my=(y0+y1)/2+(x1-x0)*.05*(k%3?1:-1);return sm([[x0,y0],[mx,my],[x1,y1]],false,8)};
  const trazar=(w,col)=>{c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=col;c.fillStyle=col;tramos.forEach((t,k)=>{c.lineWidth=w;c.stroke(P(camino(t,k),false))});for(const[x,y]of SALAS_MINA){c.beginPath();c.ellipse(x,y,w*.98,w*.72,0,0,7);c.fill()}c.restore()};
  trazar(74,'#120a06');trazar(66,'#6a4c30');trazar(54,'#7d5c3b');
  // suelo pisado y sombras de las galerías
  tramos.forEach((t,k)=>{const p=camino(t,k);linea(p.map(([x,y])=>[x,y+20]),3,.5,'#3a2614',false);linea(p.map(([x,y])=>[x,y-22]),2.4,.45,'#2a1a0e',false);if(k%2==0){const q=p[p.length>>1],r=p[(p.length>>1)+1]||q,a=Math.atan2(r[1]-q[1],r[0]-q[0]);if(Math.abs(Math.sin(a))<.75)for(const s of[-26,26]){const x=q[0]+s,y=q[1]+s*Math.tan(a);linea([[x,y-30],[x,y+26]],7,1,'#1a0f07',false);linea([[x,y-30],[x,y+26]],4,1,'#7a5a34',false)}if(Math.abs(Math.sin(a))<.75){linea([[q[0]-34,q[1]-31-34*Math.tan(a)*.9],[q[0]+34,q[1]-31+34*Math.tan(a)*.9]],8,1,'#1a0f07',false);linea([[q[0]-34,q[1]-31-34*Math.tan(a)*.9],[q[0]+34,q[1]-31+34*Math.tan(a)*.9]],5,1,'#8a6a3e',false)}}});
  for(const[x,y]of SALAS_MINA){for(let i=0;i<5;i++)pieza(eli(x+rr(-46,46),y+rr(24,36),rr(5,11),rr(4,7),1),{base:'#1e130d',tex:['grano'],vol:.6,borde:1,tinta:1.4})}
+ // galería hundida: quedan los dos muñones, y en medio, el hueco
+ for(const[x,y,s]of[[930,206,1],[1070,264,-1]]){linea([[x-6*s,y-30],[x+20*s,y-6],[x+4*s,y+30]],9,.9,'#0c0604');linea([[x-30*s,y+22],[x+30*s,y+30+4*s]],8,1,'#1a0f07',false);linea([[x-30*s,y+22],[x+30*s,y+30+4*s]],5,1,'#8a6a3e',false);linea([[x-24*s,y-34],[x+16*s,y-16]],7,1,'#1a0f07',false);linea([[x-24*s,y-34],[x+16*s,y-16]],4,1,'#7a5a34',false);for(const[dx,dy,a]of[[2,20,9],[12,30,7],[-10,28,8]])pieza(eli(x+dx*s,y+dy,a,a*.7,1.4),{base:'#2c1d13',tex:['grano'],vol:.7,borde:2,tinta:1.6})}
+ for(const[x,y,a]of[[978,300,.5],[1012,324,-.3],[994,352,.9]]){c.save();c.translate(x,y);c.rotate(a);pieza(rec(-20,-4,40,8,1),{base:'#5a4022',tex:[['veta',1]],borde:2,tinta:1.6});c.restore()}
  // escalas de las bocas
  for(const x of[598,622])linea([[x,-10],[x,226]],5,1,'#a07a48',false);for(let y=6;y<220;y+=22)linea([[598,y],[622,y]],4,1,'#8a6438',false);
  linea([[-10,612],[60,618]],6,1,'#8a6438',false);
@@ -53,7 +56,7 @@ function fondoColumnas(){c.fillStyle='#3a3a34';c.fillRect(0,0,W,H);for(let y=-6,
  // orillas
  for(const[x0,x1]of[[-20,332],[888,1300]]){c.save();c.beginPath();c.rect(x0,0,x1-x0,H);c.clip();suelo();c.fillStyle='rgba(40,70,66,.32)';c.fillRect(x0,470,x1-x0,260);c.restore()}rotura(332,1);rotura(888,-1);
  // escala que sube a la sala de los Entonadores
- for(const x of[1206,1256])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[1206,1256])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=38)pieza(rec(1198,y,68,9,1),{base:'#9a7040',...MADERA,borde:2,tinta:1.9});halo(1230,0,170,'#ffe0a0',.5);
+ for(const x of[1201,1261])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[1201,1261])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=31)pieza(rec(1192,y,78,9,1),{base:'#9a7040',...MADERA,borde:2,tinta:1.9});halo(1230,0,170,'#ffe0a0',.5);
  // hueco de la pared por el que asoma cuero
  pieza(tiembla(sm([[1000,508],[996,390],[1034,330],[1090,312],[1146,332],[1182,390],[1178,508]],true,6),2),{base:'#1a120c',tex:[],borde:0,tinta:3});
  arco(74,500);acabar('columnas');velo('#16302e',[.16,.3])}
@@ -111,9 +114,32 @@ function mirada(){for(let i=0;i<4;i++)trazo([[26+i*19,0],[36+i*19,0]],4.6,false)
 function bostecillo(){for(const r of[13,23,33]){const p=[];for(let i=0;i<=8;i++){const t=-.75+i/8*1.5;p.push([Math.cos(t)*r-14,Math.sin(t)*r])}trazo(p,3.4)}relleno(eli(-14,0,6,8,.3))}
 
 /* ---------- Siesta ---------- */
-// Lechera tapada con un paño. Origen en el suelo.
-function lechera(){sombra(0,2,30,6,.5);linea([[-17,-50],[-26,-84],[0,-100],[26,-84],[17,-50]],3.4,1,'#5c5648',false);pieza(tiembla(sm([[-22,0],[-26,-34],[-13,-54],[-13,-66],[13,-66],[13,-54],[26,-34],[22,0]],true,5),1),{base:'#a8a48c',tex:[['mancha',.8],['oxido',.4],'grano'],cil:.7,trama:.35,borde:5,tinta:2.4});linea([[-25,-30],[25,-30]],2,.6);pieza(tiembla(sm([[-22,-58],[-16,-76],[0,-80],[16,-76],[22,-58],[12,-50],[2,-58],[-10,-49]],true,4),1),{base:'#e8dcc0',tex:['mancha','grano'],vol:.5,trama:.3,borde:3,tinta:2});linea([[-15,-66],[15,-66]],3,1,'#b8372a')}
-// Cachorro en lo oscuro: orejas, hocico y dos ojos grandes. Origen en el suelo.
-const cachorro=abierto=>()=>{halo(0,-60,120,'#ffb347',.22);const pelo=(p,b)=>pieza(tiembla(sm(p,true,5),2.2),{base:b,tex:['mancha','grano'],vol:.5,trama:.6,borde:7,tinta:2.6});pelo([[-60,0],[-66,-46],[-34,-84],[20,-86],[62,-44],[64,0]],'#3a3044');linea([[58,-14],[86,-26],[92,-52]],13,1,'#3a3044');pelo([[-58,-78],[-64,-138],[-34,-108]],'#33293a');pelo([[30,-108],[58,-142],[54,-78]],'#33293a');pelo([[-60,-74],[-44,-112],[0,-120],[44,-112],[58,-74],[28,-40],[0,-34],[-30,-40]],'#453a50');for(const x of[-24,24]){if(abierto){pieza(eli(x,-82,14,15,.6),{base:'#f0b244',tex:['mancha'],vol:.5,borde:3,tinta:2.2});punto(x+1,-80,6.4);punto(x-3,-86,2.6,'#fff6dc')}else linea([[x-13,-82],[x,-76],[x+13,-82]],3.4,1,'#120a14')}pieza(tiembla(sm([[-15,-62],[0,-68],[15,-62],[9,-46],[0,-42],[-9,-46]],true,4),.6),{base:'#5c5068',tex:['mancha'],vol:.5,borde:2,tinta:1.8});punto(0,-60,5.4);linea([[-40,-4],[-34,-14],[-26,-4]],2.4,.7);linea([[22,-4],[30,-14],[38,-4]],2.4,.7)};
+// Mancha de color, sin contorno.
+const color=(p,base)=>pieza(p,{base,tex:['mancha'],borde:0,tinta:0});
+// Lechera de lata, con su tapa, su asa y una gota de leche pintada. Origen en el suelo.
+function lechera(){const lata={base:'#b9bcb4',tex:[['mancha',.5],['oxido',.3],'grano'],cil:.9,trama:.3,borde:4,tinta:2.4};sombra(0,2,30,6,.5);linea([[-22,-56],[-31,-84],[0,-106],[31,-84],[22,-56]],3.6,1,'#4f4a40',false);
+ pieza(tiembla(sm([[-26,0],[-27,-42],[-15,-58],[-15,-68],[15,-68],[15,-58],[27,-42],[26,0]],true,5),.8),lata);for(const y of[-8,-41])linea([[-26,y],[0,y+3],[26,y]],2.2,.7,'#6a675c');
+ for(const x of[-27,27])pieza(eli(x,-50,5,7,.3),{base:'#8a7a55',tex:[['oxido',.6]],vol:.6,borde:2,tinta:1.8});
+ pieza(rec(-20,-75,40,9,.6),{base:'#9da199',tex:[['oxido',.3]],vol:.6,borde:3,tinta:2.2});pieza(tiembla(sm([[-16,-75],[-10,-85],[10,-85],[16,-75]],true,4),.5),{base:'#c6c9c0',tex:[['mancha',.4]],vol:.7,borde:3,tinta:2.2});pieza(eli(0,-88,5,4,.3),{base:'#8a7a55',tex:[],vol:.6,borde:1,tinta:1.8});
+ color(tiembla(sm([[0,-35],[9,-20],[0,-11],[-9,-20]],true,5),.3),'#fbf6e6');linea([[0,-36],[10,-20],[0,-10],[-10,-20],[0,-36]],1.8,.9);
+ color(tiembla(sm([[8,-66],[14,-66],[13,-54],[10,-50],[8,-55]],true,4),.3),'#fbf6e6')}
+// Cachorro de lobo, sentado y mirando a la izquierda: hocico largo, orejas de punta y cola espesa. Origen en el suelo.
+const cachorro=abierto=>()=>{halo(0,-60,120,'#ffb347',.2);const claro='#9a8ca4',pelaje='#40354b',oscuro='#2f2638',cara='#4f4260';
+ pelo([[40,-16],[66,-24],[82,-50],[88,-84],[102,-70],[104,-38],[86,-10],[58,-1]],oscuro,18,7,-1.2);pelo([[84,-66],[88,-86],[101,-72],[97,-54]],claro,5,6,-1.2);
+ pelo([[-34,0],[-40,-40],[-28,-78],[12,-82],[46,-56],[62,-24],[56,0]],pelaje,30,5,-1.3);
+ pelo([[14,-1],[12,-32],[36,-44],[58,-24],[56,0]],cara,9,4,-1.3);
+ pelo([[-44,-28],[-46,-58],[-28,-74],[-10,-54],[-18,-20]],claro,10,6,-1.4);
+ for(const x of[-32,-10])pelo([[x-8,-34],[x+8,-34],[x+7,-8],[x+9,0],[x-12,0],[x-8,-9]],pelaje,5,3,-1.3);for(const x of[-38,-16])for(const d of[0,5])linea([[x+d,-5],[x+d-1,-1]],1.6,.8);
+ pelo([[-34,-108],[-36,-146],[-12,-118]],oscuro,6,4,-1.3);pelo([[8,-114],[28,-150],[40,-104]],oscuro,8,4,-1.3);color(tiembla(sm([[17,-114],[27,-138],[33,-108]],true,3),.4),'#7a5a66');
+ pelo([[-40,-98],[-30,-114],[2,-122],[34,-110],[46,-88],[58,-66],[36,-62],[30,-50],[6,-52],[-16,-50],[-40,-58]],cara,30,7,-1.3);
+ pelo([[-44,-92],[-64,-84],[-86,-78],[-86,-68],[-70,-60],[-40,-56],[-18,-62],[-22,-82]],claro,8,3,-1.3,.4);linea([[-44,-94],[-62,-86],[-80,-80]],3,.7,'#2a2033');
+ pieza(eli(-85,-77,7.5,6,.4),{base:'#140c12',tex:[],vol:.6,borde:0,tinta:1.6});linea([[-82,-68],[-66,-64],[-46,-66],[-36,-72]],2.6);
+ for(const[x,y,r]of[[-46,-96,.72],[-14,-92,1]]){if(abierto){pieza(eli(x,y,11*r,12.5*r,.4),{base:'#f0b244',tex:['mancha'],vol:.5,borde:2,tinta:2.2});punto(x-2,y+1,5.4*r);punto(x-4,y-4,2.1*r,'#fff6dc')}else linea([[x-11*r,y],[x,y+6],[x+11*r,y]],3.4,1,'#120a14')}
+ for(const[x,y]of[[-44,-110],[-10,-109]])color(eli(x,y,5,3,.3),claro)};
+// La cabeza del Lobo, grande como una casa, asomando desde lo oscuro. cerrados: los ojos. Origen entre los ojos.
+function cabezaLobo(){const pel='#2f2638',os='#211a29';for(const s of[-1,1]){pelo([[s*120,-60],[s*196,-214],[s*236,-20]],os,26,26,s*-1.2);color(tiembla(sm([[s*152,-64],[s*192,-172],[s*210,-40]],true,5),1),'#3d2a38')}
+ pelo([[-262,60],[-284,10],[-232,-44],[-150,-84],[0,-104],[150,-84],[232,-44],[284,10],[262,60],[150,96],[0,110],[-150,96]],pel,210,30,-1.2);
+ pelo([[-58,-36],[0,-64],[58,-36],[76,60],[60,112],[-60,112],[-76,60]],'#4a3e58',60,16,-1.2);pieza(eli(0,92,36,22,.8),{base:'#140c12',tex:[],vol:.6,borde:0,tinta:2.4});
+ for(const s of[-1,1]){color(tiembla(sm([[s*84,-46],[s*128,-60],[s*164,-40],[s*128,-34]],true,5),1),'#6a5c78');linea([[s*72,8],[s*104,26],[s*142,28],[s*180,2]],9,1,'#0c080e');linea([[s*78,20],[s*110,36],[s*146,36]],3,.6,'#e8a83c');linea([[s*66,-22],[s*112,-14],[s*170,-32]],6,.9,'#15101a')}}
 // Cuenco. Origen en el suelo.
 const cuenco=lleno=>()=>{sombra(0,2,40,6,.5);pieza(tiembla(sm([[-38,-22],[-26,0],[26,0],[38,-22]],false,5).concat([[38,-22]]),.8),{base:'#8b6a35',tex:[['mancha',.8],'grano'],vol:.7,trama:.4,borde:4,tinta:2.4});pieza(eli(0,-22,38,8,.6),{base:lleno?'#f4ecd8':'#4a3622',tex:[],borde:2,tinta:2.2})};

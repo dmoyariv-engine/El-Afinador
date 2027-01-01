@@ -1,24 +1,42 @@
 import type * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
+import type { Habilidad } from '../datos/habilidades';
+import type { Boton } from '../graficos/Boton';
 import { sacudir } from '../graficos/efectos';
 import { elegir } from '../graficos/Eleccion';
-import { cambiarPieza, DENSIDAD, pieza, resplandor } from '../graficos/piezas';
+import { Guardiana } from '../graficos/Guardiana';
+import { DENSIDAD, pieza, resplandor } from '../graficos/piezas';
 import { Polillas } from '../graficos/Polillas';
 import { camino } from '../logica/busqueda';
 import {
   cercanas,
   entrarEnMina,
-  LUZ,
+  esSalto,
+  HUNDIDA,
+  luzEntera,
   moverMina,
   planMina,
   puedeVela,
   SALAS,
   VELAS,
+  velasLibres,
   type AccionMina,
+  type AyudasMina,
   type EstadoMina,
 } from '../logica/mina';
-import { completar, decidir, hayPaso, hecho, reunidos, toca, tocaDecidir } from '../logica/partida';
-import { Exploracion } from './Exploracion';
+import {
+  completar,
+  decidir,
+  hayPaso,
+  hecho,
+  reunidos,
+  sabe,
+  tiene,
+  toca,
+  tocaDecidir,
+  viajan,
+} from '../logica/partida';
+import { Exploracion, type Maestro } from './Exploracion';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -26,7 +44,11 @@ const NEGRO = 0x080508;
 /** Lado de la pieza que recorta la luz del farol. */
 const LADO = 640;
 /** Cuánto alumbra el farol según las polillas que lleve pegadas. */
-const ALCANCE = [0.42, 0.8, 1.15, 1.5] as const;
+const ALCANCE = { poco: 0.42, entero: 1.5 };
+/** Polillas pegadas cuando ya casi no alumbra. */
+const PEGADAS = 12;
+/** Botón de la zancada, donde la galería hundida. */
+const ATAJO = { x: 80, y: 176 };
 const PASO_MS = 520;
 const SALA = {
   plaza: SALAS.findIndex(({ que }) => que === 'plaza'),
@@ -48,7 +70,7 @@ const gancho = (sala: number): { readonly x: number; readonly y: number } => ({
 
 /**
  * La mina de polvo. Puzle: a cada paso se pegan más polillas al farol, y dejando velas en los ganchos se
- * las entretiene. Desde el faro se afina al enjambre.
+ * las entretiene. Desde el faro se afina al enjambre. Por la galería hundida se puede pasar de una zancada.
  */
 export class Mina extends Exploracion {
   private mina: EstadoMina = entrarEnMina('plaza');
@@ -65,6 +87,8 @@ export class Mina extends Exploracion {
   private quedan!: readonly Imagen[];
   private pegadas!: Polillas;
   private grandes!: Polillas;
+  private guardiana: Guardiana | null = null;
+  private botonZancada!: Boton;
 
   constructor() {
     super('Mina', ['fondo_mina']);
@@ -79,26 +103,48 @@ export class Mina extends Exploracion {
     return hecho(this.partida, 'galerias');
   }
 
+  private get ayudas(): AyudasMina {
+    const { partida } = this;
+    return {
+      guardiana: viajan(partida).includes('guardiana'),
+      vela: tiene(partida, 'vela'),
+      vecinos: partida.vapor === 'casas',
+      zancada: sabe(partida, 'zancada'),
+    };
+  }
+
   protected override montar(): void {
     const { partida } = this;
     this.aSolas = true;
     this.escala = 0.46;
     this.velas = new Map();
     const pendiente = partida.polillas === null;
-    this.mina = entrarEnMina(this.por === 'izquierda' ? 'sotano' : 'plaza', hecho(partida, 'rueda'));
+    this.mina = entrarEnMina(
+      this.por === 'izquierda' ? 'sotano' : 'plaza',
+      hecho(partida, 'rueda'),
+      this.ayudas,
+    );
     this.sala = this.mina.sala;
     if (this.por === 'derecha') this.sala = SALA.garganta;
-    // Quien vuelve del combate, o llega con el mapa, aparece junto al faro.
-    if (this.libre && pendiente && this.por === 'dentro' && this.vuelveA === null) {
+    // Quien vuelve del combate, o llega con el mapa, aparece junto al faro. Y quien acaba de decidir.
+    const trasElFaro = pendiente ? null : SALAS[SALA.faro]!.x;
+    if (this.libre && this.por === 'dentro' && this.vuelveA === trasElFaro) {
       this.sala = SALA.faro;
     }
     pieza(this, 0, 0, 'fondo_mina');
-    pieza(this, SALAS[SALA.rueda]!.x, SALAS[SALA.rueda]!.y + 34, 'nido_pio').setScale(0.7 / DENSIDAD);
+    pieza(this, SALAS[SALA.rueda]!.x, SALAS[SALA.rueda]!.y + 34, 'nido_pio').setScale(
+      0.7 / DENSIDAD,
+    );
     this.rueda = pieza(this, SALAS[SALA.rueda]!.x + 8, SALAS[SALA.rueda]!.y + 14, 'rueda')
       .setScale(0.72 / DENSIDAD)
       .setVisible(!hecho(partida, 'rueda'));
     const { x: fx, y: fy } = SALAS[SALA.faro]!;
-    this.faro = pieza(this, fx + 6, fy + 42, partida.polillas === 'seQueda' ? 'faro_si' : 'faro_no');
+    this.faro = pieza(
+      this,
+      fx + 6,
+      fy + 42,
+      partida.polillas === 'seQueda' ? 'faro_si' : 'faro_no',
+    );
     this.faro.setScale(0.62 / DENSIDAD);
     const { x: mx, y: my } = SALAS[SALA.minero]!;
     this.minero = pieza(this, mx - 32, my + 34, 'minero')
@@ -113,15 +159,26 @@ export class Mina extends Exploracion {
       ease: 'Sine.inOut',
     });
     for (const [i, { que }] of SALAS.entries()) {
-      if (que === 'gancho') pieza(this, gancho(i).x, gancho(i).y, 'gancho').setScale(0.8 / DENSIDAD);
+      if (que === 'gancho')
+        pieza(this, gancho(i).x, gancho(i).y, 'gancho').setScale(0.8 / DENSIDAD);
     }
-    this.grandes = new Polillas(this, fx, fy - 8, 14, 58, 0.36).setVisible(partida.polillas !== 'acompana');
+    this.grandes = new Polillas(this, fx, fy - 8, 14, 58, 0.36).setVisible(
+      partida.polillas !== 'acompana',
+    );
+    if (partida.polillas === 'seQueda' && hecho(partida, 'cobijo')) this.grandes.cobijar();
     this.montarSombra();
     this.marcas = SALAS.map(({ x, y }) => resplandor(this, x, y, 62, 0xffe2a8).setAlpha(0));
-    this.quedan = Array.from({ length: VELAS }, (_, i) =>
+    this.quedan = Array.from({ length: VELAS + 1 }, (_, i) =>
       pieza(this, 60 + i * 54, 62, 'vela').setScale(0.62 / DENSIDAD),
     );
     this.boca = pieza(this, 0, 0, 'salida').setScale(0.9 / DENSIDAD);
+    this.botonZancada = this.ponerAtajo(
+      'zancada',
+      ATAJO.x,
+      ATAJO.y,
+      () => this.conLuz && !this.libre && HUNDIDA.includes(this.sala),
+      () => this.jugar({ tipo: 'andar', a: HUNDIDA.find((sala) => sala !== this.sala)! }),
+    );
 
     SALAS.forEach(({ x, y, que }, i) => {
       this.objeto({
@@ -131,6 +188,8 @@ export class Mina extends Exploracion {
         alto: 112,
         desde: null,
         alUsar: () => this.tocarSala(i),
+        ...(que === 'faro' ? { con: { tulipa: () => this.colgarTulipa() } } : {}),
+        pasa: que !== 'faro' && que !== 'rueda',
         // El afinador se queda justo delante del faro y lo taparía.
       }).setDepth(que === 'faro' ? 0.5 : 0);
     });
@@ -144,12 +203,13 @@ export class Mina extends Exploracion {
         alto: 92,
         desde: null,
         alUsar: () => this.tocarGancho(i),
+        con: { vela: () => this.tocarGancho(i) },
       }).setDepth(0.5);
     }
-    for (const [sala, x, y, ancho, alto] of [
-      [SALA.plaza, 612, 100, 130, 200],
-      [SALA.sotano, 34, 604, 90, 130],
-      [SALA.garganta, 1246, 506, 90, 130],
+    for (const [sala, x, y, ancho, alto, a] of [
+      [SALA.plaza, 612, 100, 130, 200, 'plaza'],
+      [SALA.sotano, 34, 604, 90, 130, 'sotano'],
+      [SALA.garganta, 1246, 506, 90, 130, 'garganta'],
     ] as const) {
       this.objeto({
         x,
@@ -158,6 +218,7 @@ export class Mina extends Exploracion {
         alto,
         desde: null,
         alUsar: () => (this.sala === sala ? this.salirPor(sala) : this.tocarSala(sala)),
+        a,
       }).setDepth(0.5);
     }
   }
@@ -166,7 +227,7 @@ export class Mina extends Exploracion {
   private montarSombra(): void {
     this.lados = Array.from({ length: 4 }, () => this.add.rectangle(0, 0, 10, 10, NEGRO));
     this.sombra = this.add.container(0, 0, [...this.lados, pieza(this, 0, 0, 'tiniebla')]);
-    this.alcance = this.conLuz ? ALCANCE[LUZ]! : 0.6;
+    this.alcance = this.conLuz ? ALCANCE.entero : 0.6;
   }
 
   private get negrura(): number {
@@ -181,9 +242,13 @@ export class Mina extends Exploracion {
     if (this.conLuz) this.afinador.empunar('farol');
     this.pegadas = new Polillas(this, x, y - 40, 14, 34, 0.24).mostrar(0);
     this.enjambre?.setPosition(x, y - 60);
-    if (this.libre && this.partida.polillas === null) {
-      // Las dos velas que hicieron falta siguen encendidas.
-      for (const sala of [6, 14]) this.encenderVela(sala);
+    this.guardiana = this.ayudas.guardiana
+      ? new Guardiana(this, x - 50, y - 6, 'afinada').setScale(0.2)
+      : null;
+    if (this.partida.polillas === null) {
+      // Al llegar al faro, las dos velas que hicieron falta se quedan encendidas.
+      if (this.libre) for (const sala of [6, 14]) this.encenderVela(sala);
+      else this.cuadrarVelas();
     }
     this.sombra.setAlpha(this.negrura);
     this.pintar();
@@ -194,6 +259,14 @@ export class Mina extends Exploracion {
     super.update(tiempo, delta);
     this.grandes.actualizar(delta);
     for (const { nube } of this.velas.values()) nube.actualizar(delta);
+    if (this.guardiana) {
+      const lado = Math.sign(this.afinador.scaleX) || 1;
+      const parte = 1 - Math.exp(-delta / 260);
+      this.guardiana.actualizar(delta);
+      this.guardiana.x += (this.afinador.x - 54 * lado - this.guardiana.x) * parte;
+      this.guardiana.y += (this.afinador.y - 4 - this.guardiana.y) * parte;
+      this.guardiana.scaleX = -0.2 * lado;
+    }
     this.pegadas.rondar(this.afinador.x + 18, this.afinador.y - 24, delta * 3);
     this.recortar();
   }
@@ -219,8 +292,10 @@ export class Mina extends Exploracion {
   }
 
   private alumbrar(luz: number, ms: number): void {
-    this.tweens.add({ targets: this, alcance: ALCANCE[luz]!, duration: ms, ease: 'Sine.inOut' });
-    this.pegadas.mostrar((LUZ - luz) * 4);
+    const parte = luz / luzEntera(this.mina.ayudas);
+    const alcance = ALCANCE.poco + (ALCANCE.entero - ALCANCE.poco) * parte;
+    this.tweens.add({ targets: this, alcance, duration: ms, ease: 'Sine.inOut' });
+    this.pegadas.mostrar(Math.round((1 - parte) * PEGADAS));
   }
 
   /** Señala a dónde se puede ir desde aquí. */
@@ -233,9 +308,7 @@ export class Mina extends Exploracion {
       this.tweens.add({ targets: marca, alpha: 0.5, duration: 700, yoyo: true, repeat: -1 });
     });
     const enMarcha = this.conLuz && !this.libre;
-    this.quedan.forEach((vela, i) =>
-      vela.setVisible(enMarcha && i < VELAS - this.mina.velas.length),
-    );
+    this.quedan.forEach((vela, i) => vela.setVisible(enMarcha && i < velasLibres(this.mina)));
     const flecha = (
       [
         [SALA.plaza, 610, 90, -90],
@@ -251,6 +324,20 @@ export class Mina extends Exploracion {
     this.boca.setVisible(abierta);
     if (flecha) this.boca.setPosition(flecha[1], flecha[2]).setAngle(flecha[3]);
     this.tweens.killTweensOf(this.grandes);
+  }
+
+  protected override maestro(habilidad: Habilidad): Maestro | null {
+    if (habilidad !== 'chispa' || this.partida.polillas !== null) return null;
+    const { x, y } = SALAS[SALA.faro]!;
+    return {
+      x: x - 60,
+      y: y + 20,
+      gesto: () => {
+        sonido.efecto('aleteo');
+        this.grandes.ensanchar(110, 400);
+        this.time.delayedCall(900, () => this.grandes.ensanchar(58, 500));
+      },
+    };
   }
 
   protected override async alEntrar(): Promise<void> {
@@ -286,7 +373,8 @@ export class Mina extends Exploracion {
     ].filter((plan) => plan !== null);
     const accion = planes.sort((a, b) => a.length - b.length)[0]?.[0];
     if (!accion) return null;
-    return accion.tipo === 'vela' ? gancho(this.sala) : SALAS[accion.a]!;
+    if (accion.tipo === 'vela') return gancho(this.sala);
+    return esSalto(this.sala, accion.a) ? this.botonZancada.sitio : SALAS[accion.a]!;
   }
 
   private async tocarSala(sala: number): Promise<void> {
@@ -306,7 +394,8 @@ export class Mina extends Exploracion {
   }
 
   private async tocarGancho(sala: number): Promise<void> {
-    if (sala === this.sala && !this.libre && puedeVela(this.mina)) await this.jugar({ tipo: 'vela' });
+    if (sala === this.sala && !this.libre && puedeVela(this.mina))
+      await this.jugar({ tipo: 'vela' });
     else await this.tocarSala(sala);
   }
 
@@ -361,8 +450,8 @@ export class Mina extends Exploracion {
     this.mina = estado;
     this.boca.setVisible(false);
     if (accion.tipo === 'vela') {
-      this.afinador.actuar();
-      await this.esperar(200);
+      await this.afinador.actuar();
+      await this.esperar(50);
       this.encenderVela(this.sala);
       sonido.efecto('farol');
       sonido.efecto('aleteo');
@@ -380,27 +469,43 @@ export class Mina extends Exploracion {
       return;
     }
     this.alumbrar(estado.luz, PASO_MS);
-    await this.ir(accion.a);
-    if (!estado.velas.length) this.quitarVelas();
-    if (estado.luz < LUZ) sonido.efecto('aleteo');
+    if (esSalto(this.sala, accion.a)) await this.salvarHueco(accion.a);
+    else await this.ir(accion.a);
+    this.cuadrarVelas();
+    if (estado.luz < luzEntera(estado.ayudas)) sonido.efecto('aleteo');
     if (estado.luz === 1) sonido.efecto('latido');
     this.pintar();
     if (efecto === 'rueda') await this.cogerRueda();
     if (efecto === 'faro') await this.llegarAlFaro();
   }
 
+  /** Coge carrera y pasa por encima de la galería hundida. */
+  private async salvarHueco(sala: number): Promise<void> {
+    const { x, y } = pies(sala);
+    this.afinador.mirarA(x);
+    await this.esperar(140);
+    sonido.efecto('zancada');
+    await this.saltar(x, y, 74);
+    sonido.efecto('golpeSeco');
+    this.polvareda(x, y, 0.4);
+    this.sala = sala;
+  }
+
+  /** Deja encendidas solo las que tocan: al volver a una boca se recogen las suyas. */
+  private cuadrarVelas(): void {
+    for (const [sala, { luz, nube }] of this.velas) {
+      if (this.mina.velas.includes(sala)) continue;
+      luz.destroy();
+      nube.destroy();
+      this.velas.delete(sala);
+    }
+    for (const sala of this.mina.velas) if (!this.velas.has(sala)) this.encenderVela(sala);
+  }
+
   private encenderVela(sala: number): void {
     const { x, y } = gancho(sala);
     const luz = pieza(this, x, y + 30, 'vela').setScale(0.7 / DENSIDAD);
     this.velas.set(sala, { luz, nube: new Polillas(this, x, y + 24, 6, 40, 0.24) });
-  }
-
-  private quitarVelas(): void {
-    for (const { luz, nube } of this.velas.values()) {
-      luz.destroy();
-      nube.destroy();
-    }
-    this.velas.clear();
   }
 
   /** Tapan el farol, y a ciegas lo sacan en volandas hasta la boca. */
@@ -433,11 +538,11 @@ export class Mina extends Exploracion {
       'Sine.inOut',
     );
     this.sala = this.mina.boca;
-    this.quitarVelas();
+    this.cuadrarVelas();
     sonido.efecto('golpeSeco');
     this.afinador.recibirGolpe();
     this.tweens.add({ targets: this.sombra, alpha: this.negrura, duration: 400 });
-    this.alumbrar(LUZ, 500);
+    this.alumbrar(this.mina.luz, 500);
     this.pintar();
     await this.esperar(520);
   }
@@ -453,7 +558,7 @@ export class Mina extends Exploracion {
   private async llegarAlFaro(): Promise<void> {
     this.progresar(completar(this.partida, 'galerias'));
     this.tweens.add({ targets: this.sombra, alpha: this.negrura, duration: 600 });
-    this.alumbrar(LUZ, 600);
+    this.alumbrar(luzEntera(this.mina.ayudas), 600);
     this.pintar();
     // Todas las polillas de la mina estaban aquí, apagándolo.
     sonido.efecto('aleteo');
@@ -466,14 +571,25 @@ export class Mina extends Exploracion {
     this.sugerir({ x: SALAS[SALA.faro]!.x, y: SALAS[SALA.faro]!.y - 20 });
   }
 
+  /** Las del faro se turnaban para no quemarse. Con la tulipa caben todas. */
+  private async colgarTulipa(): Promise<void> {
+    if (this.partida.polillas !== 'seQueda' || !toca(this.partida, 'cobijo')) return;
+    if (this.sala !== SALA.faro) await this.pasear(SALA.faro);
+    await this.darCobijo(this.grandes);
+  }
+
   private async tocarFaro(): Promise<void> {
-    this.afinador.actuar();
-    await this.esperar(160);
+    await this.afinador.actuar();
     if (toca(this.partida, 'polillas')) {
       sonido.efecto('aleteo');
       this.grandes.ensanchar(110, 400);
       await this.esperar(420);
       await this.combatir('polillas');
+      return;
+    }
+    // Aquí es tan pequeño que no se le puede abrir la caja: la saca él.
+    if (this.partida.polillas === 'seQueda' && toca(this.partida, 'cobijo')) {
+      await this.colgarTulipa();
       return;
     }
     sonido.efecto('farol');
@@ -484,28 +600,8 @@ export class Mina extends Exploracion {
     await this.esperar(500);
     const elegida = await elegir(this, 'polillas');
     this.progresar(decidir(this.partida, 'polillas', elegida));
-    this.quitarVelas();
     await this.esperar(400);
-    if (elegida === 'seQueda') {
-      cambiarPieza(this.faro, 'faro_si');
-      sonido.efecto('farol');
-      this.grandes.ensanchar(76, 800);
-      this.tweens.add({ targets: this.sombra, alpha: this.negrura, duration: 1600 });
-      this.destellar(this.faro.x, this.faro.y - 70, 420, 1800);
-      sonido.efecto('victoria');
-      await this.esperar(1700);
-    } else {
-      sonido.efecto('aleteo');
-      await this.grandes.volar(this.afinador.x, this.afinador.y - 60, 900);
-      this.grandes.setVisible(false);
-      this.enjambre = new Polillas(this, this.afinador.x, this.afinador.y - 60);
-      this.tweens.add({ targets: this.sombra, alpha: this.negrura, duration: 900 });
-      sonido.efecto('acierto');
-      await this.esperar(1000);
-    }
-    this.tweens.add({ targets: this.minero, y: '-=16', duration: 150, yoyo: true, repeat: 3 });
-    this.pintar();
-    await this.esperar(600);
+    await this.contar(`polillas_${elegida}`, undefined, SALAS[SALA.faro]!.x);
   }
 
   private async salirPor(sala: number): Promise<void> {
@@ -523,7 +619,7 @@ export class Mina extends Exploracion {
       return;
     }
     // Un tabique de cuero que late: por ahora, por aquí no se pasa.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('ronquido');
     this.pensar(['bostezo'], 2000);
     await this.esperar(300);

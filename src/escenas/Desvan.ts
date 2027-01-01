@@ -3,6 +3,7 @@ import { sonido } from '../audio/sonido';
 import { ORDEN_CAMPANAS, SIGNOS, type Signo } from '../datos/aventura';
 import { lampara, polvo } from '../graficos/escenario';
 import { cambiarPieza, DENSIDAD, pieza } from '../graficos/piezas';
+import { signoConOrden } from '../graficos/signos';
 import { Zancuda } from '../graficos/Zancuda';
 import { completar, hayPaso, hecho, toca } from '../logica/partida';
 import { tocarEnOrden } from '../logica/secuencia';
@@ -80,8 +81,11 @@ export class Desvan extends Exploracion {
         alto: 230,
         desde: CAMPANA_X[signo] - 80,
         alUsar: () => this.tocarCampana(signo),
+        con: { oreja: () => this.oirCampana(signo) },
       });
     }
+    const zumban = (): boolean => toca(this.partida, 'campanas') && this.partida.vapor === 'organo';
+    this.interesa('oreja', CLARABOYA.x, zumban);
     this.objeto({
       x: 121,
       y: 390,
@@ -89,6 +93,7 @@ export class Desvan extends Exploracion {
       alto: 240,
       desde: 160,
       alUsar: () => this.bajar(),
+      a: hayPaso(this.partida, 'galeria', 'desvan') ? 'galeria' : 'sotano',
     });
     this.objeto({
       ...VENTANUCO,
@@ -96,6 +101,8 @@ export class Desvan extends Exploracion {
       alto: 110,
       desde: VENTANUCO.x,
       alUsar: () => this.salirAlTejado(),
+      a: 'tejados',
+      pasa: true,
     });
     this.objeto({
       x: NIDO.x - 14,
@@ -104,8 +111,9 @@ export class Desvan extends Exploracion {
       alto: 120,
       desde: 300,
       alUsar: () => this.mirarNido(),
-      con: { fuelle: () => this.soplarNido() },
+      con: { fuelle: () => this.soplarNido(), zancuda: () => this.estirarse() },
     });
+    this.interesa('zancuda', NIDO.x, () => toca(this.partida, 'huevo'));
     this.objeto({
       x: CLARABOYA.x,
       y: CLARABOYA.y + 46,
@@ -113,6 +121,7 @@ export class Desvan extends Exploracion {
       alto: 100,
       desde: CLARABOYA.x,
       alUsar: () => this.usarClaraboya(),
+      a: 'camara',
     });
     this.objeto({
       x: MANIVELA.x + 10,
@@ -136,11 +145,11 @@ export class Desvan extends Exploracion {
   private async bajar(): Promise<void> {
     const abajo = (['galeria', 'sotano'] as const).find((p) => hayPaso(this.partida, p, 'desvan'));
     if (abajo) {
-      await this.trepar(false, abajo);
+      await this.irsePor('izquierda', abajo);
       return;
     }
     // Se ha llegado por los tejados: por aquí aún no hay escala ni montacargas.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     this.pensar(['cano'], 2200);
     await this.esperar(300);
@@ -151,7 +160,7 @@ export class Desvan extends Exploracion {
       await this.viajar('tejados', 'derecha');
       return;
     }
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     this.pensar(['farola'], 2200);
     await this.esperar(300);
@@ -159,8 +168,7 @@ export class Desvan extends Exploracion {
 
   private async tocarCampana(signo: Signo): Promise<void> {
     const campana = this.campanas[signo];
-    this.afinador.actuar();
-    await this.esperar(120);
+    await this.afinador.golpear();
     if (!this.partida.vapor) {
       // Sin vapor el badajo ni se mueve.
       sonido.efecto('golpeSeco');
@@ -182,6 +190,45 @@ export class Desvan extends Exploracion {
     this.luces.forEach((luz, i) => cambiarPieza(luz, i < aciertos ? 'accion_si' : 'accion_no'));
     if (resultado === 'fallo') await this.fallar();
     if (resultado === 'resuelto') await this.abrirClaraboya();
+  }
+
+  /**
+   * Si el vapor mueve el órgano, el metal zumba por dentro: con la oreja pegada se oye en qué lugares le
+   * toca a cada una. Si no, solo se oye el viento.
+   */
+  private async oirCampana(signo: Signo): Promise<void> {
+    void this.afinador.hacer('escucha');
+    await this.esperar(420);
+    if (this.partida.vapor !== 'organo') {
+      sonido.efecto('viento');
+      await this.esperar(700);
+      await this.afinador.hacer('ni');
+      return;
+    }
+    const campana = this.campanas[signo];
+    const lugares = ORDEN_CAMPANAS.flatMap((otro, i) => (otro === signo ? [i + 1] : []));
+    this.tweens.add({
+      targets: campana,
+      angle: { from: -1.2, to: 1.2 },
+      duration: 50,
+      yoyo: true,
+      repeat: 9,
+      onComplete: () => campana.setAngle(0),
+    });
+    for (const [n, lugar] of lugares.entries()) {
+      const x = CAMPANA_X[signo] + (n - (lugares.length - 1) / 2) * 104;
+      const partes = signoConOrden(this, x, VIGA + 196, signo, lugar).setScale(0);
+      sonido.efecto(signo);
+      this.tweens.chain({
+        targets: partes,
+        tweens: [
+          { scale: 1.1, duration: 260, ease: 'Back.out' },
+          { alpha: 0, delay: 2600, duration: 300, onComplete: () => partes.destroy() },
+        ],
+      });
+      await this.esperar(560);
+    }
+    await this.esperar(400);
   }
 
   /** El eco le tira polvo encima, y a empezar. */
@@ -233,7 +280,7 @@ export class Desvan extends Exploracion {
 
   private async cogerManivela(): Promise<void> {
     if (!toca(this.partida, 'manivela') || !this.manivela.visible) return;
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.manivela.setVisible(false);
     this.progresar(completar(this.partida, 'manivela'));
     await this.recoger('manivela', MANIVELA.x, MANIVELA.y);
@@ -242,10 +289,37 @@ export class Desvan extends Exploracion {
   private async mirarNido(): Promise<void> {
     if (hecho(this.partida, 'huevo')) return;
     // Queda demasiado alto para alcanzarlo.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
-    this.pensar(['fuelle', 'nido'], 2400);
+    this.pensar([this.companero('zancuda') ? 'zancuda' : 'fuelle', 'nido'], 2400);
     await this.esperar(400);
+  }
+
+  /** Zancuda se estira, coge el huevo con dos patas y se lo baja. */
+  private async estirarse(): Promise<void> {
+    if (!toca(this.partida, 'huevo')) return this.mirarNido();
+    const zancuda = this.mandar('zancuda');
+    await this.adelantar(zancuda, NIDO.x + 60);
+    const plana = zancuda.scaleY;
+    zancuda.mostrar('embestir');
+    sonido.gesto('inflarse');
+    this.tweens.add({ targets: zancuda, scaleY: plana * 1.7, duration: 520, ease: 'Back.out' });
+    await this.esperar(620);
+    this.progresar(completar(this.partida, 'huevo'));
+    sonido.efecto('polluelo');
+    this.tweens.add({ targets: zancuda, scaleY: plana, duration: 520, ease: 'Sine.inOut' });
+    this.tweens.add({
+      targets: this.huevo,
+      x: this.afinador.x + 40,
+      y: CAMINO - 90,
+      duration: 620,
+      ease: 'Sine.inOut',
+    });
+    await this.esperar(640);
+    zancuda.mostrar('afinada');
+    this.huevo.setVisible(false);
+    await this.recoger('huevo', this.afinador.x + 40, CAMINO - 60);
+    this.licenciar('zancuda');
   }
 
   private async soplarNido(): Promise<void> {
@@ -265,7 +339,7 @@ export class Desvan extends Exploracion {
   private async usarClaraboya(): Promise<void> {
     if (!hayPaso(this.partida, 'desvan', 'camara')) {
       sonido.efecto('golpeSeco');
-      this.afinador.actuar();
+      await this.afinador.actuar();
       this.pensar(this.dibujosPista(0), 2600);
       await this.esperar(400);
       return;
@@ -286,7 +360,7 @@ export class Desvan extends Exploracion {
     sonido.gesto('inflarse');
     await this.esperar(700);
     this.tweens.add({ targets: zancuda, scaleY: 1.1, duration: 500, ease: 'Sine.inOut' });
-    await this.trepar(true, 'camara');
+    await this.trepar({ sube: [] }, 'camara');
     estirar.remove();
   }
 }

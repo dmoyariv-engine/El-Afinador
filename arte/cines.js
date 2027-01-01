@@ -84,7 +84,7 @@ function fondoMesa(){c.fillStyle='#3a3430';c.fillRect(0,0,W,H);for(let x=-10;x<1
  // mesa grande
  pieza(rec(160,440,520,26,2),{base:'#8a5f34',tex:[['vetaH',1],['mancha',.6],'grano'],vol:.25,borde:7,tinta:2.8});for(const x of[196,644])pieza(rec(x-12,464,24,196,1.6),{base:'#5a3d22',tex:[['veta',1]],borde:5,tinta:2.4});pieza(rec(200,486,440,16,1.4),{base:'#5a3d22',tex:[['vetaH',1]],borde:3,tinta:2});
  pieza(rec(316,322,28,118,1),{base:'#ead9b0',tex:['grano'],cil:.4,borde:3,tinta:2.1});pieza(tiembla(sm([[330,276],[341,302],[330,318],[319,302]],true,2),.4),{base:'#ffc45a',tex:[],borde:0,tinta:1.5});pieza(eli(330,441,40,8,.6),{base:'#8b6a35',tex:[['oxido',.8]],borde:3,tinta:2});
- c.save();c.translate(238,440);c.scale(1.5,1.5);cajaHerramientas();c.restore();for(const[x,y,r]of[[430,434,.2],[486,432,-.4]]){c.save();c.translate(x,y);c.rotate(r);pieza(rec(-24,-5,48,8,.6),{base:'#a58a4c',tex:[['oxido',.6]],borde:2,tinta:1.7});c.restore()}
+ c.save();c.translate(238,440);c.scale(1.9,1.9);maletinSolo();c.restore();for(const[x,y,r]of[[430,434,.2],[486,432,-.4]]){c.save();c.translate(x,y);c.rotate(r);pieza(rec(-24,-5,48,8,.6),{base:'#a58a4c',tex:[['oxido',.6]],borde:2,tinta:1.7});c.restore()}
  penumbra()}
 
 /* El pozo por el que baja la cámara: arriba la ciudad, abajo nada. 1280 x 1500. */
@@ -95,7 +95,7 @@ function fondoAbismo(){const h=1500;{const g=c.createLinearGradient(0,0,0,h);g.a
  for(const x of[596,640,676])linea([[x,-10],[x+rr(-40,40),400],[x+rr(-30,30),800],[640+rr(-60,60),1180]],3,.9,'#a5321f');
  {const g=c.createLinearGradient(0,300,0,h);g.addColorStop(0,'rgba(6,4,8,0)');g.addColorStop(.6,'rgba(6,4,8,.78)');g.addColorStop(1,'rgba(6,4,8,.96)');c.fillStyle=g;c.fillRect(0,0,W,h)}}
 // Ojo del Lobo, abierto. Origen en el centro.
-function ojoLobo(){halo(0,0,330,'#ffb347',.5);pieza(tiembla(sm([[-196,10],[-120,-70],[0,-104],[120,-72],[204,-6],[120,62],[0,88],[-116,66]],true,6),1.6),{base:'#e8a83c',tex:[['mancha',.6],'grano'],vol:.75,trama:.3,borde:14,tinta:4,dentro(){for(let i=0;i<54;i++){const t=i/54*6.283;linea([[Math.cos(t)*30,Math.sin(t)*30],[Math.cos(t)*rr(70,104),Math.sin(t)*rr(70,104)]],rr(1.4,3),.4,i%2?'#8a4a12':'#ffe6a0')}}});pieza(tiembla(sm([[0,-88],[24,0],[0,76],[-24,0]],true,4),.8),{base:'#0a0506',tex:[],borde:4,tinta:3});c.fillStyle='rgba(255,246,214,.9)';c.beginPath();c.ellipse(-34,-40,15,10,-.5,0,7);c.fill()}
+function ojoLobo(){halo(0,0,330,'#ffb347',.5);pieza(tiembla(sm([[-196,10],[-120,-70],[0,-104],[120,-72],[204,-6],[120,62],[0,88],[-116,66]],true,6),1.6),{base:'#e8a83c',tex:[['mancha',.6],'grano'],vol:.75,trama:.3,borde:14,tinta:4,dentro(){for(let i=0;i<54;i++){const t=i/54*6.283;linea([[Math.cos(t)*30,Math.sin(t)*30],[Math.cos(t)*rr(70,104),Math.sin(t)*rr(70,104)]],rr(1.4,3),.4,i%2?'#8a4a12':'#ffe6a0')}}});pieza(eli(0,-4,46,46,.8),{base:'#0a0506',tex:[],borde:4,tinta:3});c.fillStyle='rgba(255,246,214,.9)';c.beginPath();c.ellipse(-34,-40,15,10,-.5,0,7);c.fill()}
 // Pelo alrededor del ojo, con el hueco en medio. Origen en el centro del ojo.
 function pelajeLobo(){c.save();c.filter=`blur(${26*S}px)`;c.fillStyle='#1d1622';c.beginPath();c.ellipse(20,0,520,360,0,0,7);c.ellipse(0,0,236,132,0,0,7,true);c.fill('evenodd');c.restore();
  const al=[];for(let i=0;i<64;i++){const t=i/64*6.283;al.push([Math.cos(t),Math.sin(t)])}
@@ -110,5 +110,7 @@ const capsula=llena=>()=>{pieza(rec(-46,-150,92,132,1.4),{base:'#3a3a32',tex:[['
 // Hilo rojo con un retal en la punta. Origen en el retal.
 function hilo(){linea([[0,-10],[14,-110],[-12,-240],[10,-380],[-4,-520]],3.4,1,'#a5321f');jiron();linea([[10,8],[34,18],[26,34],[52,40]],2.6,1,'#a5321f')}
 // El afinador, sentado a su mesa y de perfil. mira: levanta el retal junto a su bufanda. Origen bajo el taburete.
-const sentado=mira=>()=>{c.scale(-1,1);for(const x of[-22,16])linea([[x*.6,-44],[x,0]],6,1,'#3a2614',false);pieza(rec(-30,-52,56,11,1),{base:'#7a5530',tex:[['vetaH',1]],borde:3,tinta:2});c.save();c.translate(14,-46);c.rotate(-1.1);pierna();c.restore();c.save();c.translate(0,-34);c.save();cuerpoAfinador();c.restore();c.save();c.translate(-10,-74);bufanda();c.restore();c.save();c.translate(0,-85);if(!mira)c.rotate(.16);cabezaAfinador();c.restore();
- if(mira){linea([[8,-62],[34,-66],[42,-84]],7,1,'#46523f');pieza(eli(43,-88,5,5,.3),{base:'#e0ae7c',tex:[],borde:1,tinta:1.4});c.save();c.translate(50,-92);c.scale(.62,.62);jiron();c.restore()}else{linea([[8,-60],[30,-48],[48,-44]],7,1,'#46523f');pieza(eli(51,-44,5,5,.3),{base:'#e0ae7c',tex:[],borde:1,tinta:1.4})}c.restore()};
+const sentado=mira=>()=>{c.scale(-1,1);for(const x of[-22,16])linea([[x*.6,-44],[x*1.2,60]],6,1,'#3a2614',false);linea([[-20,16],[15,16]],5,1,'#3a2614',false);pieza(rec(-30,-52,56,11,1),{base:'#7a5530',tex:[['vetaH',1]],borde:3,tinta:2});
+ c.translate(0,-27);c.scale(1.05,1.05);const sienta={hy:10,p0x:17,p0y:12,p1x:23,p1y:11,tr:.05};
+ if(mira){afinadorPuesto({...sienta,m0x:20,m0y:-34,m1x:31,m1y:-74,ojx:1,ojy:.2,cej:1,cb:.04},{maletin:'suelo',sueloX:9999,boca:'oh',libre:[true,false]});c.save();c.translate(36,-76);c.scale(.58,.58);jiron();c.restore()}
+ else afinadorPuesto({...sienta,tr:.2,m0x:26,m0y:-36,m1x:33,m1y:-40,ojx:.8,ojy:1,cb:.2},{maletin:'suelo',sueloX:9999,libre:[false,false]})};

@@ -35,6 +35,8 @@ const SUBIDAS = [0, 70, 160, 290] as const;
 const BOCA = { x: 2130, y: 528 };
 const BALCON = { y: 262, puerta: 2362, escala: 2262 };
 const ESCALA_TEJADOS = { x: 866, y: 62 };
+/** De un travesaño de la escala al siguiente. */
+const TRAVESANO = 31;
 const CORCHO = { x: 700, y: 556 };
 const BARRIL = { x: 958, y: 566 };
 const RONQUIDO_MS = 4300;
@@ -247,7 +249,7 @@ export class Calle extends Exploracion {
       alto: 140,
       desde: BARRIL.x - 110,
       alUsar: async () => {
-        this.afinador.actuar();
+        await this.afinador.actuar();
         sonido.efecto('golpeSeco');
         this.tweens.add({ targets: barril, angle: 4, duration: 80, yoyo: true, repeat: 2 });
         await this.esperar(260);
@@ -335,7 +337,11 @@ export class Calle extends Exploracion {
     if (tapadas > 0) this.bocanada(BOCA.x, BOCA.y, 60 + tapadas * 30, 1.2 + tapadas * 0.4);
     const aire = tapadas / REJILLAS;
     const altura = SUBIDAS[tapadas]!;
-    await this.durante(1300, (t) => this.moverCesta(altura * t, aire * Math.min(1, t * 2)), 'Sine.out');
+    await this.durante(
+      1300,
+      (t) => this.moverCesta(altura * t, aire * Math.min(1, t * 2)),
+      'Sine.out',
+    );
     if (this.enCesta && tapadas === REJILLAS) {
       this.roncando = false;
       return;
@@ -349,7 +355,7 @@ export class Calle extends Exploracion {
   private async tocarRejilla(i: number): Promise<void> {
     if (this.despierta || hecho(this.partida, 'cesta')) {
       sonido.efecto('golpeSeco');
-      this.afinador.actuar();
+      await this.afinador.actuar();
       return;
     }
     if (!hecho(this.partida, 'corchos')) {
@@ -359,7 +365,7 @@ export class Calle extends Exploracion {
     }
     const antes = this.soplo;
     this.soplo = moverSoplo(antes, { tipo: 'corcho', rejilla: i });
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (this.soplo === antes) {
       if (cerrada(antes, i)) sonido.efecto('golpeSeco');
       else {
@@ -383,7 +389,7 @@ export class Calle extends Exploracion {
 
   /** Las demás solo tiemblan: aún no toca saber qué son. */
   private async golpear(poste: Phaser.GameObjects.Container): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.golpear();
     sonido.efecto('golpeSeco');
     this.tweens.add({
       targets: poste,
@@ -430,7 +436,7 @@ export class Calle extends Exploracion {
 
   private async usarCesta(): Promise<void> {
     if (!toca(this.partida, 'cesta')) {
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('golpeSeco');
       if (toca(this.partida, 'corchos')) this.pensar(['corcho'], 2200);
       return;
@@ -460,13 +466,18 @@ export class Calle extends Exploracion {
     sonido.efecto('valvula');
     const escala = this.ponerEscalaBalcon().setScale(1 / DENSIDAD, 0);
     this.children.moveBelow(escala, this.cesta);
-    this.tweens.add({ targets: escala, scaleY: 0.98 / DENSIDAD, duration: 600, ease: 'Bounce.out' });
+    this.tweens.add({
+      targets: escala,
+      scaleY: 1 / DENSIDAD,
+      duration: 600,
+      ease: 'Bounce.out',
+    });
     await this.esperar(800);
     await this.entrarAlTaller();
   }
 
   private ponerEscalaBalcon(): Imagen {
-    const escala = pieza(this, BALCON.escala, BALCON.y + 6, 'escala').setScale(1 / DENSIDAD, 0.98 / DENSIDAD);
+    const escala = pieza(this, BALCON.escala, BALCON.y + 6, 'escala');
     this.objeto({
       x: BALCON.escala + 40,
       y: 380,
@@ -477,6 +488,7 @@ export class Calle extends Exploracion {
         await this.escalar(BALCON.y);
         await this.entrarAlTaller();
       },
+      a: 'taller',
     });
     return escala;
   }
@@ -488,22 +500,31 @@ export class Calle extends Exploracion {
 
   private ponerEscalaTejados(): void {
     const { x, y } = ESCALA_TEJADOS;
-    pieza(this, x, y, 'escala').setScale(1 / DENSIDAD, 1.42 / DENSIDAD);
+    // Dos, una a continuación de la otra: los travesaños coinciden.
+    for (const baja of [5 * TRAVESANO, 0]) pieza(this, x, y + baja, 'escala');
     this.objeto({
       x,
       y: 330,
       ancho: 100,
       alto: 400,
       desde: x,
-      alUsar: () => this.trepar(true, 'tejados'),
+      alUsar: () =>
+        this.trepar({ escala: x, pie: 548, travesano: y + 26 + 14 * TRAVESANO }, 'tejados'),
+      a: 'tejados',
+      pasa: true,
     });
   }
 
   /** Sube o baja por la escala del balcón. */
   private async escalar(y: number): Promise<void> {
-    this.afinador.andar();
-    this.tweens.add({ targets: this.afinador, y, duration: Math.abs(this.afinador.y - y) * 3.2 });
-    await this.esperar(Math.abs(this.afinador.y - y) * 3.2 + 20);
-    this.afinador.parar();
+    const { afinador } = this;
+    const travesano = BALCON.y + 32;
+    if (y < afinador.y) {
+      await this.alcanzar({ escala: BALCON.escala, pie: CAMINO - 8, travesano });
+    } else await afinador.colgarse(false, travesano);
+    const ms = Math.abs(afinador.y - y) * 4.6;
+    this.tweens.add({ targets: afinador, y, duration: ms });
+    await this.esperar(ms + 20);
+    await afinador.descolgarse();
   }
 }

@@ -38,7 +38,7 @@ function laminaMapa(){
  // el hilo rojo
  linea([[60,226],[150,250],[232,300],[330,330],[420,360],[454,420],[430,500],[520,520],[560,398],[700,392],[850,350],[960,300],[860,230],[790,180],[640,150],[470,210],[452,392],[556,404],[640,480],[760,520],[850,470]],3.4,.95,'#c8371e');
  // la boca de llegada
- pieza(tiembla(sm([[20,190],[92,196],[118,228],[92,262],[20,268]],true,4),1),{base:'#7a5e36',tex:[['oxido',.9],['verdin',.8],'grano'],vol:.6,trama:.4,borde:5,tinta:2.4});pieza(eli(104,229,15,30,.7),{base:'#120a05',tex:[],borde:0,tinta:2});c.save();c.translate(64,190);c.scale(.4,.4);c.save();cuerpoAfinador();c.restore();c.translate(0,-85);cabezaAfinador();c.restore();
+ pieza(tiembla(sm([[20,190],[92,196],[118,228],[92,262],[20,268]],true,4),1),{base:'#7a5e36',tex:[['oxido',.9],['verdin',.8],'grano'],vol:.6,trama:.4,borde:5,tinta:2.4});pieza(eli(104,229,15,30,.7),{base:'#120a05',tex:[],borde:0,tinta:2});afinadorEn(64,190,.4);
  for(const[t,s,x,y]of[['I','Barrio de la Madera',325,402],['II','Los Fuelles',378,652],['III','La Trompetería',955,402],['IV','La Caja de Ecos',640,284],['V','El Secreto',818,652]]){texto(t,x,y-0,0);texto(`${t}. ${s}`,x,y,21,{i:1})}
  texto('La consola',640,398,16,{i:1});texto('Las Contras',166,694,16,{i:1});texto('Las Contras',1094,694,16,{i:1});texto('La boca',70,286,16,{i:1});
  penumbra()}
