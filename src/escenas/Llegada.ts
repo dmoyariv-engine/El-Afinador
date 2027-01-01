@@ -274,7 +274,7 @@ export class Llegada extends Exploracion {
       duration: 300,
       ease: 'Quad.out',
     });
-    this.afinador.recibirGolpe();
+    this.afinador.caer();
     this.children.bringToTop(this.fieltro);
     await this.esperar(420);
     sonido.efecto('largo');

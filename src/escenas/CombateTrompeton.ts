@@ -533,12 +533,8 @@ export class CombateTrompeton extends Duelo {
 
   /** De dónde viene el empujón: una mano, el fuelle o quien haya venido a ayudar. */
   private async empujar(accion: AccionRebote, planchas: readonly number[]): Promise<void> {
-    const { afinador } = this;
     if (accion.tipo === 'usar') {
-      await this.animarUtil('fuelle', afinador.x, afinador.y - 110);
-      for (const cual of planchas) {
-        this.soplar({ x: afinador.x, y: afinador.y - 60 }, this.planchas[cual]!);
-      }
+      await this.usarFuelle(...planchas.map((cual) => this.planchas[cual]!));
       return;
     }
     if (accion.tipo === 'enviar') {
@@ -549,8 +545,7 @@ export class CombateTrompeton extends Duelo {
       return;
     }
     const plancha = this.planchas[planchas[0]!]!;
-    if (Math.abs(plancha.x - afinador.x) > 4) afinador.mirarA(plancha.x);
-    await afinador.actuar();
+    await this.tocarDeCerca(plancha, { x: plancha.x, y: plancha.y + PIES }, 34);
   }
 
   private async girar(planchas: readonly number[]): Promise<void> {
@@ -568,6 +563,7 @@ export class CombateTrompeton extends Duelo {
       });
     }
     await this.esperar(260);
+    await this.devuelta;
   }
 
   private async volarGuardiana(x: number, y: number): Promise<void> {
@@ -620,7 +616,7 @@ export class CombateTrompeton extends Duelo {
       await this.esperar(380);
       destello.destroy();
       sonido.efecto('chispa');
-    } else await this.animarUtil('diapason', this.afinador.x, this.afinador.y - 110);
+    } else await this.tocarDiapason();
     this.onda(boca.x, boca.y);
     this.trompeton.hinchar(0.2, 200);
     this.sordina.setVisible(true);

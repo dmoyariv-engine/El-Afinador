@@ -12,6 +12,7 @@ import {
   encajar,
   golpear,
   guardar,
+  patalear,
   sacar,
   soplar,
   tocarDiapason,
@@ -118,7 +119,12 @@ export class Afinador extends Phaser.GameObjects.Container {
     for (const [i, [nombre, x, y, angulo, sx, sy, lejos]] of piezas.entries()) {
       const suya = (imagenes[i] ??= { imagen: this.otraImagen(), nombre: '' });
       const { imagen } = suya;
-      const { dibujo, escala, alto = 0 } = this.dibujoDe(nombre);
+      const suyo = this.dibujoDe(nombre);
+      if (!suyo) {
+        imagen.setVisible(false);
+        continue;
+      }
+      const { dibujo, escala, alto = 0 } = suyo;
       if (suya.nombre !== dibujo) {
         cambiarPieza(imagen, dibujo);
         suya.nombre = dibujo;
@@ -145,9 +151,10 @@ export class Afinador extends Phaser.GameObjects.Container {
     readonly dibujo: NombrePieza;
     readonly escala: number;
     readonly alto?: number;
-  } {
+  } | null {
     if (nombre === 'util') {
-      const util = this.util ?? 'huevo';
+      const { util } = this;
+      if (!util) return null;
       const escala = TAMANO_UTIL / DENSIDAD;
       return { dibujo: util, escala, alto: EN_MANO[util].y * TAMANO_UTIL };
     }
@@ -258,6 +265,12 @@ export class Afinador extends Phaser.GameObjects.Container {
     if (blanco && Math.abs(blanco.x - x) > blanco.ancho / 2 + 40) this.blanco = null;
   }
 
+  /** Se vuelve hacia algo y se fija en ello. */
+  atender({ x, y }: { readonly x: number; readonly y: number }, ancho = 0, alto = 0): void {
+    this.mirarA(x);
+    this.fijarse(x, y, ancho, alto);
+  }
+
   /** Se fija en algo de la escena: es lo que mira y a donde irá la mano cuando actúe. */
   fijarse(x: number, y: number, ancho = 0, alto = 0): void {
     this.blanco = { x, y, ancho, alto };
@@ -316,6 +329,12 @@ export class Afinador extends Phaser.GameObjects.Container {
     }
   }
 
+  /** Pone la mano para llevar algo que mueve la escena, o la baja. */
+  sostener(lo: boolean): void {
+    this.util = null;
+    this.actor.llevar(lo ? 'palma' : null);
+  }
+
   /**
    * Sopla con el fuelle hacia lo que mira, o hacia un punto. La promesa se cumple cuando sale el aire, y dice de
    * dónde sale y hacia dónde va.
@@ -370,6 +389,11 @@ export class Afinador extends Phaser.GameObjects.Container {
     const { actor } = this;
     actor.soltarse();
     return actor.empezar(descolgarse(actor));
+  }
+
+  /** Algo se lo lleva por los aires. Patalea hasta que `componer` lo deja en el suelo. */
+  salirVolando(): void {
+    void this.actor.empezar(patalear(this.actor));
   }
 
   recibirGolpe(): void {

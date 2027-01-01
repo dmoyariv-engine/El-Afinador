@@ -426,6 +426,7 @@ export class Patio extends Exploracion {
     void poner(uno, afinador.x - 62, CAMINO - 6, cerca);
     await poner(otro, afinador.x + 62, CAMINO - 6, cerca);
     void afinador.hacer('estatua');
+    afinador.llevado = true;
     this.tweens.add({ targets: afinador, y: CAMINO - 34, duration: 200 });
     await this.esperar(240);
     const lejos = REJA.x - 150 - afinador.x;
@@ -438,7 +439,7 @@ export class Patio extends Exploracion {
       callback: () => sonido.efecto('marchar'),
     });
     const tieso = this.time.addEvent({
-      delay: 900,
+      delay: 1500,
       loop: true,
       callback: () => void afinador.hacer('estatua'),
     });
@@ -452,6 +453,7 @@ export class Patio extends Exploracion {
     await this.durante(1100, (t) => this.subirReja(t), 'Sine.inOut');
     this.tweens.add({ targets: afinador, y: CAMINO, duration: 160 });
     await this.esperar(200);
+    afinador.llevado = false;
     this.progresar(completar(this.partida, 'desfile'));
     await afinador.hacer('chispazo');
     this.events.off('postupdate', seguir);

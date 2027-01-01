@@ -645,6 +645,7 @@ export class Plaza extends Exploracion {
     this.companerosAlPaso = false;
     await this.saltar(POZO.x, POZO.suelo - 10, 70);
     this.children.moveAbove(this.cesta, this.afinador);
+    this.afinador.llevado = true;
     sonido.efecto('valvula');
     this.tweens.add({ targets: this.cesta, y: 120, duration: 900, ease: 'Sine.in' });
     this.tweens.add({ targets: this.afinador, y: 110, duration: 900, ease: 'Sine.in' });

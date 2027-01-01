@@ -266,6 +266,19 @@ export function* caerse(yo: Actor): Acto {
   }
 }
 
+/** Por los aires, manoteando y pataleando, hasta que toca suelo. */
+export function* patalear(yo: Actor): Acto {
+  const { t } = yo;
+  yo.poner('grita', 40);
+  for (let q = 0; ; q += yo.dt) {
+    const [a, b] = [Math.sin(q * 21), Math.cos(q * 21)];
+    t.ir({ tr: -0.2, hy: -2, cb: -0.1, m0x: -24, m0y: -58 + 9 * b }, 22);
+    t.ir({ p0x: -11 + 5 * a, p0y: -9 - 5 * b, p0a: 0.5, p1x: 11 - 5 * a, p1y: -10 + 5 * b }, 24);
+    yo.mano(22 + 7 * b, -88 + 12 * a, 24);
+    yield;
+  }
+}
+
 /** Un soplido le arranca el gorro, que da vueltas y vuelve a caer en su sitio. */
 export function* volarGorro(yo: Actor): Acto {
   const { t } = yo;

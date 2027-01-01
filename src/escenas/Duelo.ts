@@ -3,11 +3,11 @@ import { sonido } from '../audio/sonido';
 import type { Pantalla } from '../datos/aventura';
 import type { IdCompanero } from '../datos/companeros';
 import type { IdCriatura } from '../datos/criaturas';
-import type { Herramienta } from '../datos/herramientas';
 import type { Recurso } from '../datos/objetos';
 import type { Ademan } from '../graficos/ademanes';
 import { Afinador } from '../graficos/Afinador';
 import { Boton } from '../graficos/Boton';
+import type { Cadena } from '../graficos/Cadena';
 import { Criatura } from '../graficos/Criatura';
 import { Mano } from '../graficos/Mano';
 import { Marcador } from '../graficos/Marcador';
@@ -104,6 +104,8 @@ export abstract class Duelo extends Phaser.Scene {
   protected plantada: Criatura | null = null;
   /** Compañeros que están ahora en escena: hay que moverlos en cada fotograma. */
   protected readonly invitados = new Set<{ actualizar(delta: number): void }>();
+  /** Termina cuando el afinador vuelve a su sitio tras tocar algo del de al lado. */
+  protected devuelta: Promise<void> = Promise.resolve();
   private casillas: Casilla[] = [];
   private destinos: readonly Phaser.GameObjects.GameObject[] = [];
   /** De qué botón son los destinos que se están ofreciendo. */
@@ -129,6 +131,7 @@ export abstract class Duelo extends Phaser.Scene {
     this.plantada = null;
     this.invitados.clear();
     this.ocupado = true;
+    this.devuelta = Promise.resolve();
   }
 
   preload(): void {
@@ -294,6 +297,38 @@ export abstract class Duelo extends Phaser.Scene {
     afinador.parar();
   }
 
+  /** Coge la anilla de una cadena y le da un tirón. */
+  protected async tirarDe(cadena: Cadena): Promise<void> {
+    cadena.latir(false);
+    this.afinador.atender(cadena.asa);
+    await this.afinador.actuar();
+    cadena.bajar();
+  }
+
+  /**
+   * Se arrima a lo que tiene en el sitio de al lado, le pone la mano y vuelve al suyo. Termina cuando lo
+   * toca; `devuelta` espera a que haya vuelto.
+   */
+  protected async tocarDeCerca(cosa: Sitio, pies: Sitio, hueco: number): Promise<void> {
+    const { afinador } = this;
+    const casa = { x: afinador.x, y: afinador.y };
+    const [dx, dy] = [pies.x - casa.x, pies.y - casa.y];
+    const d = Math.hypot(dx, dy);
+    const parte = Math.max(0, d - hueco) / (d || 1);
+    const ms = parte * d * 2.4;
+    const ir = async (x: number, y: number): Promise<void> => {
+      if (Math.abs(x - afinador.x) > 1) afinador.mirarA(x);
+      afinador.andar();
+      this.tweens.add({ targets: afinador, x, y, duration: ms, ease: 'Sine.inOut' });
+      await this.esperar(ms + 10);
+      afinador.parar();
+    };
+    await ir(casa.x + dx * parte, casa.y + dy * parte);
+    afinador.atender(cosa);
+    await afinador.actuar();
+    this.devuelta = this.esperar(150).then(() => ir(casa.x, casa.y));
+  }
+
   /** Carcoma entra a saltitos y se sienta en un sitio del tablero, por detrás del afinador. */
   protected async sentarCarcoma(x: number, y: number, desde = FUERA): Promise<void> {
     this.plantada ??= this.vestirCarcoma(desde, y);
@@ -349,10 +384,12 @@ export abstract class Duelo extends Phaser.Scene {
     await this.esperar(500);
     this.tweens.add({ targets: afinador, y: suelo - 150, duration: 240, ease: 'Back.out' });
     await this.esperar(250);
+    afinador.llevado = true;
     sonido.efecto('zancada');
     this.tweens.add({ targets: zancuda, x, y: hasta, duration: 460, ease: 'Sine.inOut' });
     this.tweens.add({ targets: afinador, x, y: hasta - 150, duration: 460, ease: 'Sine.inOut' });
     await this.esperar(480);
+    afinador.llevado = false;
     this.tweens.add({ targets: afinador, y: hasta, duration: 240, ease: 'Quad.in' });
     this.tweens.add({
       targets: zancuda,
@@ -404,26 +441,32 @@ export abstract class Duelo extends Phaser.Scene {
     }
   }
 
-  /** La herramienta sale, suena y se guarda. */
-  protected async animarUtil(herramienta: Herramienta, x: number, y: number): Promise<void> {
-    const util = pieza(this, x, y, herramienta).setScale(0).setDepth(5);
-    this.tweens.add({ targets: util, scale: 1.5 / DENSIDAD, duration: 240, ease: 'Back.out' });
-    await this.esperar(260);
-    sonido.efecto(herramienta === 'diapason' ? 'diapason' : 'soplido');
-    if (herramienta === 'diapason') {
-      this.tweens.add({ targets: util, x: x + 4, duration: 30, yoyo: true, repeat: 12 });
-      this.onda(x, y, COLOR.crema);
-    } else {
-      this.tweens.add({ targets: util, scaleY: 0.7 / DENSIDAD, duration: 150, yoyo: true });
+  /** Toca el diapasón, que se oye y se ve. */
+  protected async tocarDiapason(): Promise<void> {
+    await this.afinador.sonarDiapason();
+    sonido.efecto('diapason');
+    for (const espera of [60, 240]) {
+      this.time.delayedCall(espera, () => {
+        const { x, y } = this.afinador.sitioMano;
+        this.onda(x, y - 24, COLOR.crema);
+      });
     }
-    await this.esperar(420);
-    this.tweens.add({ targets: util, alpha: 0, duration: 250, onComplete: () => util.destroy() });
+    await this.esperar(520);
+  }
+
+  /** Apunta con el fuelle y el aire sale de su boca hacia donde haga falta. */
+  protected async usarFuelle(...hacia: readonly Sitio[]): Promise<void> {
+    const [primero] = hacia;
+    if (primero) this.afinador.mirarA(primero.x);
+    const boca = await this.afinador.soplar(primero);
+    sonido.efecto('soplido');
+    for (const sitio of hacia) this.soplar(boca, sitio);
   }
 
   /** Bocanadas de aire de un punto a otro. */
   protected soplar(desde: { x: number; y: number }, hasta: { x: number; y: number }): void {
     for (let i = 0; i < 5; i++) {
-      const aire = pieza(this, desde.x, desde.y, 'vapor').setDepth(5);
+      const aire = pieza(this, desde.x, desde.y, 'vapor').setScale(0.7 / DENSIDAD).setDepth(5);
       this.tweens.add({
         targets: aire,
         x: hasta.x + (i - 2) * 26,

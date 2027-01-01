@@ -492,8 +492,9 @@ export class Sotano extends Exploracion {
     if (hayPaso(this.partida, 'sotano', 'desvan')) {
       const { afinador, montacargas } = this;
       await this.caminar(MONTACARGAS.x);
-      const ms = 300;
-      this.tweens.add({ targets: afinador, x: MONTACARGAS.x, scaleX: 0.96, scaleY: 0.96, duration: ms });
+      // Es más hondo: allí dentro se le ve más pequeño.
+      const lado = Math.sign(afinador.scaleX);
+      this.tweens.add({ targets: afinador, scaleX: 0.96 * lado, scaleY: 0.96, duration: 400 });
       await this.saltar(MONTACARGAS.x, MONTACARGAS.y - 14, 40);
       await this.esperar(120);
       await this.trepar({ sube: [montacargas] }, 'desvan');

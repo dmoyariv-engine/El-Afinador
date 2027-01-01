@@ -392,7 +392,7 @@ export class Muralla extends Exploracion {
   }
 
   private async aguantar(): Promise<void> {
-    this.afinador.expresar('sopla', 700);
+    void this.afinador.hacer('viento');
     this.tweens.add({
       targets: this.afinador,
       x: this.afinador.x + 5,
@@ -408,7 +408,7 @@ export class Muralla extends Exploracion {
   private async volar(x: number): Promise<void> {
     const { afinador } = this;
     const desde = afinador.x;
-    afinador.recibirGolpe();
+    afinador.salirVolando();
     sonido.efecto('soplido');
     await this.durante(760, (t) => {
       afinador.setPosition(desde + (x - desde) * t, CAMINO - 190 * Math.sin(Math.PI * t));

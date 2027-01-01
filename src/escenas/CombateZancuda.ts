@@ -240,6 +240,10 @@ export class CombateZancuda extends Duelo {
     this.acciones.poner(accion.tipo === 'esperar' ? 0 : this.estado.acciones - 1);
     this.estado = estado;
     this.afina(estado.patas.filter(({ tensada }) => tensada).length / estado.patas.length);
+    if (accion.tipo === 'tocarPata') {
+      const mariposa = this.zancuda.sitioMariposa(accion.pata);
+      await this.tocarDeCerca(mariposa, { x: mariposa.x, y: SUELO }, 44);
+    }
     for (const evento of eventos) await this.representar(evento);
     if (estado.resultado === 'enCurso') this.esperarJugador();
   }
@@ -251,26 +255,25 @@ export class CombateZancuda extends Duelo {
         return this.andar(evento.a);
       case 'tensada': {
         const { x, y } = this.zancuda.sitioMariposa(evento.pata);
-        this.afinador.mirarA(x);
-        await this.afinador.actuar();
         this.zancuda.tensar(evento.pata, true);
         sonido.efecto('valvula');
         await this.esperar(260);
         sonido.efecto(NOTAS[estado.orden.length - 1] ?? 'acierto');
         this.onda(x, y);
-        return this.esperar(280);
+        await this.esperar(280);
+        return this.devuelta;
       }
       case 'aflojada':
         this.zancuda.tensar(evento.pata, false);
         sonido.efecto('fallo');
-        return this.esperar(420);
+        await this.esperar(420);
+        return this.devuelta;
       case 'previsto':
-        await this.animarUtil('diapason', this.afinador.x, this.afinador.y - 130);
+        await this.tocarDiapason();
         this.anunciar();
         return;
       case 'sujeta':
-        await this.animarUtil('fuelle', this.afinador.x, this.afinador.y - 130);
-        this.soplar({ x: this.afinador.x, y: this.afinador.y - 130 }, { x: CENTRO, y: 180 });
+        await this.usarFuelle({ x: CENTRO, y: 180 });
         this.zancuda.mostrar('aflojarse');
         this.zancuda.detener(true);
         this.anunciar();

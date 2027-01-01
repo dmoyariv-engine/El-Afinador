@@ -69,6 +69,8 @@ export class CombateGuardiana extends Duelo {
   private pasar!: Boton;
   private ayuda!: Phaser.GameObjects.Zone;
   private jugadas = 0;
+  /** La tela ya está en su mano, no solo en la jugada. */
+  private conTela = false;
 
   constructor() {
     super('guardiana', 'camara', 'fondo_acecho');
@@ -77,6 +79,7 @@ export class CombateGuardiana extends Duelo {
   protected override montar(): void {
     this.jugadas = 0;
     this.escuchando = false;
+    this.conTela = false;
     this.estado = iniciarAcecho(GUARDIANA, ayudas(this.partida, this.equipo));
     pieza(this, 0, 0, 'fondo_acecho');
     polvo(this);
@@ -174,8 +177,9 @@ export class CombateGuardiana extends Duelo {
     this.guardiana.actualizar(delta);
     this.ayuda.setPosition(this.afinador.x, this.afinador.y - 50);
     const llevada = telaEnMano(this.estado);
-    if (llevada >= 0) {
-      this.telas[llevada]!.setPosition(this.afinador.x, this.afinador.y - 128);
+    if (llevada >= 0 && this.conTela) {
+      const { x, y } = this.afinador.sitioMano;
+      this.telas[llevada]!.setPosition(x, y - 6);
     }
   }
 
@@ -338,12 +342,18 @@ export class CombateGuardiana extends Duelo {
       case 'movido':
         return this.andar(evento.a, antes);
       case 'recogida':
+        this.afinador.fijarse(this.afinador.x, SUELO - 8);
         await this.afinador.actuar();
+        this.conTela = true;
+        this.afinador.sostener(true);
         sonido.efecto('tela');
         return this.esperar(300);
       case 'devuelta': {
         const tela = this.telas[evento.tela]!;
+        this.afinador.fijarse(NIDO.x, NIDO.y - 20);
         await this.afinador.actuar();
+        this.conTela = false;
+        this.afinador.sostener(false);
         this.tweens.add({
           targets: tela,
           x: NIDO.x + (evento.tela - 0.5) * 48,
@@ -362,11 +372,7 @@ export class CombateGuardiana extends Duelo {
       case 'ruido':
         return this.sonar(evento.zona, evento.tubo);
       case 'aOscuras':
-        await this.animarUtil('fuelle', this.afinador.x, this.afinador.y - 150);
-        this.soplar(
-          { x: this.afinador.x, y: this.afinador.y - 150 },
-          { x: PERCHA.x, y: PERCHA.y - 90 },
-        );
+        await this.usarFuelle({ x: PERCHA.x, y: PERCHA.y - 90 });
         await this.esperar(300);
         this.apuntar(null, 200);
         this.guardiana.mostrar('aflojarse');
@@ -415,11 +421,11 @@ export class CombateGuardiana extends Duelo {
 
   /** El golpe recorre el tubo por el techo y sale por la bocina del otro lado. */
   private async sonar(zona: Zona, tubo: number | null): Promise<void> {
-    await this.afinador.golpear();
-    if (tubo === null) {
-      await this.animarUtil('diapason', this.afinador.x, this.afinador.y - 150);
-    } else {
+    if (tubo === null) await this.tocarDiapason();
+    else {
       const { x, y } = BOCAS[tubo]!;
+      this.afinador.atender({ x, y });
+      await this.afinador.golpear();
       sonido.efecto('golpeSeco');
       this.onda(x, y, COLOR.crema);
       const techo = tubo === 0 ? 74 : 34;
@@ -448,6 +454,8 @@ export class CombateGuardiana extends Duelo {
     this.guardiana.mostrar('embestir');
     sonido.gesto('embestir');
     sacudir(this, 260, 0.007);
+    this.conTela = false;
+    this.afinador.sostener(false);
     this.afinador.recibirGolpe();
     if (tela !== null && telaEnMano(antes) >= 0) {
       this.tweens.add({

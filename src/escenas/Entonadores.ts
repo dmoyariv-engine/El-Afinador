@@ -517,7 +517,16 @@ export class Entonadores extends Exploracion {
   private async salirFuera(): Promise<void> {
     sonido.efecto('soplido');
     this.bocanada(COMPUERTA.x, 440, 150, 2.6);
-    this.tweens.add({ targets: this.afinador, x: COMPUERTA.x, y: 500, scale: 0.8, duration: 600 });
+    this.afinador.mirarA(COMPUERTA.x);
+    this.afinador.andar();
+    this.tweens.add({
+      targets: this.afinador,
+      x: COMPUERTA.x,
+      y: 500,
+      scaleX: 0.8 * Math.sign(this.afinador.scaleX),
+      scaleY: 0.8,
+      duration: 600,
+    });
     await this.esperar(620);
     if (this.partida.visitadas.includes('muralla')) {
       await this.viajar('muralla', 'izquierda');

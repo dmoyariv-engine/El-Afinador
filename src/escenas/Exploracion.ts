@@ -503,9 +503,8 @@ export abstract class Exploracion extends Phaser.Scene {
   }
 
   /** Se vuelve hacia algo: es a donde irá la mano, o el aire del fuelle. */
-  private fijarse({ x, y, ancho, alto }: Objeto): void {
-    this.afinador.mirarA(x);
-    this.afinador.fijarse(x, y, ancho, alto);
+  private fijarse({ ancho, alto, ...donde }: Objeto): void {
+    this.afinador.atender(donde, ancho, alto);
   }
 
   /**
@@ -663,8 +662,7 @@ export abstract class Exploracion extends Phaser.Scene {
   /** Un regalo pasa de la mano a quien le hacía falta. */
   private async entregar(util: Util, x: number, y: number): Promise<void> {
     const { afinador } = this;
-    afinador.mirarA(x);
-    afinador.fijarse(x, y);
+    afinador.atender({ x, y });
     await afinador.actuar();
     const desde = afinador.sitioMano;
     this.empunar(null);
@@ -1052,6 +1050,8 @@ export abstract class Exploracion extends Phaser.Scene {
     let encima: Phaser.GameObjects.GameObject = this.afinador;
     for (const cosa of [...this.children.list.slice(0, this.children.getIndex(this.afinador))]) {
       if (!(cosa instanceof Phaser.GameObjects.Image) || !cosa.visible) continue;
+      // El fondo lejano no llega hasta el suelo.
+      if (cosa.scrollFactorX !== 1) continue;
       const { left, right, top, bottom } = cosa.getBounds();
       if (right < desde || left > hasta || bottom <= borde) continue;
       // Lo que está torcido no se puede cortar recto.
@@ -1062,7 +1062,8 @@ export abstract class Exploracion extends Phaser.Scene {
         .setScale(cosa.scaleX, cosa.scaleY)
         .setRotation(cosa.rotation)
         .setAlpha(cosa.alpha)
-        .setScrollFactor(cosa.scrollFactorX, cosa.scrollFactorY);
+        .setTint(cosa.tintTopLeft)
+        .setBlendMode(cosa.blendMode);
       if (cosa.rotation === 0 && cosa.scaleX > 0) {
         const [ancho, alto] = [1 / cosa.scaleX, 1 / cosa.scaleY];
         const [izquierda, arriba] = [Math.max(left, desde), Math.max(top, borde)];

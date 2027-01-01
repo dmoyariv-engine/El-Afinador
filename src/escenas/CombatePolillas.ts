@@ -3,6 +3,7 @@ import { sonido } from '../audio/sonido';
 import { POLILLAS, type Punto } from '../datos/criaturas';
 import type { Recurso } from '../datos/objetos';
 import { Boton } from '../graficos/Boton';
+import { Cadena } from '../graficos/Cadena';
 import { sacudir } from '../graficos/efectos';
 import { polvo } from '../graficos/escenario';
 import { Guardiana } from '../graficos/Guardiana';
@@ -34,9 +35,6 @@ type Imagen = Phaser.GameObjects.Image;
 
 const SUELO = 626;
 const VIGA = 72;
-const ANILLA_Y = 500;
-/** La cadena de cada lámpara cae al lado de su columna. */
-const ANILLA_DX = 46;
 const lugar = (columna: number): number => 160 + columna * 160;
 const altura = (fila: number): number => 176 + fila * 122;
 const sitioDe = ([columna, fila]: Punto): { readonly x: number; readonly y: number } => ({
@@ -48,14 +46,12 @@ const RASTRO = 112;
 const VUELO_MS = 620;
 /** Jugadas que señala la mano al empezar. */
 const LECCION = 3;
-/** Eslabones que se ven al final de la cadena, en píxeles de la imagen. */
-const ESLABONES = 118;
 
 /** Combate 4: llevar tres nubes de polillas al farol grande, de luz en luz. Las reglas están en logica/enjambre. */
 export class CombatePolillas extends Duelo {
   private estado!: EstadoEnjambre;
   private lamparas!: readonly Imagen[];
-  private anillas!: readonly Imagen[];
+  private cadenas!: readonly Cadena[];
   private cueros!: readonly Imagen[];
   private avisos!: readonly Imagen[];
   private rastros!: readonly Imagen[];
@@ -93,12 +89,7 @@ export class CombatePolillas extends Duelo {
       this.cuerda(x + 18, y - 60);
       return pieza(this, x, y, 'cuero_tendido').setScale(0.92 / DENSIDAD);
     });
-    this.anillas = datos.lamparas.map(([columna]) => {
-      const x = lugar(columna) + ANILLA_DX;
-      this.cuerda(x, ANILLA_Y - 40);
-      const anilla = pieza(this, x, ANILLA_Y, 'cadena');
-      return anilla.setCrop(0, anilla.height - ESLABONES, anilla.width, ESLABONES);
-    });
+    this.cadenas = datos.lamparas.map(([columna]) => new Cadena(this, lugar(columna), SUELO, VIGA));
     this.lamparas = datos.lamparas.map((punto, i) => {
       const { x, y } = sitioDe(punto);
       if (punto[1] > 0) this.cuerda(x, y - 60);
@@ -251,22 +242,7 @@ export class CombatePolillas extends Duelo {
     this.acciones.poner(estado.acciones);
     this.marcas.forEach((marca, i) => marca.setAlpha(puedeMoverseEntre(estado, i) ? 0.4 : 0));
     const aqui = lamparaEn(estado, estado.sitio);
-    this.anillas.forEach((anilla, i) => {
-      this.tweens.killTweensOf(anilla);
-      anilla
-        .setScale(1 / DENSIDAD)
-        .setY(ANILLA_Y)
-        .clearTint();
-      if (i !== aqui || !puedeCadena(estado)) return;
-      this.tweens.add({
-        targets: anilla,
-        scale: 1.25 / DENSIDAD,
-        duration: 420,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.inOut',
-      });
-    });
+    this.cadenas.forEach((cadena, i) => cadena.latir(i === aqui && puedeCadena(estado)));
     this.penumbra.setAlpha(estado.encendidas.length ? 0 : 0.36);
     this.anunciar();
     this.pasar.activar(true);
@@ -348,7 +324,7 @@ export class CombatePolillas extends Duelo {
     if (!accion) return;
     if (accion.tipo === 'mover') this.mano.señalar({ x: lugar(accion.a), y: SUELO - 40 });
     else if (accion.tipo === 'cadena') {
-      this.mano.señalar({ x: lugar(this.estado.sitio) + ANILLA_DX, y: ANILLA_Y });
+      this.mano.señalar(this.cadenas[lamparaEn(this.estado, this.estado.sitio)] ?? null);
     } else this.mano.señalar(this.pasar);
   }
 
@@ -385,18 +361,15 @@ export class CombatePolillas extends Duelo {
       case 'apagada':
         return this.tirar(evento.lampara, evento.tipo === 'encendida');
       case 'tiembla':
-        await this.animarUtil('diapason', this.afinador.x, this.afinador.y - 150);
+        await this.tocarDiapason();
         for (const cuero of this.cueros) {
           this.tweens.add({ targets: cuero, x: '+=5', duration: 45, yoyo: true, repeat: 14 });
           this.onda(cuero.x, cuero.y, COLOR.crema);
         }
         return this.esperar(450);
       case 'sujetas':
-        await this.animarUtil('fuelle', this.afinador.x, this.afinador.y - 150);
-        for (const nube of this.nubes) {
-          this.soplar({ x: this.afinador.x, y: this.afinador.y - 150 }, nube);
-          nube.ensanchar(20, 300);
-        }
+        await this.usarFuelle(...this.nubes);
+        for (const nube of this.nubes) nube.ensanchar(20, 300);
         return this.esperar(480);
       case 'vuelan':
         return this.volar(antes, eventos);
@@ -490,12 +463,7 @@ export class CombatePolillas extends Duelo {
 
   /** Un tirón de la cadena enciende o apaga. */
   private async tirar(i: number, encendida: boolean): Promise<void> {
-    const anilla = this.anillas[i]!;
-    this.tweens.killTweensOf(anilla);
-    anilla.setScale(1 / DENSIDAD);
-    this.afinador.mirarA(anilla.x);
-    await this.afinador.actuar();
-    this.tweens.add({ targets: anilla, y: ANILLA_Y + 22, duration: 110, yoyo: true });
+    await this.tirarDe(this.cadenas[i]!);
     await this.esperar(130);
     const lampara = this.lamparas[i]!;
     this.pintarLampara(lampara, i, encendida);

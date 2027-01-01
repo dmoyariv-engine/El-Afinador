@@ -158,6 +158,7 @@ export class Pozo extends Exploracion {
       TAMANO_CESTA / DENSIDAD,
     );
     this.children.moveBelow(this.cuerda, this.afinador);
+    this.afinador.llevado = true;
     this.children.moveAbove(this.nube, this.cesta);
     this.colocar(nivel(this.pozo.cesta));
     this.pintar();
