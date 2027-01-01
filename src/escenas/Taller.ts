@@ -203,7 +203,7 @@ export class Taller extends Exploracion {
   }
 
   private async golpearPared(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.golpear();
     sonido.efecto('golpeSeco');
     this.tweens.add({ targets: this.tablon, angle: 1.6, duration: 60, yoyo: true, repeat: 2 });
     await this.esperar(400);
@@ -223,7 +223,7 @@ export class Taller extends Exploracion {
       this.onda(PARED.x, PARED.y);
       await this.esperar(380);
     }
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     this.polvareda(PARED.x, PARED.y + 30, 0.7);
     this.tweens.add({
@@ -244,7 +244,7 @@ export class Taller extends Exploracion {
     // Él pone el mazo, y ella el fuelle.
     for (let i = 0; i < 3; i++) {
       this.carcoma.mostrar('inflarse');
-      this.afinador.actuar();
+      await this.afinador.golpear();
       sonido.efecto('fragua');
       this.destellar(HIERRO.x, HIERRO.y - 20, 90, 300);
       await this.esperar(330);
@@ -260,7 +260,7 @@ export class Taller extends Exploracion {
   /** El farol del pozo también se enciende en la fragua del barrio. */
   private async prenderFarol(): Promise<void> {
     if (!toca(this.partida, 'llama')) return this.usarFragua();
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.carcoma.mostrar('inflarse');
     sonido.efecto('fragua');
     await this.esperar(500);
@@ -275,7 +275,7 @@ export class Taller extends Exploracion {
   }
 
   private async cogerAscua(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (!toca(this.partida, 'ascua')) {
       sonido.efecto('fragua');
       await this.esperar(400);
@@ -304,7 +304,7 @@ export class Taller extends Exploracion {
   }
 
   private async usarCajon(cajon: Phaser.GameObjects.Image, i: number): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     await this.esperar(130);
     if (i === CAJON_DIAPASON && toca(this.partida, 'cajon')) {
@@ -353,7 +353,7 @@ export class Taller extends Exploracion {
   }
 
   private async tocarCarcoma(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (toca(this.partida, 'carcoma')) {
       await this.combatir('carcoma');
       return;
@@ -378,7 +378,7 @@ export class Taller extends Exploracion {
     await this.caminar(this.carcoma.x - 130);
     this.afinador.mirarA(this.carcoma.x);
     for (let i = 0; i < 4; i++) {
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('tictac');
       await this.esperar(280);
     }
@@ -437,7 +437,7 @@ export class Taller extends Exploracion {
       await this.esperar(620);
     }
     // El resto lo tapó alguien con una tela clavada. La torre de los tejados también los tiene.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('tela');
     this.tweens.add({
       targets: this.telaMural,

@@ -105,7 +105,7 @@ export class CombateCarcoma extends Duelo {
     this.mano.señalar(null);
     this.acciones.poner(this.estado.acciones - 1);
     if (accion.tipo === 'escuchar') sonido.efecto('escuchar');
-    else this.afinador.actuar();
+    else await this.afinador.actuar();
 
     const { estado, eventos } = aplicarAccion(this.estado, accion);
     this.estado = estado;

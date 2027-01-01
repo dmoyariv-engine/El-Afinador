@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import type { Habilidad } from '../datos/habilidades';
 import type { Util } from '../datos/objetos';
-import { Actor, type Agarre, type Cara } from './actor';
+import { Actor, type Acto, type Agarre, type Cara } from './actor';
 import { ADEMANES, type Ademan } from './ademanes';
 import {
   alargar,
@@ -14,6 +14,7 @@ import {
   guardar,
   sacar,
   soplar,
+  tocarDiapason,
   volarGorro,
 } from './maneras';
 import { cambiarPieza, DENSIDAD, pieza, type NombrePieza } from './piezas';
@@ -59,14 +60,8 @@ interface Blanco {
   readonly alto: number;
 }
 
-/** Una escala, en la escena: la altura de un travesaño, lo que hay de uno a otro y hasta dónde se agarra. */
-export interface Escala {
-  readonly y: number;
-  readonly paso?: number;
-  readonly ancho?: number;
-}
-const PASO_ESCALA = 31;
-const ANCHO_ESCALA = 27;
+/** Lo que hay de un travesaño a otro en casi todas las escalas, y del centro a donde se agarra. */
+const TRAVESANOS = { paso: 31, ancho: 24 };
 
 /**
  * El protagonista: diminuto, con su gorro y su maletín. El origen está entre las botas. Lo que hace lo decide
@@ -284,11 +279,25 @@ export class Afinador extends Phaser.GameObjects.Container {
     return cerca < 4 ? [14, y] : [cerca, Phaser.Math.Clamp(-66, y - alto, y + alto)];
   }
 
-  /** Alarga la mano hacia lo que mira, con lo que lleve en ella; con el mazo, le da un golpe. */
-  actuar(con: 'mano' | 'mazo' = 'mano'): void {
-    const { actor, alcance } = this;
-    const golpe = con === 'mazo' && actor.agarre === null;
-    void actor.empezar(golpe ? golpear(actor, alcance) : alargar(actor, alcance));
+  /** Alarga la mano, con lo que lleve en ella, hacia lo que mira. La promesa se cumple en cuanto llega. */
+  actuar(): Promise<void> {
+    return this.hasta((seguir) => alargar(this.actor, this.alcance, seguir));
+  }
+
+  /** Le da con el mazo a lo que mira. Si tiene la mano ocupada, con lo que lleve. */
+  golpear(): Promise<void> {
+    if (this.actor.agarre) return this.actuar();
+    return this.hasta((seguir) => golpear(this.actor, this.alcance, seguir));
+  }
+
+  /** Toca el diapasón. La promesa se cumple cuando suena. */
+  sonarDiapason(): Promise<void> {
+    return this.hasta((seguir) => tocarDiapason(this.actor, seguir));
+  }
+
+  /** Empieza algo y espera a su momento, o a que lo interrumpan. */
+  private hasta(acto: (seguir: () => void) => Acto): Promise<void> {
+    return new Promise((seguir) => void this.actor.empezar(acto(seguir)).then(seguir));
   }
 
   /** Cambia lo que lleva en la mano; null la deja libre. */
@@ -311,23 +320,15 @@ export class Afinador extends Phaser.GameObjects.Container {
    * Sopla con el fuelle hacia lo que mira, o hacia un punto. La promesa se cumple cuando sale el aire, y dice de
    * dónde sale y hacia dónde va.
    */
-  soplar(hacia?: { readonly x: number; readonly y: number }): Promise<Soplido> {
+  async soplar(hacia?: { readonly x: number; readonly y: number }): Promise<Soplido> {
     const { actor } = this;
     if (hacia) this.fijarse(hacia.x, hacia.y);
     const { blanco } = this;
     const sitio = blanco ? this.desdeLasBotas(blanco.x, blanco.y) : ([90, -62] as const);
-    return new Promise((seguir) => {
-      const alSoplar = (): void => {
-        const { x, y, angulo } = actor.t.boquilla;
-        const lado = this.scaleX < 0 ? -1 : 1;
-        seguir({
-          ...this.enEscena([x, y]),
-          dx: Math.cos(angulo) * lado,
-          dy: Math.sin(angulo),
-        });
-      };
-      void actor.empezar(soplar(actor, sitio, alSoplar));
-    });
+    await this.hasta((seguir) => soplar(actor, sitio, seguir));
+    const { x, y, angulo } = actor.t.boquilla;
+    const lado = this.scaleX < 0 ? -1 : 1;
+    return { ...this.enEscena([x, y]), dx: Math.cos(angulo) * lado, dy: Math.sin(angulo) };
   }
 
   /** Un soplido le arranca el gorro, que vuelve a caer en su sitio. */
@@ -345,19 +346,23 @@ export class Afinador extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Se echa el maletín a la espalda y se agarra a la escala. Al cumplirse la promesa ya se le puede subir o
-   * bajar: las manos y los pies van solos de travesaño en travesaño.
+   * Se echa el maletín a la espalda y se agarra a una escala que tiene un travesaño a esa altura. Al cumplirse
+   * la promesa ya se le puede subir o bajar: las manos y los pies van solos de travesaño en travesaño.
    */
-  async colgarse(arriba: boolean, { y, paso = PASO_ESCALA, ancho = ANCHO_ESCALA }: Escala): Promise<void> {
+  async colgarse(
+    arriba: boolean,
+    travesano: number,
+    paso = TRAVESANOS.paso,
+    ancho = TRAVESANOS.ancho,
+  ): Promise<void> {
     const { actor } = this;
-    const escala = this.scaleY;
     actor.parar();
     void actor.empezar(colgarse(actor, arriba));
-    await actor.cuandoCuelgue({
-      paso: paso / escala,
-      altura: (this.y - y) / escala,
-      ancho: ancho / escala,
-    });
+    await actor.cuandoCuelgue(() => ({
+      paso: paso / this.scaleY,
+      altura: (this.y - travesano) / this.scaleY,
+      ancho: ancho / this.scaleY,
+    }));
   }
 
   /** Ya ha llegado: se vuelve y se pasa el maletín a la mano. */

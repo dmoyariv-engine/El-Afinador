@@ -56,7 +56,7 @@ function fondoColumnas(){c.fillStyle='#3a3a34';c.fillRect(0,0,W,H);for(let y=-6,
  // orillas
  for(const[x0,x1]of[[-20,332],[888,1300]]){c.save();c.beginPath();c.rect(x0,0,x1-x0,H);c.clip();suelo();c.fillStyle='rgba(40,70,66,.32)';c.fillRect(x0,470,x1-x0,260);c.restore()}rotura(332,1);rotura(888,-1);
  // escala que sube a la sala de los Entonadores
- for(const x of[1206,1256])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[1206,1256])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=38)pieza(rec(1198,y,68,9,1),{base:'#9a7040',...MADERA,borde:2,tinta:1.9});halo(1230,0,170,'#ffe0a0',.5);
+ for(const x of[1201,1261])linea([[x,-10],[x+3,250],[x-2,506]],9,1,'#1d120a');for(const x of[1201,1261])linea([[x,-10],[x+3,250],[x-2,506]],5,1,'#a07a48');for(let y=20;y<500;y+=31)pieza(rec(1192,y,78,9,1),{base:'#9a7040',...MADERA,borde:2,tinta:1.9});halo(1230,0,170,'#ffe0a0',.5);
  // hueco de la pared por el que asoma cuero
  pieza(tiembla(sm([[1000,508],[996,390],[1034,330],[1090,312],[1146,332],[1182,390],[1178,508]],true,6),2),{base:'#1a120c',tex:[],borde:0,tinta:3});
  arco(74,500);acabar('columnas');velo('#16302e',[.16,.3])}

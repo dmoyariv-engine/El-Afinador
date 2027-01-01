@@ -43,7 +43,7 @@ function rumbo(hombro: Punto, [x, y]: Punto): { dx: number; dy: number; d: numbe
 }
 
 /** Alarga la mano, o lo que lleve en ella, hasta lo que toca. */
-export function* alargar(yo: Actor, sitio: Punto): Acto {
+export function* alargar(yo: Actor, sitio: Punto, alTocar: () => void): Acto {
   const { t } = yo;
   const { cuerpo, hombro } = postura(sitio);
   const { dx, dy, d } = rumbo(hombro, sitio);
@@ -57,6 +57,7 @@ export function* alargar(yo: Actor, sitio: Punto): Acto {
   yield* yo.esperar(135);
   // Un empujoncito: es lo que se ve que hace algo.
   t.ir(mano(Math.min(BRAZO + 1, r + 4)), 34);
+  alTocar();
   yield* yo.esperar(70);
   t.ir(mano(r - 4), 20);
   yield* yo.esperar(110);
@@ -65,7 +66,7 @@ export function* alargar(yo: Actor, sitio: Punto): Acto {
 }
 
 /** Saca el mazo de la espalda y da un golpe. */
-export function* golpear(yo: Actor, sitio: Punto): Acto {
+export function* golpear(yo: Actor, sitio: Punto, alTocar: () => void): Acto {
   const { t } = yo;
   const { cuerpo, hombro } = postura(sitio);
   const { dx, dy, d } = rumbo(hombro, sitio);
@@ -87,12 +88,38 @@ export function* golpear(yo: Actor, sitio: Punto): Acto {
     46,
   );
   yield* yo.esperar(70);
+  alTocar();
   // El rebote.
   t.ir({ mz: t.O.mz - 0.34, m1y: t.O.m1y - 7 }, 22);
   yield* yo.esperar(130);
   t.ir({ m1x: -8, m1y: -82, mz: -0.42, tr: 0, hy: 0 }, 20);
   yield* yo.esperar(150);
   t.mazo = 'espalda';
+  t.libre[1] = true;
+  yo.poner('normal');
+  yo.reposar();
+  yield* yo.esperar(120);
+}
+
+/** Saca el diapasón del bolsillo, le da contra la rodilla y lo levanta para oírlo. */
+export function* tocarDiapason(yo: Actor, alSonar: () => void): Acto {
+  const { t } = yo;
+  t.diapason = true;
+  t.libre[1] = false;
+  t.fijar({ mz: 0.3 });
+  t.ir({ m1x: 26, m1y: -78, mz: -0.3, tr: 0, cb: -0.04, ojx: 1, ojy: -0.2 }, 30);
+  yield* yo.esperar(110);
+  t.ir({ m1x: 22, m1y: -46, mz: 1.5, tr: 0.14, p1x: 12, p1y: -5, cb: 0.1, ojy: 0.6 }, 42);
+  yield* yo.esperar(75);
+  alSonar();
+  t.ir({ m1x: 27, m1y: -88, mz: 0.06, tr: 0.08, cb: 0.14, p1x: REPOSO.p1x, p1y: 0 }, 20);
+  yo.poner('parpado');
+  yield* yo.durante(820, (k) => {
+    t.P.mz += 0.06 * (1 - k) * Math.sin(k * 130);
+  });
+  t.ir({ m1x: 16, m1y: -50, mz: 0.3 }, 20);
+  yield* yo.esperar(150);
+  t.diapason = false;
   t.libre[1] = true;
   yo.poner('normal');
   yo.reposar();

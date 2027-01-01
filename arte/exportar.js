@@ -172,7 +172,7 @@ const PIEZAS = {
   montacargas: [[-68, -466, 68, 6], montacargas],
   trampilla: [[-98, -28, 98, 30], trampilla],
   carbonera: [[-86, -70, 86, 52], carbonera],
-  escala: [[-34, -4, 34, 342], escala],
+  escala: [[-44, -4, 44, 342], escala],
   cano_recta: [[-56, -56, 56, 56], canoRecta],
   cano_codo: [[-56, -56, 56, 56], canoCodo],
   cano_costra: [[-48, -48, 48, 48], costra],

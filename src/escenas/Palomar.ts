@@ -101,7 +101,7 @@ export class Palomar extends Exploracion {
       ancho: 190,
       alto: 130,
       desde: 240,
-      alUsar: () => this.trepar(false, 'banda', 1090),
+      alUsar: () => this.trepar({ hueco: TRAMPILLA, pie: 568, borde: 577 }, 'banda', 1090),
       pasa: true,
     });
     PALOMAR.tubos.forEach((_, i) => {
@@ -194,7 +194,7 @@ export class Palomar extends Exploracion {
     if (!this.suelto) return;
     if (en === this.palomar.pio) {
       // De un manotazo no se coge a un pájaro.
-      this.afinador.actuar();
+      await this.afinador.actuar();
       await this.jugar({ tipo: 'palmada' });
       return;
     }
@@ -220,7 +220,7 @@ export class Palomar extends Exploracion {
     const destino = en === null ? null : agujero(en);
     if (quien === 'tapa') {
       const { x, y } = destino ?? TAPA;
-      this.afinador.actuar();
+      await this.afinador.actuar();
       this.tweens.add({ targets: this.tapa, x, y, angle: '+=180', duration: 260 });
       await this.esperar(270);
       sonido.efecto('golpeSeco');

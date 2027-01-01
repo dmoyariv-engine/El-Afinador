@@ -394,7 +394,7 @@ export class Pasarela extends Exploracion {
       return;
     }
     if (efecto !== 'hecho') return;
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.balanza = estado;
     sonido.efecto(accion.tipo === 'coger' ? 'boton' : 'golpeSeco');
     await this.esperar(260);
@@ -412,7 +412,7 @@ export class Pasarela extends Exploracion {
     }
     if (lado === 'derecha' && !this.resuelta) {
       // Un barril demasiado pesado para empujarlo a mano.
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('golpeSeco');
       if (this.balanza.barril === 'derecha') {
         this.tweens.add({ targets: this.barril, angle: 3, duration: 90, yoyo: true, repeat: 1 });

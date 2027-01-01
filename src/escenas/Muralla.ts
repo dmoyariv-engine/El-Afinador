@@ -272,7 +272,7 @@ export class Muralla extends Exploracion {
 
   private async tocarTrompeta(i: number): Promise<void> {
     if (!this.pendiente) {
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.corneta(i % 7, 0.06);
       await this.esperar(200);
       return;
@@ -301,7 +301,7 @@ export class Muralla extends Exploracion {
         break;
       case 'sordina':
         this.afinador.mirarA(enX(accion.en));
-        this.afinador.actuar();
+        await this.afinador.actuar();
         await this.lanzarSordina(antes.sordina === null ? accion.en : null);
         break;
       case 'carcoma':
@@ -424,7 +424,7 @@ export class Muralla extends Exploracion {
   private async llegar(): Promise<void> {
     this.afinador.mirarA(LLAVE.x);
     await this.esperar(200);
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('valvula');
     this.tweens.add({ targets: this.llave, angle: 450, duration: 700, ease: 'Sine.inOut' });
     await this.esperar(720);

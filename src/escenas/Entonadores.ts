@@ -129,7 +129,7 @@ export class Entonadores extends Exploracion {
       ancho: 130,
       alto: 120,
       desde: 1180,
-      alUsar: () => this.trepar(false, 'columnas'),
+      alUsar: () => this.trepar({ hueco: 1236, pie: 550, borde: 558 }, 'columnas'),
       pasa: true,
     });
     FUELLE_X.forEach((x, i) => {
@@ -338,7 +338,7 @@ export class Entonadores extends Exploracion {
   private async tocarHermano(i: number): Promise<void> {
     const { partida } = this;
     const { hermano } = this.maquinas[i]!;
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (i === CON_PATRON && toca(partida, 'patron')) {
       this.patron.setVisible(false);
       this.progresar(completar(partida, 'patron'));
@@ -390,7 +390,7 @@ export class Entonadores extends Exploracion {
 
   /** Primero una rueda y luego otra: se cambian el sitio. */
   private async tocarRueda(i: number): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (!toca(this.partida, 'ritmo')) {
       sonido.efecto('golpeSeco');
       await this.esperar(200);
@@ -430,8 +430,7 @@ export class Entonadores extends Exploracion {
     for (const [i, { roto }] of this.maquinas.entries()) {
       await this.caminar(FUELLE_X[i]! + 40);
       this.afinador.mirarA(FUELLE_X[i]!);
-      this.afinador.actuar();
-      await this.esperar(150);
+      await this.afinador.actuar();
       cambiarPieza(roto, 'remiendo').setScale(1.5 / DENSIDAD);
       this.tweens.add({ targets: roto, scale: 1 / DENSIDAD, duration: 220, ease: 'Back.out' });
       sonido.efecto('tijera');
@@ -529,7 +528,7 @@ export class Entonadores extends Exploracion {
   }
 
   private async tocarCompuerta(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (hecho(this.partida, 'ritmo')) {
       sonido.efecto('soplido');
       this.bocanada(COMPUERTA.x, 430, 120, 2.6);

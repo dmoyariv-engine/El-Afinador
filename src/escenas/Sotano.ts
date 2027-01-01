@@ -51,6 +51,7 @@ export class Sotano extends Exploracion {
   private vinetas!: Record<Salida, Imagen>;
   private costra!: Imagen;
   private llave!: Imagen;
+  private montacargas!: Phaser.GameObjects.Image;
   private fuego!: Phaser.GameObjects.Container;
   private escape!: Phaser.GameObjects.Particles.ParticleEmitter;
 
@@ -73,7 +74,7 @@ export class Sotano extends Exploracion {
       .setAngle(vapor ? 24 : -24)
       .setDepth(1);
     pieza(this, CARBONERA.x, CARBONERA.y, 'carbonera').setScale(0.92 / DENSIDAD);
-    pieza(this, MONTACARGAS.x, MONTACARGAS.y, 'montacargas');
+    this.montacargas = pieza(this, MONTACARGAS.x, MONTACARGAS.y, 'montacargas');
     if (vapor === 'organo') this.despertarMontacargas();
     this.vinetas = { casas: this.montarVineta('casas'), organo: this.montarVineta('organo') };
     this.escape = particulas(this, 0, 0, 'vapor', {
@@ -92,7 +93,7 @@ export class Sotano extends Exploracion {
       ancho: 120,
       alto: 460,
       desde: 140,
-      alUsar: () => this.trepar(true, 'galeria'),
+      alUsar: () => this.trepar({ escala: 97, pie: 512, travesano: 458 }, 'galeria'),
       pasa: true,
     });
     this.objeto({
@@ -298,8 +299,8 @@ export class Sotano extends Exploracion {
   /** El farol del pozo se enciende en la caldera: es la única llama que las polillas no han apagado. */
   private async prenderFarol(): Promise<void> {
     if (!toca(this.partida, 'llama')) return this.tocarCaldera();
-    this.afinador.actuar();
-    await this.esperar(260);
+    await this.afinador.actuar();
+    await this.esperar(110);
     this.progresar(completar(this.partida, 'llama'));
     sonido.efecto('fragua');
     this.destellar(HOGAR.x, HOGAR.y - 60, 200);
@@ -314,7 +315,7 @@ export class Sotano extends Exploracion {
 
   /** La carbonera da a las galerías de la mina, pero a oscuras no se ve nada. */
   private async entrarEnLaMina(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (hayPaso(this.partida, 'sotano', 'mina')) {
       sonido.efecto('golpeSeco');
       await this.viajar('mina', 'izquierda');
@@ -349,7 +350,7 @@ export class Sotano extends Exploracion {
   }
 
   private async girar(i: number): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (this.partida.vapor) {
       sonido.efecto('golpeSeco');
       return;
@@ -414,7 +415,7 @@ export class Sotano extends Exploracion {
 
   /** La llave suelta el vapor por donde estén puestas las cañerías. */
   private async abrirLlave(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     const { salida, fuga } = recorrido(this.red);
     const { vapor } = this.partida;
     if (vapor) {
@@ -489,12 +490,18 @@ export class Sotano extends Exploracion {
 
   private async usarMontacargas(): Promise<void> {
     if (hayPaso(this.partida, 'sotano', 'desvan')) {
-      await this.trepar(true, 'desvan');
+      const { afinador, montacargas } = this;
+      await this.caminar(MONTACARGAS.x);
+      const ms = 300;
+      this.tweens.add({ targets: afinador, x: MONTACARGAS.x, scaleX: 0.96, scaleY: 0.96, duration: ms });
+      await this.saltar(MONTACARGAS.x, MONTACARGAS.y - 14, 40);
+      await this.esperar(120);
+      await this.trepar({ sube: [montacargas] }, 'desvan');
       return;
     }
     // Le falta fuerza: el vapor no llega hasta aquí.
     sonido.efecto('golpeSeco');
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.pensar(['cano'], 2000);
     await this.esperar(300);
   }

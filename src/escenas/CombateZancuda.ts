@@ -252,7 +252,7 @@ export class CombateZancuda extends Duelo {
       case 'tensada': {
         const { x, y } = this.zancuda.sitioMariposa(evento.pata);
         this.afinador.mirarA(x);
-        this.afinador.actuar();
+        await this.afinador.actuar();
         this.zancuda.tensar(evento.pata, true);
         sonido.efecto('valvula');
         await this.esperar(260);

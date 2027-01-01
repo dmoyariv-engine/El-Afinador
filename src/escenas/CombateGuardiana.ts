@@ -338,12 +338,12 @@ export class CombateGuardiana extends Duelo {
       case 'movido':
         return this.andar(evento.a, antes);
       case 'recogida':
-        this.afinador.actuar();
+        await this.afinador.actuar();
         sonido.efecto('tela');
         return this.esperar(300);
       case 'devuelta': {
         const tela = this.telas[evento.tela]!;
-        this.afinador.actuar();
+        await this.afinador.actuar();
         this.tweens.add({
           targets: tela,
           x: NIDO.x + (evento.tela - 0.5) * 48,
@@ -415,7 +415,7 @@ export class CombateGuardiana extends Duelo {
 
   /** El golpe recorre el tubo por el techo y sale por la bocina del otro lado. */
   private async sonar(zona: Zona, tubo: number | null): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.golpear();
     if (tubo === null) {
       await this.animarUtil('diapason', this.afinador.x, this.afinador.y - 150);
     } else {

@@ -119,7 +119,7 @@ export class Tejados extends Exploracion {
       ancho: 150,
       alto: 130,
       desde: ESCALA + 20,
-      alUsar: () => this.trepar(false, 'calle'),
+      alUsar: () => this.trepar({ hueco: ESCALA, pie: 541, borde: 550 }, 'calle'),
       pasa: true,
     });
     this.objeto({
@@ -234,8 +234,7 @@ export class Tejados extends Exploracion {
           await this.saltar(VELA.x + 44, VELA.y + 36, 150);
           sonido.efecto('golpeSeco');
           await this.esperar(200);
-          this.afinador.actuar();
-          await this.esperar(160);
+          await this.afinador.actuar();
           vela.destroy();
           zona.destroy();
           this.progresar(hallar(this.partida, 'vela'));
@@ -341,8 +340,7 @@ export class Tejados extends Exploracion {
   }
 
   private async golpearLata(): Promise<void> {
-    this.afinador.actuar();
-    await this.esperar(120);
+    await this.afinador.golpear();
     await this.resonar(0);
   }
 
@@ -371,7 +369,7 @@ export class Tejados extends Exploracion {
   }
 
   private async tocarVeleta(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('ronquido');
     this.tweens.add({ targets: this.veleta, angle: 1.4, duration: 160, yoyo: true, repeat: 1 });
     await this.esperar(600);
@@ -403,7 +401,7 @@ export class Tejados extends Exploracion {
   private async cruzar(): Promise<void> {
     if (!hayPaso(this.partida, 'tejados', 'desvan')) {
       // El vacío es demasiado ancho; la chimenea se menea, pero no cae.
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('golpeSeco');
       this.tweens.add({
         targets: this.chimenea,

@@ -108,7 +108,7 @@ export class Actor {
   private enAire = 0;
   private rebote = 0;
   private escala: (Travesanos & { s: number; peso: number }) | null = null;
-  private porColgar: { travesanos: Travesanos; seguir: () => void } | null = null;
+  private porColgar: { travesanos: () => Travesanos; seguir: () => void } | null = null;
   private lleva: Agarre | null = null;
   private giro = 1;
   /** Se ha vuelto hacia atrás sin que lo sepa la escena. */
@@ -222,7 +222,7 @@ export class Actor {
    * En cuanto acabe de ponerse de espaldas se agarra a la escala. Desde entonces lo mueve la altura a la que lo
    * ponga la escena.
    */
-  cuandoCuelgue(travesanos: Travesanos): Promise<void> {
+  cuandoCuelgue(travesanos: () => Travesanos): Promise<void> {
     return new Promise((seguir) => (this.porColgar = { travesanos, seguir }));
   }
 
@@ -262,7 +262,7 @@ export class Actor {
       if (this.acto.next().done) {
         this.acabar();
         if (this.porColgar) {
-          this.escala = { ...this.porColgar.travesanos, s: 0, peso: 0 };
+          this.escala = { ...this.porColgar.travesanos(), s: 0, peso: 0 };
           this.porColgar.seguir();
           this.porColgar = null;
         } else this.recomponer();
@@ -270,7 +270,7 @@ export class Actor {
     }
     if (this.escala) this.trepar(dt, dy);
     else if (this.enAire > 0) this.volar();
-    else if (this.marcha || (!this.acto && Math.abs(dx) > 40 * dt)) this.marchar(dx);
+    else if (this.marcha || (!this.acto && Math.abs(dx) > 40 * dt)) this.marchar(dx, dy);
     else if (!this.acto) this.estar();
     if (!this.marcha && Math.abs(dx) <= 40 * dt) this.compas = Math.max(0, this.compas - dt / 0.1);
     this.alentar(dt);
@@ -322,10 +322,12 @@ export class Actor {
   }
 
   /** Las piernas las mueve el suelo: avanzan lo que avanza él, así que los pies no resbalan. */
-  private marchar(dx: number): void {
+  private marchar(dx: number, dy: number): void {
     const { t, dt } = this;
     if (this.compas === 0) this.echarAAndar();
-    const avance = dx * t.mira * (this.reves ? -1 : 1);
+    // Hacia el fondo o hacia acá, los pasos se ven de frente: cuenta lo que suba o baje.
+    const fondo = Math.abs(dy) > Math.abs(dx) ? 1.5 * Math.abs(dy) : 0;
+    const avance = dx * t.mira * (this.reves ? -1 : 1) + fondo;
     this.v += (Math.abs(avance) / dt - this.v) * (1 - Math.exp(-14 * dt));
     this.compas = Math.min(1, this.compas + dt / 0.09);
     const { zancada, apoyo } = this.ritmo();

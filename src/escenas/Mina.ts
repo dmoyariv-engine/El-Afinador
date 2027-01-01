@@ -446,8 +446,8 @@ export class Mina extends Exploracion {
     this.mina = estado;
     this.boca.setVisible(false);
     if (accion.tipo === 'vela') {
-      this.afinador.actuar();
-      await this.esperar(200);
+      await this.afinador.actuar();
+      await this.esperar(50);
       this.encenderVela(this.sala);
       sonido.efecto('farol');
       sonido.efecto('aleteo');
@@ -583,8 +583,7 @@ export class Mina extends Exploracion {
   }
 
   private async tocarFaro(): Promise<void> {
-    this.afinador.actuar();
-    await this.esperar(160);
+    await this.afinador.actuar();
     if (toca(this.partida, 'polillas')) {
       sonido.efecto('aleteo');
       this.grandes.ensanchar(110, 400);
@@ -644,7 +643,7 @@ export class Mina extends Exploracion {
       return;
     }
     // Un tabique de cuero que late: por ahora, por aquí no se pasa.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('ronquido');
     this.pensar(['bostezo'], 2000);
     await this.esperar(300);

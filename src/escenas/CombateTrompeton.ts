@@ -550,8 +550,7 @@ export class CombateTrompeton extends Duelo {
     }
     const plancha = this.planchas[planchas[0]!]!;
     if (Math.abs(plancha.x - afinador.x) > 4) afinador.mirarA(plancha.x);
-    afinador.actuar();
-    await this.esperar(120);
+    await afinador.actuar();
   }
 
   private async girar(planchas: readonly number[]): Promise<void> {

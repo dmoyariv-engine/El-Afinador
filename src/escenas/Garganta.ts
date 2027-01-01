@@ -286,7 +286,7 @@ export class Garganta extends Exploracion {
       this.polvillo = new Polillas(this, ax, ay, 9, 34, 0.3);
       this.enjambre?.setVisible(false);
     }
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('aleteo');
     this.datos = { ...GARGANTA, polvo: en };
     await this.polvillo.volar(x, y - 60, 620);
@@ -673,7 +673,7 @@ export class Garganta extends Exploracion {
       return;
     }
     // Por aquí respira: un pliegue de cuero tapa el paso.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('ronquido');
     this.bocanada(96, 520, 60, 2);
     await this.esperar(300);

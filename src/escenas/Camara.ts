@@ -64,7 +64,7 @@ export class Camara extends Exploracion {
       alUsar: () =>
         hayPaso(this.partida, 'puente', 'camara')
           ? this.salir('izquierda', 'puente')
-          : this.trepar(false, 'desvan'),
+          : this.irsePor('izquierda', 'desvan'),
     });
     if (terminada) {
       this.objeto({
@@ -72,7 +72,8 @@ export class Camara extends Exploracion {
         ancho: 220,
         alto: 90,
         desde: AGUJERO.x,
-        alUsar: () => this.trepar(false, 'pozo'),
+        alUsar: () =>
+          this.trepar({ hueco: AGUJERO.x, pie: AGUJERO.y + 8, borde: AGUJERO.y + 15 }, 'pozo'),
         pasa: true,
       }).setDepth(0.5);
     }
@@ -128,7 +129,7 @@ export class Camara extends Exploracion {
       alto: 90,
       desde: PANO.x - 70,
       alUsar: async () => {
-        this.afinador.actuar();
+        await this.afinador.actuar();
         sonido.efecto('tela');
         await this.esperar(200);
         pano.destroy();
@@ -195,7 +196,7 @@ export class Camara extends Exploracion {
 
   /** La tela no cede mientras la Guardiana la sujete. */
   private async tocarRegistro(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (hecho(this.partida, 'guardiana')) {
       sonido.concierto(1, 1);
       this.onda(REGISTRO.x, REGISTRO.y);
@@ -331,7 +332,7 @@ export class Camara extends Exploracion {
     const { tela, registro } = this.decorado;
     await this.caminar(420);
     this.afinador.mirarA(REGISTRO.x);
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('tela');
     this.tweens.add({
       targets: tela,
@@ -342,7 +343,7 @@ export class Camara extends Exploracion {
       ease: 'Quad.in',
     });
     await this.esperar(900);
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('valvula');
     this.tweens.add({ targets: registro, scale: 1.5 / DENSIDAD, duration: 260, ease: 'Back.out' });
     await this.esperar(350);

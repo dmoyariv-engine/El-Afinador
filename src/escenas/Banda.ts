@@ -115,7 +115,7 @@ export class Banda extends Exploracion {
       ancho: 110,
       alto: 420,
       desde: ESCALA_X,
-      alUsar: () => this.trepar(true, 'palomar'),
+      alUsar: () => this.trepar({ escala: ESCALA_X, pie: 512, travesano: 464 }, 'palomar'),
       pasa: true,
     });
     for (const cual of [0, 1, 2]) {
@@ -233,7 +233,7 @@ export class Banda extends Exploracion {
 
   private async jugar(accion: AccionTuba): Promise<void> {
     if (destapada(this.tuba)) {
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('tuba');
       await this.esperar(500);
       return;
@@ -342,8 +342,8 @@ export class Banda extends Exploracion {
 
   private async saludarDirector(): Promise<void> {
     if (this.atascada) {
-      this.afinador.actuar();
-      await this.esperar(220);
+      await this.afinador.actuar();
+      await this.esperar(70);
       sonido.efecto('ronquido');
       this.tweens.add({ targets: this.director, angle: 5, duration: 220, yoyo: true });
       await this.esperar(600);

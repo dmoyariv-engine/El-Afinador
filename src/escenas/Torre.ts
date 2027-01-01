@@ -105,7 +105,7 @@ export class Torre extends Exploracion {
       ancho: 170,
       alto: 130,
       desde: 240,
-      alUsar: () => this.trepar(false, 'fundicion', 1150),
+      alUsar: () => this.trepar({ hueco: TRAMPILLA, pie: 568, borde: 577 }, 'fundicion', 1150),
       pasa: true,
     });
     this.objeto({

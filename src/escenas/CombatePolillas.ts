@@ -494,7 +494,7 @@ export class CombatePolillas extends Duelo {
     this.tweens.killTweensOf(anilla);
     anilla.setScale(1 / DENSIDAD);
     this.afinador.mirarA(anilla.x);
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.tweens.add({ targets: anilla, y: ANILLA_Y + 22, duration: 110, yoyo: true });
     await this.esperar(130);
     const lampara = this.lamparas[i]!;

@@ -506,7 +506,7 @@ export class CombateBostezo extends Duelo {
     const valva = this.valvas[cual]!;
     this.tweens.killTweensOf(valva);
     valva.setScale(1 / DENSIDAD);
-    if (cual === this.estado.sitio) this.afinador.actuar();
+    if (cual === this.estado.sitio) await this.afinador.actuar();
     sonido.efecto('valvula');
     this.tweens.add({
       targets: valva,
