@@ -44,7 +44,7 @@ const vinetaZQueda=()=>marco(()=>{const g=c.createLinearGradient(0,-140,0,130);g
  for(const[x,col,s]of[[-132,'#8c3d22',1],[-58,'#4d6a62',-1],[6,'#6a4c5c',1],[66,'#7a6a2c',-1]]){c.save();c.translate(x,72);c.scale(1.05,1.05);linea([[-3,-14],[-8*s,0]],2.6);linea([[3,-14],[8*s,0]],2.6);linea([[5,-28],[15,-38]],2.4);pieza(tiembla(sm([[-7,-34],[7,-34],[10,-12],[-10,-12]],true,3),.6),{base:col,tex:['grano'],borde:2,tinta:1.7});pieza(eli(1,-42,8,8,.4),{base:'#d8a878',tex:[],borde:1,tinta:1.7});c.restore()}});
 const vinetaZAcompana=()=>marco(()=>{const g=c.createLinearGradient(0,-140,0,90);g.addColorStop(0,'#8c7446');g.addColorStop(1,'#e2c582');c.fillStyle=g;c.fillRect(-200,-150,400,240);for(let i=0;i<6;i++)tubo(-170+i*70,rr(26,40),rr(-150,-40),92,{base:'#a8925c',tex:[['mancha',.5]],cil:.5,trama:.1,m:.5,t:1});halo(130,-10,170,'#fff0c0',.7);sueloVineta();
  c.save();c.translate(-66,110);c.scale(-.66,.66);zancudaFija('afinada',[0,-192,.06],[-128,-20,60,150]);c.restore();
- c.save();c.translate(104,112);c.scale(1.05,1.05);sombra(0,2,30,5,.5);for(const x of[-6,10]){c.save();c.translate(x,-26);c.rotate(x<0?.45:-.4);pierna();c.restore()}c.save();cuerpoAfinador();c.restore();c.save();c.translate(-10,-74);bufanda();c.restore();c.translate(0,-85);cabezaAfinador();c.restore();
+ afinadorEn(104,112,1.05,ANDANDO);
  for(const[x,y]of[[20,-96],[62,-108],[146,-74]]){linea([[x,y],[x+7,y-3],[x+8,y-26],[x+19,y-20]],2.8,1,'#3a1c0c');pieza(eli(x+1,y,7,5.4,.4,-.3),{base:'#3a1c0c',tex:[],borde:0,tinta:1.2})}});
 
 // Pesas de hierro. Los agujeros dicen cuánto pesan. Origen en la base.

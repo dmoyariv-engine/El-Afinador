@@ -2,372 +2,384 @@ import * as Phaser from 'phaser';
 import { sonido } from '../audio/sonido';
 import type { Habilidad } from '../datos/habilidades';
 import type { Util } from '../datos/objetos';
-import { ADEMANES, type Ademan, type Cara, type Cuerpo, type Mano, type Partes } from './ademanes';
+import { Actor, type Agarre, type Cara } from './actor';
+import { ADEMANES, type Ademan } from './ademanes';
+import {
+  alargar,
+  caerse,
+  colgarse,
+  descolgarse,
+  encajar,
+  golpear,
+  guardar,
+  sacar,
+  soplar,
+  volarGorro,
+} from './maneras';
 import { cambiarPieza, DENSIDAD, pieza, type NombrePieza } from './piezas';
+import type { Ajena, PiezaTitere, Punto } from './titere';
 
-const PIEZA_MANO: Record<Mano, NombrePieza> = {
-  cadera: 'afinador_mano',
-  alta: 'afinador_mano_alta',
-  cara: 'afinador_mano_cara',
+/** Sus piezas llevan más píxeles que las demás: está casi siempre ampliado (FINURA, en arte/exportar.js). */
+const PUNTO = 1 / (DENSIDAD * 1.5);
+/** Las del lado de allá, más oscuras. */
+const SOMBRA = 0xaea8ac;
+const TAMANO_UTIL = 0.72;
+
+/** Cómo lleva cada cosa: lo que cuelga, por arriba, y lo demás, apoyado en la mano. */
+const EN_MANO: Record<Util, { readonly agarre: Agarre; readonly y: number }> = {
+  ascua: { agarre: 'cuelga', y: -36 },
+  farol: { agarre: 'cuelga', y: -60 },
+  plomada: { agarre: 'cuelga', y: -50 },
+  fuelle: { agarre: 'fuelle', y: 0 },
+  diapason: { agarre: 'palma', y: 10 },
+  aceitera: { agarre: 'palma', y: 33 },
+  manivela: { agarre: 'palma', y: 20 },
+  huevo: { agarre: 'palma', y: 23 },
+  tapon: { agarre: 'palma', y: 7 },
+  patron: { agarre: 'palma', y: 37 },
+  parche: { agarre: 'palma', y: 34 },
+  retal: { agarre: 'palma', y: 27 },
+  rueda: { agarre: 'palma', y: 39 },
+  corneta: { agarre: 'palma', y: 17 },
+  molde: { agarre: 'palma', y: 21 },
+  lengueta: { agarre: 'palma', y: 44 },
+  tulipa: { agarre: 'palma', y: 32 },
+  aceite: { agarre: 'palma', y: 37 },
+  hierro: { agarre: 'palma', y: 12 },
+  pano: { agarre: 'palma', y: 30 },
+  vela: { agarre: 'palma', y: 37 },
+  morrion: { agarre: 'palma', y: 18 },
 };
-/** Cada cuánto parpadea, como mucho. */
-const PARPADEO = 4200;
-/** Dónde está cada parte cuando no hace nada. */
-const REPOSO: Record<
-  keyof Partes,
-  { readonly x: number; readonly y: number; readonly escala: number }
-> = {
-  figura: { x: 0, y: 0, escala: 1 },
-  cuello: { x: 0, y: -85, escala: 1 },
-  gorro: { x: 0, y: 0, escala: 1 },
-  hombro: { x: 13, y: -66, escala: 1 },
-  mano: { x: -11, y: -66, escala: 1 / DENSIDAD },
-  bufanda: { x: -10, y: -74, escala: 1 },
-  pie: { x: 10, y: -26, escala: 1 / DENSIDAD },
-  otroPie: { x: -6, y: -26, escala: 1 / DENSIDAD },
-};
 
-/** Dónde se prende cada chapa en el gorro, por orden de llegada. */
-const CHAPAS = [
-  [14, -39],
-  [4, -36],
-  [-7, -37],
-  [9, -49],
-  [-3, -47],
-  [4, -56],
-  [-12, -46],
-] as const;
+/** Algo de la escena a lo que mira o que va a tocar, con lo que ocupa. */
+interface Blanco {
+  readonly x: number;
+  readonly y: number;
+  readonly ancho: number;
+  readonly alto: number;
+}
 
-/** El protagonista: diminuto, con gorro y caja de herramientas. El origen está entre las botas. */
+/** Una escala, en la escena: la altura de un travesaño, lo que hay de uno a otro y hasta dónde se agarra. */
+export interface Escala {
+  readonly y: number;
+  readonly paso?: number;
+  readonly ancho?: number;
+}
+const PASO_ESCALA = 31;
+const ANCHO_ESCALA = 27;
+
+/**
+ * El protagonista: diminuto, con su gorro y su maletín. El origen está entre las botas. Lo que hace lo decide
+ * `Actor`; aquí se le ponen los dibujos y se le cuenta cuánto lo mueve la escena.
+ */
 export class Afinador extends Phaser.GameObjects.Container {
-  private readonly partes: Partes;
-  private readonly cara: Phaser.GameObjects.Image;
-  private readonly util: Phaser.GameObjects.Image;
-  private readonly caja: Phaser.GameObjects.Container;
-  private readonly diapason: Phaser.GameObjects.Image;
-  private pasos: readonly Phaser.Tweens.Tween[] = [];
-  private expresion: Cara = 'normal';
-  /** Cambia con cada ademán, para que el anterior no siga. */
-  private turno = 0;
-  private enAdeman = false;
-  private alDejarlo: (() => void) | null = null;
+  private readonly actor: Actor;
+  private readonly figura: Phaser.GameObjects.Container;
+  private readonly sombra: Phaser.GameObjects.Image;
+  private readonly imagenes: { readonly imagen: Phaser.GameObjects.Image; nombre: string }[] = [];
+  private readonly habilidades: Habilidad[] = [];
+  private util: Util | null = null;
+  private blanco: Blanco | null = null;
+  private antes: { x: number; y: number } | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
-    this.cara = pieza(scene, 0, 0, 'cara_normal');
-    const gorro = scene.add.container(0, 0, [pieza(scene, 0, 0, 'gorro')]);
-    const cabeza = scene.add.container(0, 0, [this.cara, gorro]);
-    const tela = pieza(scene, 0, 0, 'afinador_bufanda');
-    const mazo = pieza(scene, 0, 0, 'afinador_brazo');
-    const cuello = scene.add.container(0, -85, [cabeza]);
-    const bufanda = scene.add.container(-10, -74, [tela]);
-    const hombro = scene.add.container(13, -66, [mazo]);
-    const mano = pieza(scene, -11, -66, 'afinador_mano');
-    const otroPie = pieza(scene, -6, -26, 'afinador_pierna');
-    const pie = pieza(scene, 10, -26, 'afinador_pierna');
-    this.util = pieza(scene, 40, -46, 'fuelle')
-      .setScale(0.75 / DENSIDAD)
-      .setVisible(false);
-    this.diapason = pieza(scene, -18, -36, 'diapason').setAngle(-14).setVisible(false);
-    this.caja = scene.add.container(-62, 0, [this.diapason, pieza(scene, 0, 0, 'caja')]);
-    const figura = scene.add.container(0, 0, [
-      otroPie,
-      pie,
-      bufanda,
-      pieza(scene, 0, 0, 'afinador_cuerpo'),
-      cuello,
-      hombro,
-      this.util,
-      mano,
-    ]);
-    this.partes = { figura, cuello, gorro, hombro, mano, bufanda, pie, otroPie };
-    this.add([pieza(scene, -20, 1, 'sombra').setScale(0.3, 0.45), this.caja, figura]);
+    this.actor = new Actor({
+      soltar: (nombre, x0, y0, hacia, tamano) => this.soltar(nombre, x0, y0, hacia, tamano),
+      sonar: (efecto) => sonido.efecto(efecto),
+    });
+    this.sombra = pieza(scene, -4, 1, 'sombra').setScale(0.24, 0.42);
+    this.figura = scene.add.container(0, 0);
+    this.add([this.sombra, this.figura]);
     scene.add.existing(this);
-
-    // Respira siempre, también en medio de un ademán: por eso va en otras capas.
-    const vaiven = { duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' };
-    scene.tweens.add({ ...vaiven, targets: cabeza, y: 2, angle: 2.5 });
-    scene.tweens.add({ ...vaiven, targets: tela, angle: { from: -7, to: 9 }, duration: 620 });
-    scene.tweens.add({ ...vaiven, targets: mazo, angle: 3, duration: 1100 });
-    this.parpadear();
+    this.pintar();
+    // Después de que la escena y sus animaciones lo hayan movido.
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.actualizar, this);
+    this.once(Phaser.GameObjects.Events.DESTROY, () =>
+      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.actualizar, this),
+    );
   }
 
-  private parpadear(): void {
-    this.scene.time.delayedCall(PARPADEO * (0.4 + Math.random() * 0.6), () => {
-      if (!this.active) return;
-      if (this.expresion === 'normal') {
-        this.poner('parpado');
-        this.scene.time.delayedCall(110, () => {
-          if (this.active && this.expresion === 'parpado' && !this.enAdeman) this.poner('normal');
-        });
+  private actualizar(_tiempo: number, delta: number): void {
+    const { x, y } = this;
+    const mira = this.scaleX < 0 ? -1 : 1;
+    if (!this.antes) this.actor.t.mira = mira;
+    this.actor.mirar(mira);
+    const escala = Math.abs(this.scaleY) || 1;
+    const { x: ax, y: ay } = this.antes ?? this;
+    this.antes = { x, y };
+    this.actor.paso(delta / 1000, (x - ax) / escala, (y - ay) / escala);
+    this.pintar();
+  }
+
+  /** Coloca las imágenes como dice el títere. */
+  private pintar(): void {
+    const { actor, figura, imagenes } = this;
+    const { t } = actor;
+    figura.scaleX = actor.ancho;
+    figura.rotation = actor.tumbo;
+    this.sombra.setVisible(actor.enElSuelo);
+    const piezas = t.piezas();
+    for (const [i, [nombre, x, y, angulo, sx, sy, lejos]] of piezas.entries()) {
+      const suya = (imagenes[i] ??= { imagen: this.otraImagen(), nombre: '' });
+      const { imagen } = suya;
+      const { dibujo, escala, alto = 0 } = this.dibujoDe(nombre);
+      if (suya.nombre !== dibujo) {
+        cambiarPieza(imagen, dibujo);
+        suya.nombre = dibujo;
       }
-      this.parpadear();
+      const [ox, oy] = [Math.sin(angulo) * alto * sx, -Math.cos(angulo) * alto * sy];
+      imagen
+        .setVisible(true)
+        .setPosition(x + ox, y + oy)
+        .setRotation(angulo)
+        .setScale(sx * escala, sy * escala)
+        .setTint(lejos ? SOMBRA : 0xffffff);
+    }
+    for (let i = piezas.length; i < imagenes.length; i++) imagenes[i]!.imagen.setVisible(false);
+  }
+
+  private otraImagen(): Phaser.GameObjects.Image {
+    const imagen = this.scene.add.image(0, 0, '__DEFAULT');
+    this.figura.add(imagen);
+    return imagen;
+  }
+
+  /** Qué imagen es cada pieza, a qué tamaño y a qué altura de ella se sujeta. */
+  private dibujoDe(nombre: PiezaTitere | Ajena): {
+    readonly dibujo: NombrePieza;
+    readonly escala: number;
+    readonly alto?: number;
+  } {
+    if (nombre === 'util') {
+      const util = this.util ?? 'huevo';
+      const escala = TAMANO_UTIL / DENSIDAD;
+      return { dibujo: util, escala, alto: EN_MANO[util].y * TAMANO_UTIL };
+    }
+    if (nombre === 'nido') return { dibujo: 'nido', escala: 1 / DENSIDAD };
+    if (nombre.startsWith('chapa')) {
+      const habilidad = this.habilidades[Number(nombre.slice(5))]!;
+      return { dibujo: `chapa_${habilidad}`, escala: 0.62 / DENSIDAD };
+    }
+    return { dibujo: `af_${nombre as PiezaTitere}`, escala: PUNTO };
+  }
+
+  private soltar(
+    nombre: NombrePieza,
+    x: number,
+    y: number,
+    [dx, dy]: Punto,
+    tamano: number,
+  ): void {
+    const { scene } = this;
+    const suelta = pieza(scene, x, y, nombre).setScale((0.6 * tamano) / DENSIDAD);
+    this.add(suelta);
+    scene.tweens.add({
+      targets: suelta,
+      x: x + dx,
+      y: y + dy,
+      scale: tamano / DENSIDAD,
+      alpha: { from: 1, to: 0 },
+      duration: 850,
+      ease: 'Quad.out',
+      onComplete: () => suelta.destroy(),
     });
   }
 
-  private poner(cara: Cara): void {
-    this.expresion = cara;
-    cambiarPieza(this.cara, `cara_${cara}`);
-  }
+  // --- Cómo está --------------------------------------------------------------
 
   /** Pone una cara durante un momento. */
   expresar(cara: Cara, ms = 700): void {
-    this.poner(cara);
-    const { turno } = this;
-    this.scene.time.delayedCall(ms, () => {
-      if (this.active && turno === this.turno && !this.enAdeman) this.poner('normal');
-    });
+    this.actor.expresar(cara, ms);
   }
 
   get distraido(): boolean {
-    return this.enAdeman;
+    return this.actor.distraido;
   }
 
   get andando(): boolean {
-    return this.pasos.length > 0;
+    return this.actor.andando;
   }
 
-  /** Hace algo por su cuenta. Lo deja a medias en cuanto hay otra cosa que hacer. */
-  async hacer(ademan: Ademan): Promise<void> {
-    this.componer();
-    const turno = ++this.turno;
-    this.enAdeman = true;
-    // Si otra cosa lo interrumpe, quien lo estuviera esperando sigue adelante.
-    const dejado = new Promise<void>((seguir) => (this.alDejarlo = seguir));
-    await Promise.race([ADEMANES[ademan](this.cuerpo(turno)), dejado]);
-    if (turno === this.turno) this.componer();
+  /** Alguien o algo lo lleva: aunque suba o baje, no está saltando. */
+  set llevado(lo: boolean) {
+    this.actor.llevado = lo;
   }
 
-  private cuerpo(turno: number): Cuerpo {
-    const { scene, partes } = this;
-    // Una espera interrumpida se queda pendiente: así el ademán no continúa.
-    const vivo = (empezar: (acabar: () => void) => void): Promise<void> =>
-      new Promise((seguir) => {
-        if (turno !== this.turno) return;
-        empezar(() => {
-          if (turno === this.turno && this.active) seguir();
-        });
-      });
-    /** Las posturas se cuentan desde el reposo de cada parte y sin la densidad de las imágenes. */
-    const destino = (parte: keyof Partes, postura: Parameters<Cuerpo['llevar']>[1]): object => {
-      const { x, y, escala } = REPOSO[parte];
-      const { x: dx, y: dy, scaleX, scaleY, angle } = postura;
-      return {
-        ...(dx === undefined ? {} : { x: x + dx }),
-        ...(dy === undefined ? {} : { y: y + dy }),
-        ...(angle === undefined ? {} : { angle }),
-        ...(scaleX === undefined ? {} : { scaleX: scaleX * escala }),
-        ...(scaleY === undefined ? {} : { scaleY: scaleY * escala }),
-      };
-    };
-    return {
-      partes,
-      llevar: (parte, postura, ms, ease = 'Sine.inOut') =>
-        vivo((acabar) => {
-          scene.tweens.add({
-            targets: partes[parte],
-            ...destino(parte, postura),
-            duration: ms,
-            ease,
-            onComplete: acabar,
-          });
-        }),
-      menear: (parte, postura, ms, veces) =>
-        vivo((acabar) => {
-          scene.tweens.add({
-            targets: partes[parte],
-            ...destino(parte, postura),
-            duration: ms,
-            yoyo: true,
-            repeat: veces - 1,
-            ease: 'Sine.inOut',
-            onComplete: acabar,
-          });
-        }),
-      esperar: (ms) => vivo((acabar) => scene.time.delayedCall(ms, acabar)),
-      poner: (cara, mano = 'cadera') => {
-        if (turno !== this.turno) return;
-        this.poner(cara);
-        cambiarPieza(partes.mano, PIEZA_MANO[mano]);
-      },
-      soltar: (nombre, x, y, [dx, dy], tamano = 1) => {
-        if (turno !== this.turno) return;
-        const suelta = pieza(scene, x, y, nombre).setScale((0.6 * tamano) / DENSIDAD);
-        this.add(suelta);
-        scene.tweens.add({
-          targets: suelta,
-          x: x + dx,
-          y: y + dy,
-          scale: tamano / DENSIDAD,
-          alpha: { from: 1, to: 0 },
-          duration: 850,
-          ease: 'Quad.out',
-          onComplete: () => suelta.destroy(),
-        });
-      },
-      sonar: (efecto) => {
-        if (turno === this.turno) sonido.efecto(efecto);
-      },
-    };
-  }
-
-  /** Deja el ademán que tenga a medias y vuelve a su postura. */
-  componer(): void {
-    if (!this.enAdeman) return;
-    this.turno++;
-    this.enAdeman = false;
-    this.alDejarlo?.();
-    for (const nombre of Object.keys(REPOSO) as (keyof Partes)[]) {
-      const { x, y, escala } = REPOSO[nombre];
-      this.scene.tweens.killTweensOf(this.partes[nombre]);
-      this.partes[nombre].setPosition(x, y).setScale(escala).setAngle(0);
-    }
-    cambiarPieza(this.partes.mano, 'afinador_mano');
-    this.poner('normal');
-  }
-
-  /** Enseña el diapasón asomando de la caja de herramientas. */
+  /** Enseña el diapasón asomando del bolsillo. */
   llevarDiapason(lo = true): this {
-    this.diapason.setVisible(lo);
+    this.actor.t.bolsillo = lo;
     return this;
   }
 
-  /** El nido de la Guardiana viaja sobre la caja. */
+  /** El nido de la Guardiana viaja a su espalda. */
   llevarNido(): void {
-    this.caja.add(pieza(this.scene, 0, -52, 'nido').setScale(0.5 / DENSIDAD));
+    this.actor.t.nido = true;
   }
 
   /** Se prende en el gorro una chapa por cada cosa que ha aprendido. */
   prender(habilidades: readonly Habilidad[]): this {
-    const { gorro } = this.partes;
-    for (const habilidad of habilidades) {
-      const [x, y] = CHAPAS[gorro.length - 1]!;
-      gorro.add(pieza(this.scene, x, y, `chapa_${habilidad}`));
-    }
+    this.habilidades.push(...habilidades);
+    this.actor.t.chapas = this.habilidades.length;
     return this;
+  }
+
+  private enEscena([x, y]: Punto): { x: number; y: number } {
+    return { x: this.x + x * this.scaleX, y: this.y + y * this.scaleY };
   }
 
   /** Lugar del gorro en la escena. */
   get sitioGorro(): { x: number; y: number } {
-    return { x: this.x + 6 * this.scaleX, y: this.y - 126 * this.scaleY };
+    const [x, y] = this.actor.t.coronilla;
+    return this.enEscena([x, y - 14]);
   }
 
-  /** Lugar de la caja en la escena, para guardar en ella lo que se recoge. */
+  /** Lugar del maletín en la escena, para guardar en él lo que se recoge. */
   get sitioCaja(): { x: number; y: number } {
-    return { x: this.x - 80 * this.scaleX, y: this.y - 60 * this.scaleY };
+    return this.enEscena(this.actor.t.centroCaja);
   }
 
-  /** Cambia el mazo por otra cosa; null lo devuelve a la mano. */
-  empunar(util: Util | null): void {
-    this.componer();
-    this.util.setVisible(util !== null);
-    this.partes.hombro.setVisible(util === null);
-    if (!util) return;
-    cambiarPieza(this.util, util).setScale((util === 'fuelle' ? 0.75 : 0.9) / DENSIDAD);
+  /** Lugar de la mano libre en la escena. */
+  get sitioMano(): { x: number; y: number } {
+    return this.enEscena(this.actor.t.mano(1));
   }
 
-  soplar(): void {
-    this.componer();
-    this.scene.tweens.add({
-      targets: this.util,
-      scaleY: 0.35 / DENSIDAD,
-      duration: 160,
-      yoyo: true,
-      ease: 'Quad.in',
-    });
-    this.scene.tweens.add({ targets: this.partes.figura, angle: -8, duration: 160, yoyo: true });
+  // --- Lo que hace --------------------------------------------------------------
+
+  /** Hace algo por su cuenta. Lo deja a medias en cuanto hay otra cosa que hacer. */
+  hacer(ademan: Ademan): Promise<void> {
+    return this.actor.empezar(ADEMANES[ademan](this.actor), true);
   }
 
-  /** Un soplido le arranca el gorro, que vuelve a caer en su sitio. */
-  perderGorro(): void {
-    this.componer();
-    this.poner('asombro');
-    const { gorro } = this.partes;
-    this.scene.tweens.add({
-      targets: gorro,
-      angle: { from: 0, to: 360 },
-      duration: 1100,
-      onComplete: () => gorro.setAngle(0),
-    });
-    this.scene.tweens.add({
-      targets: gorro,
-      y: -165,
-      duration: 550,
-      yoyo: true,
-      ease: 'Quad.out',
-      onComplete: () => this.poner('normal'),
-    });
+  /** Deja el ademán que tenga a medias y vuelve a su postura. */
+  componer(): void {
+    this.actor.dejar();
   }
 
   mirarA(x: number): void {
     if (Math.abs(x - this.x) < 1) return;
     this.scaleX = Math.abs(this.scaleX) * (x < this.x ? -1 : 1);
+    const { blanco } = this;
+    if (blanco && Math.abs(blanco.x - x) > blanco.ancho / 2 + 40) this.blanco = null;
   }
 
-  /** Da pasos cortos y arrastra la caja a saltitos. */
+  /** Se fija en algo de la escena: es lo que mira y a donde irá la mano cuando actúe. */
+  fijarse(x: number, y: number, ancho = 0, alto = 0): void {
+    this.blanco = { x, y, ancho, alto };
+    this.actor.fijarse(...this.desdeLasBotas(x, y));
+  }
+
+  private desdeLasBotas(x: number, y: number): Punto {
+    return [(x - this.x) / this.scaleX, (y - this.y) / this.scaleY];
+  }
+
+  /** El punto de lo que mira que le queda más a mano. Si no mira nada, justo delante. */
+  private get alcance(): Punto {
+    const { blanco } = this;
+    if (!blanco) return [40, -66];
+    const [x, y] = this.desdeLasBotas(blanco.x, blanco.y);
+    const ancho = (blanco.ancho * 0.32) / Math.abs(this.scaleX);
+    const alto = (blanco.alto * 0.36) / this.scaleY;
+    const cerca = Phaser.Math.Clamp(36, x - ancho, x + ancho);
+    return cerca < 4 ? [14, y] : [cerca, Phaser.Math.Clamp(-66, y - alto, y + alto)];
+  }
+
+  /** Alarga la mano hacia lo que mira, con lo que lleve en ella; con el mazo, le da un golpe. */
+  actuar(con: 'mano' | 'mazo' = 'mano'): void {
+    const { actor, alcance } = this;
+    const golpe = con === 'mazo' && actor.agarre === null;
+    void actor.empezar(golpe ? golpear(actor, alcance) : alargar(actor, alcance));
+  }
+
+  /** Cambia lo que lleva en la mano; null la deja libre. */
+  empunar(util: Util | null): void {
+    const { actor } = this;
+    const antes = actor.agarre;
+    if (util === (antes && this.util)) return actor.dejar();
+    const agarre = util && EN_MANO[util].agarre;
+    // Lo último que llevó se recuerda: se le ve hasta que acaba de guardarlo.
+    if (util) this.util = util;
+    actor.llevar(agarre);
+    if (agarre) void actor.empezar(sacar(actor));
+    else if (antes) {
+      const suyo = antes === 'fuelle' ? null : antes;
+      void actor.empezar(guardar(actor, suyo));
+    }
+  }
+
+  /**
+   * Sopla con el fuelle hacia lo que mira, o hacia un punto. La promesa se cumple cuando sale el aire, y dice de
+   * dónde sale y hacia dónde va.
+   */
+  soplar(hacia?: { readonly x: number; readonly y: number }): Promise<Soplido> {
+    const { actor } = this;
+    if (hacia) this.fijarse(hacia.x, hacia.y);
+    const { blanco } = this;
+    const sitio = blanco ? this.desdeLasBotas(blanco.x, blanco.y) : ([90, -62] as const);
+    return new Promise((seguir) => {
+      const alSoplar = (): void => {
+        const { x, y, angulo } = actor.t.boquilla;
+        const lado = this.scaleX < 0 ? -1 : 1;
+        seguir({
+          ...this.enEscena([x, y]),
+          dx: Math.cos(angulo) * lado,
+          dy: Math.sin(angulo),
+        });
+      };
+      void actor.empezar(soplar(actor, sitio, alSoplar));
+    });
+  }
+
+  /** Un soplido le arranca el gorro, que vuelve a caer en su sitio. */
+  perderGorro(): void {
+    void this.actor.empezar(volarGorro(this.actor));
+  }
+
+  /** Da pasos mientras la escena lo mueve. */
   andar(): void {
-    this.componer();
-    if (this.pasos.length) return;
-    const paso = { duration: 130, yoyo: true, repeat: -1, ease: 'Sine.inOut' };
-    const { otroPie, pie } = this.partes;
-    this.pasos = [
-      this.scene.tweens.add({ ...paso, targets: otroPie, angle: { from: -30, to: 30 } }),
-      this.scene.tweens.add({ ...paso, targets: pie, angle: { from: 30, to: -30 } }),
-      this.scene.tweens.add({ ...paso, targets: this.partes.figura, y: -5, angle: 4 }),
-      this.scene.tweens.add({ ...paso, targets: this.caja, y: -6, angle: 7, delay: 60 }),
-    ];
+    this.actor.andar();
   }
 
   parar(): void {
-    this.componer();
-    const { figura, pie, otroPie } = this.partes;
-    for (const paso of this.pasos) paso.stop();
-    this.pasos = [];
-    for (const parte of [pie, otroPie, this.caja]) parte.setAngle(0);
-    this.caja.y = 0;
-    figura.setAngle(0).setY(0);
+    this.actor.parar();
   }
 
-  /** Salta y usa la herramienta. */
-  actuar(): void {
-    this.componer();
-    this.scene.tweens.add({
-      targets: this.partes.figura,
-      y: -34,
-      x: 16,
-      duration: 130,
-      yoyo: true,
-      ease: 'Quad.out',
+  /**
+   * Se echa el maletín a la espalda y se agarra a la escala. Al cumplirse la promesa ya se le puede subir o
+   * bajar: las manos y los pies van solos de travesaño en travesaño.
+   */
+  async colgarse(arriba: boolean, { y, paso = PASO_ESCALA, ancho = ANCHO_ESCALA }: Escala): Promise<void> {
+    const { actor } = this;
+    const escala = this.scaleY;
+    actor.parar();
+    void actor.empezar(colgarse(actor, arriba));
+    await actor.cuandoCuelgue({
+      paso: paso / escala,
+      altura: (this.y - y) / escala,
+      ancho: ancho / escala,
     });
-    this.scene.tweens.add({
-      targets: this.partes.figura,
-      angle: { from: -10, to: 16 },
-      duration: 150,
-      yoyo: true,
-      onComplete: () => this.partes.figura.setAngle(0),
-    });
+  }
+
+  /** Ya ha llegado: se vuelve y se pasa el maletín a la mano. */
+  descolgarse(): Promise<void> {
+    const { actor } = this;
+    actor.soltarse();
+    return actor.empezar(descolgarse(actor));
   }
 
   recibirGolpe(): void {
-    this.componer();
-    this.expresar('asombro');
-    this.scene.tweens.add({
-      targets: this.partes.figura,
-      angle: -28,
-      x: -30,
-      duration: 140,
-      yoyo: true,
-    });
+    void this.actor.empezar(encajar(this.actor));
   }
 
   caer(): void {
-    this.componer();
-    this.poner('peste');
-    this.scene.tweens.add({
-      targets: this.partes.figura,
-      angle: -90,
-      duration: 500,
-      ease: 'Bounce.out',
-    });
+    void this.actor.empezar(caerse(this.actor));
   }
+}
+
+/** El aire que sale del fuelle: de dónde y hacia dónde. */
+export interface Soplido {
+  readonly x: number;
+  readonly y: number;
+  readonly dx: number;
+  readonly dy: number;
 }

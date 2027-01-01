@@ -32,19 +32,10 @@ const PIEZAS = {
   chirridos: [[-270, -60, 270, 60], chirridos],
   sombra: [[-190, -36, 190, 36], sombraSuelo],
 
-  caja: [[-46, -62, 46, 10], cajaHerramientas],
-  afinador_cuerpo: [[-34, -84, 36, 8], cuerpoSolo],
-  afinador_cabeza: [[-32, -104, 38, 22], cabezaAfinador],
-  afinador_mano: [[-26, -8, 8, 34], manoCadera],
-  afinador_mano_alta: [[-26, -52, 8, 8], manoAlta],
-  afinador_mano_cara: [[-10, -24, 38, 20], manoCara],
   ...Object.fromEntries(
-    Object.entries(CARAS).map(([cual, dibujo]) => [`cara_${cual}`, [[-22, -46, 38, 22], dibujo]]),
+    Object.entries(PROTAGONISTA.piezas).map(([nombre, pieza]) => [`af_${nombre}`, pieza]),
   ),
-  afinador_bufanda: [[-40, -12, 10, 14], bufanda],
-  afinador_brazo: [[-10, -72, 64, 14], brazoMazo],
-
-  afinador_pierna: [[-12, -8, 18, 34], pierna],
+  afinador_cabeza: [[-32, -86, 46, 22], cabezaAfinador],
 
   nota_a: [[-16, -28, 20, 20], notaSuelta(false)],
   nota_b: [[-26, -28, 20, 22], notaSuelta(true)],
@@ -146,7 +137,6 @@ const PIEZAS = {
   vecino: [[-44, -68, 44, 32], vecino],
   jaula: [[-72, -10, 72, 166], jaula],
   fuelle: [[-70, -42, 68, 42], fuelle],
-  gorro: [[-32, -104, 36, -18], gorro],
 
   fondo_pasarela: [[0, 0, 1280, 720], fondoPasarela],
   viga: [[-250, -34, 250, 34], viga],
@@ -665,26 +655,39 @@ const PIEZAS = {
 const esLamina = (nombre) =>
   nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo|fuelles_luces|panza|bostezo_alzado|bostezo_suelto|hueco_plaza|andamio)$/.test(nombre);
 
+/** Las del protagonista se ven casi siempre ampliadas: llevan más píxeles (FINURA, en graficos/Afinador.ts). */
+const FINURA = 1.5;
+const pixelesDe = (nombre) => S * (nombre.startsWith('af_') ? FINURA : 1);
+
 function medidas() {
   return Object.entries(PIEZAS).map(([nombre, [[x0, y0, x1, y1]]]) => ({
     nombre,
     lamina: esLamina(nombre),
-    w: Math.round((x1 - x0) * S),
-    h: Math.round((y1 - y0) * S),
+    w: Math.round((x1 - x0) * pixelesDe(nombre)),
+    h: Math.round((y1 - y0) * pixelesDe(nombre)),
     origen: [-x0 / (x1 - x0), -y0 / (y1 - y0)].map((v) => +v.toFixed(5)),
   }));
+}
+
+/** Semilla por nombre: cambiar una pieza no altera las demás. */
+function semillaDe(nombre) {
+  return [...nombre].reduce((s, l) => (s * 31 + l.charCodeAt(0)) | 0, 7);
 }
 
 function lienzoDe(nombre) {
   const [[x0, y0, x1, y1], dibujar] = PIEZAS[nombre];
   const lienzo = document.createElement('canvas');
-  lienzo.width = Math.round((x1 - x0) * S);
-  lienzo.height = Math.round((y1 - y0) * S);
+  lienzo.width = Math.round((x1 - x0) * pixelesDe(nombre));
+  lienzo.height = Math.round((y1 - y0) * pixelesDe(nombre));
   c = lienzo.getContext('2d');
+  if (nombre.startsWith('af_')) {
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(lienzoAf(nombre.slice(3)), 0, 0, lienzo.width, lienzo.height);
+    return lienzo;
+  }
   c.scale(S, S);
   c.translate(-x0, -y0);
-  // Semilla por nombre: cambiar una pieza no altera las demás.
-  sem = [...nombre].reduce((s, l) => (s * 31 + l.charCodeAt(0)) | 0, 7);
+  sem = semillaDe(nombre);
   dibujar();
   return lienzo;
 }

@@ -3,6 +3,7 @@ const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const titere = require('./titere.cjs');
 
 const LAMINAS = { mapa: 'laminaMapa', reparto: 'laminaReparto' };
 
@@ -14,6 +15,7 @@ const LAMINAS = { mapa: 'laminaMapa', reparto: 'laminaReparto' };
   });
   await pagina.goto(pathToFileURL(join(__dirname, 'index.html')).href);
   await pagina.waitForFunction('window.listo');
+  await pagina.addScriptTag({ content: titere });
   for (const [nombre, funcion] of Object.entries(LAMINAS)) {
     if (process.argv[2] && process.argv[2] !== nombre) continue;
     const url = await pagina.evaluate((f) => {

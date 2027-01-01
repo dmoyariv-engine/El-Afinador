@@ -8,6 +8,7 @@ const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 const agrupar = require('./grupos.cjs');
+const titere = require('./titere.cjs');
 
 const GRAFICOS = join(__dirname, '../src/graficos');
 const IMAGENES = join(GRAFICOS, 'imagenes');
@@ -89,6 +90,7 @@ function repartir(piezas) {
     });
     await pagina.goto(pathToFileURL(join(__dirname, 'index.html')).href);
     await pagina.waitForFunction('window.listo');
+    await pagina.addScriptTag({ content: titere });
     return pagina;
   };
   const paginas = await Promise.all(Array.from({ length: PAGINAS }, abrir));
