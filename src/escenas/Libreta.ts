@@ -4,7 +4,7 @@ import { ROTULO } from '../datos/textos';
 import { Boton } from '../graficos/Boton';
 import { escribir } from '../graficos/letra';
 import {
-  cargarFondos,
+  cargarFondoEncima,
   DENSIDAD,
   encuadrar,
   pieza,
@@ -51,7 +51,7 @@ export class Libreta extends Phaser.Scene {
   }
 
   preload(): void {
-    cargarFondos(this, ['fondo_libreta']);
+    cargarFondoEncima(this, 'fondo_libreta');
   }
 
   create(): void {

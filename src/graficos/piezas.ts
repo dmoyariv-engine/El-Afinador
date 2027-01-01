@@ -114,6 +114,11 @@ export function cargarFondos(scene: Phaser.Scene, nombres: readonly NombreFondo[
   }
 }
 
+/** El de lo que se abre encima de una pantalla. No cuenta con los demás, para no soltar el de debajo. */
+export function cargarFondoEncima(scene: Phaser.Scene, nombre: NombreFondo): void {
+  if (!scene.textures.exists(nombre)) cargar(scene, nombre);
+}
+
 /** Coloca una pieza por su origen, que es su punto de giro. */
 export function pieza(
   scene: Phaser.Scene,

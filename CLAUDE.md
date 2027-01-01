@@ -105,7 +105,7 @@ En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.
 - Las imágenes salen de `arte/*.js`: cada pieza se declara en `arte/exportar.js` con su caja y su origen, que es su punto de giro. No editar a mano `src/graficos/imagenes/`, `piezas.json` ni `hojas.json`.
-- Los fondos y las capas grandes (`esLamina` en `arte/exportar.js`) van sueltos y cada escena declara los suyos. Las demás piezas van juntas en `hoja_N.webp`, repartidas por grupos (`arte/grupos.cjs` mira qué archivos nombran cada una): `comun` está siempre en memoria y cada barrio carga el suyo. Colocarlas siempre con `pieza`, `cambiarPieza` y `particulas`.
+- Los fondos y las capas grandes (`esLamina` en `arte/exportar.js`) van sueltos y cada escena declara los suyos con `cargarFondos`, o con `cargarFondoEncima` si se abre sobre otra, para no soltar los de debajo. Las demás piezas van juntas en `hoja_N.webp`, repartidas por grupos (`arte/grupos.cjs` mira qué archivos nombran cada una): `comun` está siempre en memoria y cada barrio carga el suyo. Colocarlas siempre con `pieza`, `cambiarPieza` y `particulas`.
 - Tras cambiar un dibujo: `node arte/generar.cjs` (necesita Playwright) y subir también las imágenes.
 - Las piezas del afinador están en `arte/protagonista.js`. Para dibujarlo quieto en una viñeta, `afinadorEn` con su postura: usa los mismos huesos que el juego.
 - Los fondos terminan con `acabar(zona)`: da a la pantalla su color (`ZONA`, en `arte/detalles.js`), le pinta encima los detalles de `arte/escenas.js` y la cierra con penumbra. `arte/detalles.js` es el catálogo de plantas y objetos; `arte/ambiente.js`, lo que se mueve y el primer término.
@@ -127,6 +127,6 @@ En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una
 - `npm run build`: comprobación de tipos y build.
 - `npm run dev`: servidor local.
 - `npm run preview`: sirve el último build.
-- `node robot/madera.cjs solo|juntos [1|2|3]`, y lo mismo con `fuelles` y `trompeteria`: un robot juega ese barrio, o una de sus partes, con el servidor de desarrollo en el puerto 5199 (`PUERTO`). `FOTOS` dice dónde deja las capturas.
+- `node robot/madera.cjs solo|juntos [1|2|3]`, y lo mismo con `fuelles` y `trompeteria`: un robot juega ese barrio, o una de sus partes, con el servidor de desarrollo en el puerto 5199 (`PUERTO`). `FOTOS` dice dónde deja las capturas. `combates.cjs` pierde y retoma cada combate, y `libreta.cjs` la abre en todas las pantallas.
 
 `.github/workflows/ci.yml` ejecuta tests y build en cada pull request, y publica en GitHub Pages al llegar a `main`. La ruta base de Vite es el nombre del repositorio.

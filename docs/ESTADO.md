@@ -104,7 +104,7 @@ Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos
 
 ## Comprobado
 - 396 tests: desde cualquier estado alcanzable se puede terminar y hay una meta escrita que se puede cumplir ya; todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino; ningún texto se pasa de largo; el afinador no resbala y todo gesto se puede dejar a medias.
-- Chromium con tamaño de móvil: el robot ha jugado los tres barrios enteros por dos rutas (con todos en su casa y con todos de viaje), desde el menú, sin errores. También ha perdido y retomado los combates de la Guardiana y de Bostezo. Cinemáticas, decisiones, fichas y libreta, revisadas a la vista.
+- Chromium con tamaño de móvil: el robot ha jugado los tres barrios enteros por dos rutas (con todos en su casa y con todos de viaje), desde el menú, sin errores. También ha perdido y retomado los seis combates, y ha abierto la libreta en las 24 pantallas. Cinemáticas, decisiones, fichas y libreta, revisadas a la vista.
 
 ## Asuntos abiertos
 - **Escuchar es prescindible en el combate 1.** Se gana siempre memorizando lo que revela cada respuesta. Las reglas son del encargo original: solo se cambian si David quiere.
