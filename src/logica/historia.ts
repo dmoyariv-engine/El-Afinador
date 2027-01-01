@@ -3,13 +3,17 @@ import { FAVORES, METAS, MISIONES, SABIDO, SIN_METAS, textoDe } from '../datos/t
 import { hecho, lugarDe, pendientes, toca, type Partida } from './partida';
 
 export interface Metas {
-  /** A qué se va ahora: lo que se pueda hacer donde está y, si aquí no queda nada, lo primero que falta. */
+  /** A qué se va ahora: lo que se pueda hacer donde está; si no, lo que esté a medias; si no, lo primero. */
   readonly ahora: string;
   /** Lo demás que ya está abierto, en sitios que conoce. */
   readonly tambien: readonly string[];
   /** Lo que no hace falta, pero alguien ha pedido. */
   readonly favores: readonly string[];
 }
+
+/** Varias criaturas dan nombre a dos cosas: haberlas afinado y lo que se decidió después. */
+const hecha = (partida: Partida, cual: Hecho | Decision): boolean =>
+  (partida.hechos as readonly string[]).includes(cual) || !!partida[cual as Decision];
 
 export function metas(partida: Partida): Metas {
   const faltan = pendientes(partida);
@@ -19,8 +23,12 @@ export function metas(partida: Partida): Metas {
   const abiertas = METAS.map(({ texto, cosas }) => ({
     texto,
     quedan: cosas.filter((cual) => faltan.includes(cual)),
+    empezada: cosas.some((cual) => hecha(partida, cual)),
   })).filter(({ quedan }) => quedan.length > 0);
-  const ahora = abiertas.find(({ quedan }) => quedan.some(aqui)) ?? abiertas[0];
+  const ahora =
+    abiertas.find(({ quedan }) => quedan.some(aqui)) ??
+    abiertas.find(({ empezada }) => empezada) ??
+    abiertas[0];
   return {
     ahora: ahora?.texto ?? SIN_METAS,
     tambien: abiertas

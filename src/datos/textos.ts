@@ -421,9 +421,11 @@ export const METAS: readonly {
   },
   { texto: 'Encuentra a Trompetón y afínalo.', cosas: ['muro', 'trompeton'] },
   {
-    texto: 'Funde una lengüeta nueva: le devolverá la voz a Trompetón.',
-    cosas: ['horno', 'metal', 'molde', 'colada', 'lengueta'],
+    texto: 'Enciende el horno: a Trompetón le falta una lengüeta.',
+    cosas: ['horno', 'metal'],
   },
+  { texto: 'Busca un molde de lengüeta en el taller de la Maestra.', cosas: ['molde'] },
+  { texto: 'Funde la lengüeta nueva y afínala.', cosas: ['colada', 'lengueta'] },
   { texto: 'Devuélvele la voz a Trompetón.', cosas: ['metales'] },
 ];
 
@@ -456,7 +458,7 @@ export const SABIDO: readonly {
   },
   { tras: 'registro', texto: 'La de la capa roja es la Maestra. Baja hacia algo enorme.' },
   { tras: 'bostezo', texto: 'Abajo hay un cachorro encerrado. Ella lo cuida en secreto.' },
-  { tras: 'aliento', texto: 'Cada nota que arreglas le hace daño al cachorro.' },
+  { tras: 'aliento', texto: 'Cada nota que suena arriba le duele al cachorro.' },
   { tras: 'rafagas', texto: 'Por eso la Maestra tapa los tubos con tela roja.' },
   { tras: 'trompeton', texto: 'También fue ella quien le quitó la voz a Trompetón.' },
 ];

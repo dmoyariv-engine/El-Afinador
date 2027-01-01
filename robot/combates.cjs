@@ -1,10 +1,9 @@
 // Pierde cada combate y vuelve a entrar en él tocando a la criatura: node robot/combates.cjs solo|juntos [cuál]
 // Así se comprueba también que se puede retomar tras cerrar el juego con el combate pendiente.
 const { jugar } = require('./manos.cjs');
-const { hastaLaTrompeteria } = require('./pasos.cjs');
+const { antesDe } = require('./pasos.cjs');
 
 const ruta = process.argv[2] ?? 'solo';
-const TERCERO = ['rafagas', 'robo', 'corneta', 'desfile', 'senal', 'muro', 'trompeton'];
 /** Dónde espera cada criatura. */
 const COMBATES = [
   { criatura: 'carcoma', pantalla: 'taller' },
@@ -20,10 +19,9 @@ const elegidos = COMBATES.filter(
 );
 
 jugar(`combates_${ruta}`, {}, async (m) => {
-  const todos = [...hastaLaTrompeteria(ruta), ...TERCERO];
   for (const { criatura, pantalla } of elegidos) {
     const escena = `Combate${criatura[0].toUpperCase()}${criatura.slice(1)}`;
-    await m.empezar(pantalla, todos.slice(0, todos.indexOf(criatura)));
+    await m.empezar(pantalla, antesDe(criatura, ruta));
     for (const vez of ['al volver a abrir el juego', 'tras perder']) {
       await m.foto(`${criatura}_antes`);
       const punto = await m.pagina.evaluate((quien) => {

@@ -1,11 +1,22 @@
 # Estado
 
-**Fase actual:** el juego completo, en pausa. El 01/01/2027 David pidió subir lo hecho y parar: no construir nada más hasta que lo diga. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2; lo posterior está en el pull request, sin fusionar hasta que David diga que se publica.
+**Fase actual:** que se entienda la historia en lo ya hecho, a petición de David (01/01/2027). Los barrios nuevos y los finales siguen en pausa hasta que lo diga. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2; lo posterior está en el pull request, sin fusionar hasta que David diga que se publica.
 
 **Siguiente paso, cuando David lo retome:**
 1. Aplicar lo que valga la pena del informe sobre el tercer barrio, que todavía no se ha tocado.
 2. Construir el cuarto barrio, La Caja de Ecos. Las reglas de sus seis puzles y de su combate están escritas, sin pantallas ni dibujos, y no están en esta rama porque aún no compilan.
 3. El quinto barrio, los finales y un repaso general, con más rondas de evaluación.
+
+## Encargo de claridad (David, 01/01/2027)
+«Es difícil comprender la historia, así como qué decisiones estás tomando en cada momento. Creo que deberíamos representar cada decisión con una pequeña cinemática, o incluso algún texto corto. La cinemática de inicio tampoco me aclara mucho acerca de la historia. Creo que es todo bastante confuso, en general.»
+
+Se ha leído así: se aplica al comienzo y a los tres barrios hechos, y vale para los siguientes. Se permiten frases cortas; los personajes siguen sin hablar y los puzles, sin explicarse. Lo hecho:
+- **Cinemática de inicio nueva:** quién es el afinador, qué le pasó a la ciudad y por qué vuelve.
+- **Una frase por plano** en las demás cinemáticas.
+- **Decisiones:** la pregunta, qué se gana y qué se pierde con cada opción, y una cinemática por opción con lo que ha provocado. Son 17.
+- **Criaturas:** quién es cada una, qué le ha pasado y qué hay que hacer, antes de su combate.
+- **A qué se va:** una tira al entrar en cada pantalla y cuando cambia.
+- **Libreta:** lo que se busca, lo que se sabe y lo que se ha decidido.
 
 ## Encargo de la versión final (David, 28/12/2026)
 «Me gusta. Continúa con el juego hasta tener la versión final. Si consideras que necesita alguna mejora o cambio, siéntete libre de hacerlo.» Pide además que otros Claude lo evalúen en hilos nuevos y sin sesgo, que propongan mejoras y que se actúe en consecuencia, una y otra vez, hasta tener una versión terminada que enseñarle. Sustituye a esperar su aprobación entre bloques. No dice que se publique: `main` se queda como está.
@@ -43,12 +54,13 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 - **Compañeros:** Carcoma, Zancuda, la Guardiana y las Polillas obedecen órdenes en las pantallas y en los combates.
 - **Otras soluciones:** casi todos los puzles tienen al menos una más, y hay cuatro objetos opcionales (aceite, cuña de hierro, paño rojo y vela). La de siempre funciona en cualquier partida.
 - **Combates:** cada uno con sus reglas: memoria (`logica/combate.ts`), posición (`logica/zancos.ts`), sigilo (`logica/acecho.ts`), rutas (`logica/enjambre.ts`), presión (`logica/pulmones.ts`) y rebotes (`logica/rebote.ts`).
-- **Cinemáticas:** siete, en `escenas/cines/`. Se pueden saltar y volver a ver en el menú.
+- **Cinemáticas:** 27, en `escenas/cines/`: la de inicio, nueve de la historia y 17 de las decisiones. Se pueden saltar, y las de la historia se vuelven a ver en el menú.
 - **Ambiente:** cada pantalla tiene su color, sus detalles pintados y cosas que se mueven solas: ventiladores, relojes, ropa tendida, pájaros, caracoles, goteras, hojas, un globo a lo lejos. En primer término hay siluetas desenfocadas que se apartan cuando el afinador pasa por detrás. Lo que se puede tocar se sacude y suena, sin dar pistas ni progreso.
 - **Afinador nuevo, pendiente de que David lo pruebe:** un títere con huesos. El maletín cuelga de su mano, los pies no resbalan, trepa agarrado a los travesaños con el maletín a la espalda, pone la mano en lo que toca, golpea con el mazo, apunta con el fuelle y hace sonar el diapasón. También en los combates.
 - **Gestos:** 27, en `graficos/ademanes.ts`. Al pararse mira lo que tiene cerca (se quita el gorro ante la estatua, se seca la frente ante el horno); si no hay nada, se coloca el gorro, examina el mazo, silba, se impacienta, bosteza y acaba sentado en la caja. En los combates también se entretiene si se tarda en decidir, y en el menú de inicio, mientras espera.
 - **Menú:** continuar, partida nueva, recuerdos, ajustes, pantalla completa y pausa desde cualquier pantalla.
 - **Mapa:** una hoja por barrio. Una flecha pasa de una a otra.
+- **Libreta:** junto al mapa, desde el principio.
 - **Respuesta a los toques:** si algo no sirve, el afinador lo prueba, niega con la cabeza y lo guarda. La caja se remueve mientras tenga dentro algo que no se ha visto.
 - **Pistas:** al tocar al afinador, en pasos: dónde mirar, qué usar y cómo. Si lo que falta está lejos, enseña el dibujo del sitio y luego señala la salida. La mano solo aparece sola tras unos 22 segundos sin avanzar y 5 sin tocar nada. Salen del buscador de soluciones (`logica/busqueda.ts`), así que valen desde cualquier estado del puzle o del combate.
 - **Sonido:** cada barrio tiene su música, hecha con la misma melodía, que empieza incompleta y desafinada y se arregla al avanzar. Cada criatura tiene su tema, que se va afinando durante el combate. Cada pantalla tiene su eco y su rumor de fondo. En las cinemáticas de cierre suena el himno con las voces recuperadas: una por barrio. Los sonidos graves llevan armónicos para que se oigan en el altavoz de un móvil, y hacen vibrar.
@@ -56,6 +68,7 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 - **Guardado:** en localStorage, en cada paso. Las partidas de los bloques 1 y 2 siguen valiendo: al continuar, el afinador aprende lo que le faltaba. Las de la demo, no.
 
 ## Fallos corregidos
+- 01/01/2027: en la balanza de la pasarela, subido al plato, la caja del nuevo afinador tapaba el barril, y tocar donde señalaba la mano guardaba el fuelle en vez de soplar.
 - 28/12/2026: si se perdía contra Bostezo, o se cerraba el juego antes de ganarle, no se podía volver a entrar en el combate. La zona de la boca quedaba por debajo de la de caminar. Las partidas que se quedaron ahí siguen sin perder nada.
 
 ## Decisiones
@@ -63,7 +76,8 @@ De David:
 - 01/01/2027: el protagonista se rehace. Señaló que el maletín flotaba, que subía escaleras sin agarrarse, que usaba el fuelle siempre en horizontal y que le faltaba detalle. Comparó el dibujado por código con uno hecho con IA y eligió el primero: «Con el tuyo, llévalo al juego». No se publica hasta que lo pruebe.
 - 26/12/2026: tras fallar en el combate 1, el gesto queda a la vista y acertar en el segundo intento suma.
 - 26/12/2026: la dirección artística es la dibujada por código, con Machinarium como referencia de tono.
-- 26/12/2026: el combate se enseña sin texto, con una mano que señala y medallones con el patrón.
+- 26/12/2026: el combate se enseña con una mano que señala y medallones con el patrón.
+- 01/01/2027: textos cortos donde hagan falta para entender la historia y las decisiones. Hasta entonces no había ninguno.
 - 27/12/2026: `docs/JUEGO.md`, con ocho combates de reglas distintas.
 
 De Claude, fáciles de cambiar:
@@ -89,8 +103,8 @@ Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple
 Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos turnos, y son 100 partidas.
 
 ## Comprobado
-- 383 tests: el afinador no resbala al andar ni al trepar y todo gesto se puede dejar a medias; desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
-- Chromium con tamaño de móvil: un robot ha jugado el tercer barrio entero en sus dos rutas, y ha perdido y retomado los seis combates, con la versión actual y sin errores. Los dos primeros barrios los jugó enteros por tres rutas antes de las mejoras de la primera ronda de evaluación. Pantallas, combates y cinemáticas, revisados a la vista.
+- 396 tests: desde cualquier estado alcanzable se puede terminar y hay una meta escrita que se puede cumplir ya; todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino; ningún texto se pasa de largo; el afinador no resbala y todo gesto se puede dejar a medias.
+- Chromium con tamaño de móvil: el robot ha jugado los tres barrios enteros por dos rutas (con todos en su casa y con todos de viaje), desde el menú, sin errores. También ha perdido y retomado los combates de la Guardiana y de Bostezo. Cinemáticas, decisiones, fichas y libreta, revisadas a la vista.
 
 ## Asuntos abiertos
 - **Escuchar es prescindible en el combate 1.** Se gana siempre memorizando lo que revela cada respuesta. Las reglas son del encargo original: solo se cambian si David quiere.

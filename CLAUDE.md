@@ -9,7 +9,7 @@ Una ciudad dentro de un órgano de tubos gigantesco y abandonado. El órgano se 
 ## Pilares
 1. Cada combate es un puzle.
 2. Cada herramienta sirve en combate y en exploración.
-3. Sin texto narrativo ni diálogos: gestos, sonidos y viñetas. Solo hay texto en menús y ajustes.
+3. Se cuenta con gestos, sonidos y cinemáticas, y una frase corta dice lo que el dibujo no aclara. Los personajes no hablan y nada explica cómo se resuelve un puzle.
 4. Sin niveles, experiencia ni estadísticas. Se progresa aprendiendo a hacer cosas nuevas.
 
 ## Forma de trabajo
@@ -81,9 +81,16 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 | `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos: `motor` (timbres, eco), `efectos`, `partituras`, `entornos` (lo que se oye en cada pantalla) y `Musico`, que las toca más o menos rotas |
 | `src/movil/` | Giro, pantalla completa, zonas táctiles, bloqueo de gestos del navegador, ajustes, guardado, `red` (cortes y juego sin conexión) y `averias` (un fallo reinicia la pantalla, no el juego) |
 | `simulador/` | Estrategias y partidas simuladas |
+| `robot/` | Juega los barrios de verdad, tocando la pantalla de un móvil simulado |
 | `arte/` | Código que dibuja las imágenes del juego. No se incluye en el build |
 
 Cada combate es una función: con un estado y una acción devuelve el estado nuevo y la lista de eventos, que la escena representa en orden. Los puzles (`soplo`, `aire`, `canerias`, `balanza`, `pozo`, `carros`, `cuero`, `ritmo`, `columnas`, `mina`, `contagio`) siguen el mismo modelo, y los que admiten otras soluciones reciben las ayudas al iniciarse. `logica/busqueda.ts` encuentra la solución más corta: sirve para las pistas y para probar que siempre se puede ganar.
+
+Todo lo escrito de la historia está en `datos/textos.ts`, y se dibuja con `escribir` (`graficos/letra.ts`), que lleva la letra del juego dentro. `tests/textos.test.ts` vigila que cada frase sea corta y que no falte ninguna.
+- **Cinemáticas:** en un guion de `cines/`, `decir` pone una frase y `montar` encadena planos.
+- **Decisiones:** `elegir` o `confirmar` (`graficos/Eleccion.ts`) enseñan qué se gana y qué se pierde. Después, `contar([`decision_opcion`])` proyecta lo que se ha provocado. Una decisión nueva necesita su texto en `DILEMAS`, su viñeta y una cinemática por opción.
+- **Lo que se busca:** cada hecho necesario está en una de las `METAS`. `logica/historia.ts` dice cuál toca, lo que se sabe y lo decidido; lo enseñan la tira de arriba (`graficos/Rotulos.ts`) y la `Libreta`.
+- **Combates:** `graficos/Presentacion.ts` cuenta quién es la criatura y qué hay que hacer, con `PRESENTACION`.
 
 `graficos/Ambiente.ts` da vida a cada pantalla con los datos de `ambientes.ts`: lo que se mueve solo, el primer término y las curiosidades ante las que reacciona el afinador. Es adorno: no da pistas, no guarda nada y sus zonas táctiles van por debajo de las de los puzles. Los gestos están en `ademanes.ts` y `Exploracion` decide cuándo.
 
@@ -93,7 +100,7 @@ Los objetos opcionales son `HALLAZGOS`, no hechos: así no multiplican los estad
 
 El afinador se mueve con lo que lo mueve la escena: los pies salen de su `x` y su `y`. Lo que hace con las manos se espera con `await`, porque termina justo al tocar: `actuar` (pone la mano en lo último en lo que se ha fijado), `golpear` (con el mazo), `soplar` (devuelve de dónde sale el aire) y `sonarDiapason`. Antes, `fijarse` o `atender` dicen dónde está la cosa; los `objeto` lo hacen solos. Si algo lo lleva en volandas, `llevado = true`. Para subir, bajar o meterse por un hueco, `trepar` con una `Via`: la escala pintada tiene que coincidir con sus travesaños. `tests/afinador.test.ts` vigila que los pies y las manos no resbalen y que todo gesto se pueda dejar a medias.
 
-En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una habilidad o un compañero; con lo que no esté ahí, el afinador lo prueba, dice que no y lo guarda. `a` dice a qué pantalla lleva una salida, para que la mano la señale, y `pasa`, que ahí da igual lo que se lleve en la mano. `interesa` marca dónde pueden ayudar: el compañero lo mira y salta. `mandar` y `licenciar` mueven a un compañero, `alQuedarse` responde a Quieto y `ponerAtajo` da un botón a lo que sirve en las pantallas que se ven de lejos. Para señalar un botón fijo hay que usar su `sitio`.
+En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una habilidad o un compañero; con lo que no esté ahí, el afinador lo prueba, dice que no y lo guarda. `a` dice a qué pantalla lleva una salida, para que la mano la señale, y `pasa`, que ahí da igual lo que se lleve en la mano. `interesa` marca dónde pueden ayudar: el compañero lo mira y salta. `mandar` y `licenciar` mueven a un compañero, `alQuedarse` responde a Quieto y `ponerAtajo` da un botón a lo que sirve en las pantallas que se ven de lejos. Para señalar un botón fijo hay que usar su `sitio`. Arriba a la derecha van el mapa, la libreta y la pausa: si tapan algo, mover el mapa con `sitioMapa`.
 
 ## Arte
 - Referencia de tono: Machinarium. Dibujo a mano, tinta y tramas, óxido, madera vieja y luz cálida. Diseños siempre originales: no copiar personajes, escenarios ni interfaz de otros juegos. La muestra aprobada es `arte/muestra-combate-1.jpg`.
@@ -120,5 +127,6 @@ En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una
 - `npm run build`: comprobación de tipos y build.
 - `npm run dev`: servidor local.
 - `npm run preview`: sirve el último build.
+- `node robot/madera.cjs solo|juntos [1|2|3]`, y lo mismo con `fuelles` y `trompeteria`: un robot juega ese barrio, o una de sus partes, con el servidor de desarrollo en el puerto 5199 (`PUERTO`). `FOTOS` dice dónde deja las capturas.
 
 `.github/workflows/ci.yml` ejecuta tests y build en cada pull request, y publica en GitHub Pages al llegar a `main`. La ruta base de Vite es el nombre del repositorio.

@@ -53,6 +53,23 @@ const COMUN_II = [
   'bostezo:?',
   'aliento',
 ];
+const COMUN_III = [
+  'rafagas',
+  'robo',
+  'corneta',
+  'pio',
+  'desfile',
+  'horno',
+  'metal:?',
+  'molde',
+  'colada',
+  'lengueta',
+  'plomada',
+  'senal',
+  'tulipa',
+  'muro',
+  'trompeton',
+];
 const ELIGE = {
   solo: {
     carcoma: 'seQueda',
@@ -61,6 +78,8 @@ const ELIGE = {
     vapor: 'organo',
     polillas: 'seQueda',
     bostezo: 'pulmon',
+    metal: 'canones',
+    trompeton: 'acompana',
   },
   juntos: {
     carcoma: 'acompana',
@@ -69,6 +88,8 @@ const ELIGE = {
     vapor: 'casas',
     polillas: 'acompana',
     bostezo: 'libre',
+    metal: 'campana',
+    trompeton: 'seQueda',
   },
 };
 /** Solo hacen falta si Carcoma o Zancuda se quedan. */
@@ -82,8 +103,6 @@ const preparar = (pasos, ruta) =>
 exports.ELIGE = ELIGE;
 /** Los pasos del principio hasta uno, sin contarlo. */
 exports.antesDe = (cual, ruta) => {
-  const pasos = preparar([...COMUN_I, ...COMUN_II], ruta);
+  const pasos = preparar([...COMUN_I, ...COMUN_II, ...COMUN_III], ruta);
   return pasos.slice(0, pasos.indexOf(cual));
 };
-exports.hastaLosFuelles = (ruta) => preparar(COMUN_I, ruta);
-exports.hastaLaTrompeteria = (ruta) => preparar([...COMUN_I, ...COMUN_II], ruta);

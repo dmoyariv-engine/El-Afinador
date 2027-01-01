@@ -8,7 +8,9 @@ Lo que hay construido en el primer barrio, pantalla a pantalla, con sus solucion
 - **Tocar la caja de herramientas:** salen las herramientas y los objetos. Se toca uno y después dónde usarlo.
 - **Tocar al afinador:** piensa una viñeta con una pista, cada vez más clara. Si se insiste, una mano señala qué tocar. Al llegar a un sitio nuevo no señala nada: primero deja explorar.
 - **Tocar un pájaro, un reloj o la ropa tendida:** se mueve y suena. No sirve para nada más, y no hace falta.
-- **Mapa y pausa:** arriba a la derecha. El mapa lleva a cualquier zona ya visitada.
+- **Mapa, libreta y pausa:** arriba a la derecha. El mapa lleva a cualquier zona ya visitada. La libreta guarda lo que se busca, lo que se sabe de la historia y lo que se ha decidido.
+- **A qué se va:** al entrar en una pantalla, y cuando cambia, una tira lo dice un momento arriba a la izquierda.
+- **Antes de cada combate:** una ficha cuenta quién es la criatura, qué le ha pasado y qué hay que conseguir. En la pausa se puede volver a leer.
 - **Habilidades y compañeros:** están en la caja, como las herramientas. A un compañero también se le puede tocar a él y después dónde ayudar.
 - Fallar un puzle no castiga: algo gracioso ocurre y se vuelve a intentar.
 
@@ -120,7 +122,7 @@ Cada criatura afinada enseña una habilidad: Carcoma, **Oreja**; Zancuda, **Zanc
 Las reglas exactas están en `CLAUDE.md`.
 
 ## Las decisiones
-Se eligen entre viñetas y no se pueden deshacer. No hay opción buena ni mala.
+Cada opción enseña su viñeta, qué se gana y qué se pierde. Se toca una, se confirma y no se puede deshacer: después, una cinemática corta cuenta lo que ha provocado. No hay opción buena ni mala.
 
 | Decisión | Opciones | Qué cambia |
 | --- | --- | --- |

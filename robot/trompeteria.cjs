@@ -1,6 +1,6 @@
-// Juega el tercer barrio entero: node robot/trompeteria.cjs solo|juntos
+// Juega La Trompetería, entera o por partes: node robot/trompeteria.cjs solo|juntos [1|2|3]
 const { jugar } = require('./manos.cjs');
-const { hastaLaTrompeteria } = require('./pasos.cjs');
+const { antesDe, ELIGE } = require('./pasos.cjs');
 
 const PISTON = { x: 500, y: 562, paso: 81 };
 const SOPLAR = [990, 596];
@@ -8,6 +8,8 @@ const LIMA = { x: 300, punta: 204, medio: 364, base: 516 };
 const NUEVAS = ['muralla', 'patio', 'banda', 'palomar', 'fundicion', 'torre', 'bastion'];
 
 const ruta = process.argv[2] ?? 'solo';
+const partes = process.argv[3] ?? '123';
+const elige = ELIGE[ruta];
 const juntos = ruta === 'juntos';
 
 /** Contesta al centinela con los pistones que tocan. */
@@ -74,8 +76,8 @@ async function limar(m) {
   await m.quieto();
 }
 
-void jugar(`trompeteria_${ruta}`, {}, async (m) => {
-  await m.empezar('entonadores', hastaLaTrompeteria(ruta), NUEVAS);
+/** La muralla, el patio y el palomar, hasta que se abre la reja. */
+async function primera(m) {
   await m.tocar(1056, 440, false);
   await m.cine('fuera', 'Muralla');
   await m.quieto();
@@ -105,10 +107,14 @@ void jugar(`trompeteria_${ruta}`, {}, async (m) => {
     await m.quieto();
     if (!(await m.hecho('desfile'))) throw new Error('no se abre la reja');
   }
+}
+
+/** La fundición: la lengüeta nueva. */
+async function segunda(m) {
   await m.ir('fundicion');
   await m.util('farol');
   await m.tocar(208, 390, false);
-  await m.decidir('metal', juntos ? 'campana' : 'canones', 'Fundicion');
+  await m.decidir('metal', elige.metal, 'Fundicion');
   await m.quieto();
   await m.foto('metal');
   await m.viajar('taller');
@@ -125,6 +131,10 @@ void jugar(`trompeteria_${ruta}`, {}, async (m) => {
   await limar(m);
   if (!(await m.hecho('lengueta'))) throw new Error('no se afina la lengüeta');
   await m.seguir('plomada');
+}
+
+/** La torre y Trompetón. */
+async function tercera(m) {
   await m.ir('torre');
   if (juntos) {
     const ventana = await m.pagina.evaluate(() => {
@@ -143,7 +153,7 @@ void jugar(`trompeteria_${ruta}`, {}, async (m) => {
   await m.seguir('muro', { cada: 3 });
   await m.duelo('CombateTrompeton', 'Cine');
   await m.cine('heraldo', 'Bastion');
-  await m.decidir('trompeton', juntos ? 'seQueda' : 'acompana', 'Bastion');
+  await m.decidir('trompeton', elige.trompeton, 'Bastion');
   await m.quieto();
   await m.foto('bastion_despues');
   await m.ir('patio');
@@ -153,4 +163,20 @@ void jugar(`trompeteria_${ruta}`, {}, async (m) => {
     await m.util('plomada');
     await m.tocar(700, 690);
   }
+}
+
+void jugar(`trompeteria_${ruta}_${partes}`, {}, async (m) => {
+  if (partes.includes('1')) {
+    await m.empezar('entonadores', antesDe('rafagas', ruta), NUEVAS);
+    await primera(m);
+  }
+  if (partes.includes('2')) {
+    if (!partes.includes('1')) {
+      await m.empezar('patio', antesDe('horno', ruta), ['fundicion', 'torre', 'bastion']);
+    }
+    await segunda(m);
+  }
+  if (!partes.includes('3')) return;
+  if (partes === '3') await m.empezar('fundicion', antesDe('senal', ruta), ['torre', 'bastion']);
+  await tercera(m);
 });

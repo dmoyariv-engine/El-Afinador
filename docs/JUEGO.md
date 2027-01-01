@@ -34,7 +34,7 @@ El final templado hay que ganárselo: hacen falta suficientes criaturas y vecino
 
 ![Reparto](laminas/reparto.jpg)
 
-Todos cuentan lo suyo sin palabras: gestos, viñetas de recuerdos y cómo cambia su rincón.
+Ninguno habla: cuentan lo suyo con gestos, viñetas de recuerdos y cómo cambia su rincón. Lo que el dibujo no aclara lo dice una frase corta.
 
 | Personaje | Quién es | Su recorrido |
 | --- | --- | --- |
@@ -146,11 +146,12 @@ Lo más hondo. Tubos tan graves que no se oyen, se notan. **Vuelve el silencio, 
 - Los puzles se comprueban con tests: que tengan solución y que no se salgan solos tocando al azar.
 
 ## Cinemáticas
-Sin texto, de 10 a 70 segundos, y se pueden saltar. Son de dos tipos:
+De 10 a 70 segundos, con una frase corta en cada plano, y se pueden saltar. Son de tres tipos:
 - **Las que cuentan:** la del comienzo, un recuerdo por acto y los finales.
 - **Las que transforman:** al conseguir ciertos objetos o llegar a ciertos puntos, el escenario cambia para siempre. Se encienden calles, se levantan farolas, se abren paredes.
+- **Las de las decisiones:** una por opción, de unos 10 segundos: lo que se acaba de provocar y a quién le cambia la vida.
 
-**La del comienzo:** el órgano en una nave en ruinas; dentro, una ciudad encendida; la Maestra da la nota y todo el mundo baila; un aullido apaga las velas; ella corta su capa, abriga al niño y lo mete en el tubo del correo; las ventanas se apagan una a una; años después, un hilo rojo cae sobre la mesa del afinador.
+**La del comienzo:** el órgano en una nave en ruinas; dentro, una ciudad encendida; la Maestra da la nota y todo el mundo baila; un aullido apaga las velas; ella corta su capa, abriga al niño y lo mete en el tubo del correo; las ventanas se apagan una a una; años después, un hilo rojo cae sobre la mesa del afinador, que vuelve a buscarla.
 
 ## Menú y ajustes
 - **Inicio:** continuar, partida nueva, recuerdos (cinemáticas y finales ya vistos) y ajustes.
@@ -186,7 +187,7 @@ Criterios de David tras jugar los dos primeros barrios. Cada pantalla nueva llev
 
 ## Lo que no cambia
 - La estética aprobada, dibujada por código.
-- Sin texto narrativo ni diálogos.
+- Sin diálogos ni párrafos: frases cortas donde hagan falta para entender la historia, las decisiones y a qué se va.
 - Sin niveles, experiencia ni estadísticas.
 - Cada herramienta sirve en combate y en exploración.
 

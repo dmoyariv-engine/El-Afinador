@@ -117,6 +117,15 @@ describe('lo que se busca', () => {
     }
   });
 
+  it('si aquí no hay nada, sigue con lo que esté a medias', () => {
+    const conMetal = TERCERO.find(
+      (p) => p.metal && !hecho(p, 'molde') && !hecho(p, 'senal') && hecho(p, 'desfile'),
+    )!;
+    const caldera = INICIO.find((p) => hecho(p, 'caldera') && hecho(p, 'farola') && !p.vapor)!;
+    expect(metas({ ...caldera, pantalla: 'llegada' }).ahora).toContain('caldera');
+    expect(metas({ ...conMetal, pantalla: 'taller' }).ahora).toContain('molde');
+  });
+
   it('no repite la de ahora entre las demás, ni cuenta lo de sitios que no conoce', () => {
     for (const partida of [...INICIO, ...SEGUNDO]) {
       const { ahora, tambien } = metas(partida);
