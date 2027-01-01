@@ -3,11 +3,11 @@ class Mundo {
   constructor() {
     this.cosas = []; this.tiempo = 0; this.golpe = 0;
     this.molinillos = [
-      { x: 868, y: 512, ang: 0.2, vel: 0, palo: 0 },
+      { x: 800, y: 580, ang: 0.2, vel: 0, alto: 40 },
       { x: 792, y: 318, ang: 0.5, vel: 0, cuelga: PASARELA + 12 },
-      { x: 318, y: 420, ang: 0.9, vel: 0, palo: 0, alto: 130 },
+      { x: 318, y: 420, ang: 0.9, vel: 0, alto: 130 },
     ];
-    this.clavija = { x: 820, y: 590, hundida: 0, vel: 0 };
+    this.clavija = { x: 905, y: 590, hundida: 0, vel: 0 };
     this.actor = new Actor(this, 150);
   }
 
@@ -25,7 +25,7 @@ class Mundo {
   soplido(boca, ang, blanco) {
     for (let i = 0; i < 4; i++) {
       const a = ang + (i - 1.5) * 0.09, v = 420 + i * 60;
-      this.cosas.push({ n: 'rizo', x: boca.x + Math.cos(a) * 14, y: boca.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, freno: 2.2, edad: -i * 0.03, vida: 0.62, ang: a, tam: 0.7 + i * 0.12 });
+      this.cosas.push({ n: 'rizo', x: boca.x + Math.cos(a) * 14, y: boca.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, freno: 2.2, edad: -i * 0.03, vida: 0.62, ang: a, tam: 1 + i * 0.16 });
     }
     for (const m of this.molinillos) {
       const dx = m.x - boca.x, dy = m.y - boca.y, d = Math.hypot(dx, dy);
@@ -48,23 +48,39 @@ class Mundo {
   tocar(x, y) {
     const { actor } = this;
     actor.mirada = { x, y, queda: 2 };
-    if (actor.ocupado && !actor.interrumpible) return false;
-    const m = this.molinillos.find((q) => Math.hypot(q.x - x, q.y - y) < 48);
-    if (m) actor.hacer(actor.soplar([m]));
-    else if (Math.abs(x - this.clavija.x) < 36 && Math.abs(y - this.clavija.y + 20) < 50 && actor.piso === 'bajo') actor.hacer(actor.golpear(this.clavija));
-    else if (Math.abs(x - ESCALERA) < 40 && y > PASARELA && y < SUELO - 30) actor.hacer(actor.trepar(actor.piso === 'bajo'));
-    else actor.hacer(actor.llegar(x, y < 300 ? 'alto' : 'bajo'));
-    return true;
+    const m = this.molinillos.find((q) => Math.hypot(q.x - x, q.y - y) < 52);
+    const abajo = y > 300;
+    if (m) actor.cambiar(actor.soplar([m]));
+    else if (Math.abs(x - this.clavija.x) < 40 && Math.abs(y - this.clavija.y + 10) < 56) actor.cambiar(actor.golpear(this.clavija));
+    else if (Math.abs(x - ESCALERA) < 46 && y > PASARELA && y < SUELO - 20) actor.cambiar(actor.trepar(actor.piso === 'bajo'));
+    else actor.cambiar(actor.llegar(x, abajo ? 'bajo' : 'alto'));
+  }
+
+  /** Las acciones de los botones. */
+  pedir(que) {
+    const a = this.actor;
+    const hacer = {
+      caminar: () => a.caminar(a.x > 560 ? (a.piso === 'alto' ? 320 : 120) : 900),
+      escalera: () => a.trepar(a.piso === 'bajo'),
+      fuelle: () => a.soplar([...this.molinillos].sort((p, q) => Math.sign(q.x - a.x) * a.t.mira - Math.sign(p.x - a.x) * a.t.mira)),
+      mazo: () => a.golpear(this.clavija),
+      sentarse: () => a.sentarse(),
+      todo: () => this.funcion(),
+    }[que];
+    // Las acciones son generadoras: no empiezan hasta que termina la anterior.
+    a.cambiar((function* () { yield* hacer(); })());
   }
 
   /** Enseña todo seguido. */
   *funcion() {
     const a = this.actor;
-    yield* a.caminar(620); yield* a.esperar(0.3);
-    yield* a.soplar([this.molinillos[0], this.molinillos[1], this.molinillos[2]]);
-    yield* a.golpear(this.clavija);
-    yield* a.trepar(true); yield* a.caminar(700); yield* a.esperar(0.2); yield* a.ajustarGorro();
-    yield* a.trepar(false); yield* a.caminar(600); yield* a.sentarse();
+    const partes = [
+      () => (a.piso === 'alto' ? a.trepar(false) : a.esperar(0.1)),
+      () => a.caminar(640), () => a.soplar(this.molinillos), () => a.golpear(this.clavija),
+      () => a.trepar(true), () => a.caminar(690), () => a.ajustarGorro(), () => a.trepar(false),
+      () => a.caminar(640), () => a.sentarse(),
+    ];
+    for (const parte of partes) { if (a.parar) return; yield* parte(); }
   }
 
   pintar(g, arte) {
@@ -75,7 +91,7 @@ class Mundo {
     arte.fondo(g);
     for (const m of this.molinillos) {
       if (m.empuje && (m.empuje.en -= arte.dt) < 0) { m.vel = Math.min(26, m.vel + m.empuje.v); m.empuje = null; }
-      if (m.cuelga) { g.strokeStyle = '#2a1c12'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(m.x, m.cuelga); g.lineTo(m.x, m.y); g.stroke(); } else pon('palo', m.x, m.y, 0, 1.2, (m.alto ?? 82) / 60);
+      if (m.cuelga) { g.strokeStyle = '#2a1c12'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(m.x, m.cuelga); g.lineTo(m.x, m.y); g.stroke(); } else pon('palo', m.x, m.y, 0, 1.2, m.alto / 60);
       pon('aspas', m.x, m.y, m.ang, 1.5);
     }
     pon('clavija', this.clavija.x, this.clavija.y + this.clavija.hundida, 0, 1.1);

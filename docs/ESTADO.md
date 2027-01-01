@@ -70,6 +70,7 @@ Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos
 - Chromium con tamaño de móvil: un robot ha jugado los dos barrios enteros tocando la pantalla, por tres rutas que cubren todas las opciones de las seis decisiones, sin errores. Pantallas, combates y cinemáticas, revisados a la vista.
 
 ## Asuntos abiertos
+- **Protagonista nuevo, por aprobar.** El 01/01/2027 David señaló que el maletín flota, que sube escaleras sin agarrarse, que usa el fuelle siempre en horizontal y que le falta detalle. En `muestras/protagonista/` hay una propuesta que se puede tocar. No está en el juego: falta que David la apruebe.
 - **Escuchar es prescindible en el combate 1.** Se gana siempre memorizando lo que revela cada respuesta. Las reglas son del encargo original: solo se cambian si David quiere.
 
 ## Sin comprobar

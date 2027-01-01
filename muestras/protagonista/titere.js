@@ -47,7 +47,7 @@ class Titere {
     this.maletin = 'mano'; // mano, suelo, asiento o espalda
     this.caja = { x: 0, y: 0, ang: 0, vel: 0, t: 0, escala: 1 };
     this.mazo = 'espalda'; this.fuelle = false; this.diapason = false; this.codo = [1, 1];
-    this.libre = [true, true]; // si la mano está abierta
+    this.libre = [false, true]; // si la mano está abierta
     this.gorro = [-0.1, -0.35]; this.vgorro = [0, 0];
     this.faldas = [0, 0]; this.vfaldas = [0, 0];
     this.cola = Array.from({ length: 6 }, (_, i) => ({ x: -14 - i * 3, y: -70 + i * 9, px: -14 - i * 3, py: -70 + i * 9 }));

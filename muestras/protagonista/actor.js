@@ -2,7 +2,7 @@
 const ESCALA = 1.28;
 const SUELO = 612;
 const PASARELA = 228;
-const PELDANO = 19.2;
+const PELDANO = 16;
 const ESCALON = PELDANO / ESCALA;
 const PELDANOS = (SUELO - PASARELA) / PELDANO;
 const ESCALERA = 478;
@@ -17,6 +17,7 @@ class Actor {
     this.t.x = x / ESCALA; this.t.y = SUELO / ESCALA;
     this.piso = 'bajo'; this.accion = null; this.dt = 0; this.fase = 0; this.quieto = 0;
     this.parpadeo = 2; this.mirada = null; this.suelo = null;
+    this.parar = false; this.luego = null;
   }
 
   get x() { return this.t.x * ESCALA; }
@@ -25,12 +26,23 @@ class Actor {
   set y(v) { this.t.y = v / ESCALA; }
   get ocupado() { return this.accion !== null; }
 
-  hacer(accion) { this.accion = accion; this.quieto = 0; }
+  hacer(accion) { this.accion = accion; this.quieto = 0; this.parar = false; }
+
+  /** Deja lo que hace en cuanto puede (en la escalera no se suelta) y empieza otra cosa. */
+  cambiar(accion) {
+    if (!this.accion) return this.hacer(accion);
+    this.parar = true; this.luego = accion;
+  }
 
   paso(dt) {
     this.dt = dt;
     const { t } = this;
-    if (this.accion) { if (this.accion.next().done) { this.accion = null; this.quieto = 0; } } else this.estar(dt);
+    if (this.accion) {
+      if (this.accion.next().done) {
+        this.accion = null; this.quieto = 0; this.parar = false;
+        if (this.luego) { this.hacer(this.luego); this.luego = null; }
+      }
+    } else this.estar(dt);
     // Respira y parpadea haga lo que haga.
     this.parpadeo -= dt;
     if (this.parpadeo < 0) { t.P.par = this.parpadeo > -0.11 ? 1 : t.O.par; if (this.parpadeo < -0.11) this.parpadeo = 1.6 + Math.random() * 3; }
@@ -55,11 +67,11 @@ class Actor {
     if (this.quieto > 4.5) this.hacer(Math.random() < 0.6 ? this.ajustarGorro() : this.otear());
   }
 
-  *encarar(mira, vista = 'lado') {
+  *encarar(mira, vista = 'lado', alGirar) {
     const { t } = this;
     if (mira === t.mira && vista === t.vista) return;
     yield* this.durante(0.075, (k) => (t.ancho = 1 - 0.78 * suave(k)));
-    t.voltear(mira); t.vista = vista;
+    t.voltear(mira); t.vista = vista; alGirar?.();
     yield* this.durante(0.09, (k) => (t.ancho = 0.22 + 0.78 * suave(k)));
     t.ancho = 1;
   }
@@ -74,7 +86,7 @@ class Actor {
     t.descansar('cb', 'ojy', 'hx'); t.ir({ ojx: 0.7, tr: 0.12 }, 8);
     this.fase = 0.1;
     let v = 0;
-    while (Math.abs(x - this.x) > 1) {
+    while (Math.abs(x - this.x) > 1 && !this.parar) {
       const falta = Math.abs(x - this.x);
       v += (acota(falta * 5, 34, VELOCIDAD) - v) * (1 - Math.exp(-11 * this.dt));
       const d = Math.min(falta, v * this.dt);
@@ -119,8 +131,8 @@ class Actor {
     const pon = (canal, v) => { t.P[canal] = lerp(t.P[canal], v, peso); t.O[canal] = t.P[canal]; };
     for (const i of [0, 1]) {
       const lado = i ? 1 : -1;
-      const m = this.apoyo(s, i, 5.8), p = this.apoyo(s, 1 - i, 1);
-      pon(`m${i}x`, lado * (26.6 + 2.5 * m.lejos));
+      const m = this.apoyo(s, i, 7), p = this.apoyo(s, 1 - i, 1);
+      pon(`m${i}x`, lado * (25.6 + 2.5 * m.lejos));
       pon(`m${i}y`, -(Math.min(m.h, PELDANOS + 3.6) - s) * ESCALON - 2 * m.lejos);
       const altura = acota(p.h, 0, PELDANOS);
       pon(`p${i}x`, lado * (12 + 4 * p.lejos)); pon(`p${i}y`, -(altura - s) * ESCALON - 2.4 * p.lejos); pon(`p${i}a`, 0);
@@ -132,12 +144,12 @@ class Actor {
   *trepar(arriba) {
     const { t } = this;
     yield* this.caminar(ESCALERA, 1);
+    if (Math.abs(this.x - ESCALERA) > 2) return;
     yield* this.encarar(1);
     // Se echa el maletín a la espalda.
     t.ir({ cb: -0.14, ojy: arriba ? -1 : 0.9, m1x: 20, m1y: -84 }, 13); yield* this.esperar(0.14);
     t.ir({ m0x: -20, m0y: -74, tr: -0.07, hy: 1.5 }, 15); t.caja.vel += 3; yield* this.esperar(0.19);
-    yield* this.encarar(1, 'espalda');
-    t.maletin = 'espalda'; t.caja.ang = 0.25; t.libre = [true, true];
+    yield* this.encarar(1, 'espalda', () => { t.maletin = 'espalda'; t.caja.ang = 0.25; t.caja.y = -5; t.libre = [true, true]; });
     const bote = this.durante(0.34, (k) => { t.caja.y = -5 * (1 - k) * Math.cos(k * 9); t.caja.ang = 0.25 * (1 - k) * Math.cos(k * 10); });
     const total = PELDANOS, hasta = arriba ? total : 0;
     let s = arriba ? 0 : total, peso = 0;
@@ -147,7 +159,7 @@ class Actor {
     let v = 0;
     while (s !== hasta) {
       const falta = Math.abs(hasta - s);
-      v += (acota(falta * 4, 1.6, 6) - v) * (1 - Math.exp(-7 * this.dt));
+      v += (acota(falta * 4, 1.9, 7.2) - v) * (1 - Math.exp(-7 * this.dt));
       // Da tirones: empuja cuando cambia de mano.
       const empuje = 0.72 + 0.56 * Math.pow(Math.sin(Math.PI * (s + 0.1)), 2);
       s += Math.sign(hasta - s) * Math.min(falta, v * empuje * this.dt);
@@ -158,8 +170,7 @@ class Actor {
     this.y = arriba ? PASARELA : SUELO; this.piso = arriba ? 'alto' : 'bajo';
     t.prisas = {}; t.descansar('hx', 'hy', 'tr', 'cb', 'p0x', 'p0y', 'p0a', 'p1x', 'p1y', 'p1a');
     t.ir({ m0x: -20, m0y: -62, m1x: 20, m1y: -50 }, 14); yield* this.esperar(0.14);
-    yield* this.encarar(1, 'lado');
-    t.maletin = 'mano'; t.libre[0] = false; t.caja.y = 0; t.caja.ang = -0.3; t.fijar({ m0x: -20, m0y: -58 });
+    yield* this.encarar(1, 'lado', () => { t.maletin = 'mano'; t.libre[0] = false; t.caja.y = 0; t.caja.ang = -0.3; t.fijar({ m0x: -20, m0y: -58 }); });
     t.descansar('m0x', 'm0y', 'm1x', 'm1y', 'ojy');
     yield* this.esperar(0.2);
   }
@@ -167,7 +178,7 @@ class Actor {
   /** Va a un punto, aunque esté en el otro piso. */
   *llegar(x, piso) {
     if (piso !== this.piso) yield* this.trepar(piso === 'alto');
-    yield* this.caminar(x);
+    if (!this.parar) yield* this.caminar(x);
   }
 
   /* ---------- maletín ---------- */
@@ -212,6 +223,7 @@ class Actor {
     t.fijar({ fe: 0.15, fx: t.P.m0x + 6, fy: -ASA, fa: -1.2, fo: 0.1, ag: 0 });
     t.ir({ hy: 0, tr: 0, cb: 0, m1x: 24, m1y: -60 }, 12);
     for (const [n, b] of blancos.entries()) {
+      if (this.parar && n) break;
       if (!n) { const hacia = b.x < this.x ? -1 : 1; if (hacia === t.mira) yield* aparte; else { for (const _ of aparte) yield; } }
       yield* this.encarar(b.x < this.x ? -1 : 1);
       const pecho = { x: this.x + 4 * t.mira, y: this.y - 60 * ESCALA };
@@ -225,7 +237,7 @@ class Actor {
       t.ir({ tr: 0.05 - alza * 0.2 + baja * 0.26, cb: -alza * 0.2 + baja * 0.12, hy: baja * 7, ojx: 0.9 - alza * 0.3, ojy: acota(d * 1.3, -1, 1), cej: alza * 0.6, cejr: 0.5, p0x: -9, p1x: 9 + baja * 3 }, 12);
       apuntar(0, 0.16);
       yield* this.esperar(n ? 0.26 : 0.36);
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 3 && !(this.parar && i); i++) {
         t.boca = 'esfuerzo'; t.ir({ par: 0 });
         apuntar(6, 0.44); t.O.tr -= 0.06; t.O.hy -= 1.5;
         yield* this.esperar(0.2);
@@ -250,7 +262,9 @@ class Actor {
   /* ---------- mazo ---------- */
   *golpear(clavija) {
     const { t } = this;
+    if (this.piso === 'alto') yield* this.trepar(false);
     yield* this.caminar(clavija.x - 58 * ESCALA);
+    if (this.parar) return;
     yield* this.encarar(1);
     t.ir({ m1x: -9, m1y: -80, tr: -0.05, ojy: 0.4, ojx: 1 }, 17); yield* this.esperar(0.17);
     t.mazo = 'mano'; t.libre[1] = false; t.fijar({ mz: -0.5 });
@@ -284,7 +298,7 @@ class Actor {
     t.diapason = true; t.libre[1] = false; t.fijar({ mz: -0.1 }); t.ir({ m1x: 27, m1y: -66, mz: 0.35 }, 9); yield* this.esperar(0.45);
     this.mundo.notas(this, 1); t.boca = 'sonrisa';
     let q = 0, n = 0;
-    while (q < segundos) {
+    while (q < segundos && !this.parar) {
       q += this.dt;
       const c = Math.sin(q * Math.PI * 1.9);
       t.ir({ p0x: 17 + 4.4 * c, p0y: -5 - 1.6 * Math.abs(c), p0a: -0.12 - 0.34 * c, p1x: 21 - 4.4 * c, p1y: -6 - 1.6 * Math.abs(c), p1a: -0.12 + 0.34 * c, cb: 0.02 + 0.09 * c, tr: -0.05 + 0.03 * c, mz: 0.35 + 0.06 * c }, 16);

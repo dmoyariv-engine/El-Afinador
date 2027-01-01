@@ -203,11 +203,11 @@ function diapason(){const u=curva([[-3.4,-21],[-3.4,-9],[-2.4,-5.6],[0,-4.4],[2.
 function aspasMolinillo(){const col=['#b5472a','#d9a441','#4f8a86','#e3c98f'];for(let i=0;i<4;i++){c.save();c.rotate(i*Math.PI/2);forma([[0,0,1],[2,-9],[9,-17,1],[13,-9],[9,-2],[3,1]],{base:col[i],tex:[['mancha',.5,.4],['grano',.8]],vol:.8,tinta:1.1,borde:1,canto:.5});raya([[1,-1],[9,-15]],.5,{al:.5});c.restore()}chincheta(0,0,2)}
 function paloMolinillo(){forma([[-1.3,0,1],[1.3,0,1],[1.5,60,1],[-1.5,60,1]],{base:'#8a6134',tex:[['veta',.9,.3],['grano',.7]],vol:.8,lx:0,ly:.5,sx:1,sy:.5,tinta:1,borde:.7,canto:.4})}
 function clavija(){forma([[-6,-20,1],[6,-20,1],[7,2],[6,26,1],[-6,26,1],[-7,2]],{base:'#84552c',tex:[['veta',1,.3],['mancha',.5,.4],['grano',.8]],vol:.9,lx:0,ly:.4,sx:1,sy:.6,tinta:1.3,rayado:.35});forma([[-9,-28],[0,-30],[9,-28],[10,-22],[8.6,-18.6,1],[-8.6,-18.6,1],[-10,-22]],{...LATON,tinta:1.3});chincheta(0,-23.6,1)}
-function rizo(){trazo2(curva([[-12,3],[-4,4.6],[5,3],[9,-2],[6,-6.4],[1.6,-4.6],[2.4,-1.2]],false),2.6,{col:'#1a0f08',al:.55});trazo2(curva([[-12,3],[-4,4.6],[5,3],[9,-2],[6,-6.4],[1.6,-4.6],[2.4,-1.2]],false),1.5,{col:'#fff3d4',al:1})}
+function rizo(){const q=curva([[-12,3],[-4,4.6],[5,3],[9,-2],[6,-6.4],[1.6,-4.6],[2.4,-1.2]],false);trazo2(q,3.4,{al:.9});trazo2(q,1.9,{col:'#fff6e0',al:1})}
 function nota(){const p=curva([[2.6,5],[2.6,-9]],false),b=curva([[2.6,-9],[6,-6.4],[6.4,-2]],false);trazo2(p,2.7,{punta:0});trazo2(b,3.1,{punta:.4});const o=(a,b2,k)=>{c.save();c.translate(-.4,5.6);c.rotate(-.4);c.fillStyle=k;c.beginPath();c.ellipse(0,0,a,b2,0,0,7);c.fill();c.restore()};o(4.4,3.3,'#1a0f08');trazo2(p,1.2,{punta:0,col:'#ffe7ad',al:1,nervio:.1});trazo2(b,1.5,{punta:.4,col:'#ffe7ad',al:1,nervio:.1});o(3.3,2.2,'#ffd27a')}
-// Escala de mano: 24 travesaños cada 19,2. Origen a los pies, entre los largueros.
-function escalaMano(){for(let k=0;k<24;k++){const y=-(k+.6)*19.2;forma([[-38,y-3,1],[38,y-3.4,1],[38.4,y+3,1],[-38.4,y+3.2,1]],{base:'#8a6134',tex:[['vetaH',.9,.3],['grano',.7]],vol:.8,lx:.4,ly:0,sx:.5,sy:1,tinta:1.3,borde:1,canto:.5,j:.4})}
- for(const x of[-36,36]){forma([[x-3.6,4,1],[x-3.2,-460,1],[x+3.2,-461,1],[x+3.6,4,1]],{base:'#6b4727',tex:[['veta',.9,.3],['mancha',.6,.4],['grano',.7]],vol:.8,lx:0,ly:.5,sx:1,sy:.5,tinta:1.5,borde:1.2,canto:.6,j:.7,l:20});for(let k=0;k<24;k++)chincheta(x,-(k+.6)*19.2,.9)}}
+// Escala de mano: 28 travesaños cada 16. Origen a los pies, entre los largueros.
+function escalaMano(){for(let k=0;k<28;k++){const y=-(k+.6)*16;forma([[-38,y-2.7,1],[38,y-3,1],[38.4,y+2.6,1],[-38.4,y+2.8,1]],{base:'#8a6134',tex:[['vetaH',.9,.3],['grano',.7]],vol:.8,lx:.4,ly:0,sx:.5,sy:1,tinta:1.3,borde:1,canto:.5,j:.4})}
+ for(const x of[-36,36]){forma([[x-3.6,4,1],[x-3.2,-460,1],[x+3.2,-461,1],[x+3.6,4,1]],{base:'#6b4727',tex:[['veta',.9,.3],['mancha',.6,.4],['grano',.7]],vol:.8,lx:0,ly:.5,sx:1,sy:.5,tinta:1.5,borde:1.2,canto:.6,j:.7,l:20});for(let k=0;k<28;k++)chincheta(x,-(k+.6)*16,.9)}}
 
 /* Caja en unidades [x0,y0,x1,y1] alrededor del origen, y dibujo. */
 const CATALOGO={
