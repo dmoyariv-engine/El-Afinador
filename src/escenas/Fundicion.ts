@@ -143,7 +143,7 @@ export class Fundicion extends Exploracion {
       ancho: 96,
       alto: 420,
       desde: 1190,
-      alUsar: () => this.trepar(true, 'torre'),
+      alUsar: () => this.trepar({ escala: ESCALA_X, pie: 512, travesano: 454 }, 'torre'),
       a: 'torre',
       pasa: true,
     });
@@ -293,8 +293,8 @@ export class Fundicion extends Exploracion {
       await this.esperar(650);
       carcoma.mostrar('afinada');
     } else {
-      this.afinador.actuar();
-      await this.esperar(200);
+      await this.afinador.actuar();
+      await this.esperar(50);
     }
     sonido.efecto('fragua');
     this.fuego.setVisible(true).setScale(0.2);
@@ -362,7 +362,7 @@ export class Fundicion extends Exploracion {
     }
     const cazo = this.cazos[metal];
     const { lado } = CAZOS[metal];
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('carraca');
     this.tweens.add({ targets: cazo, angle: 34 * lado, duration: 260, ease: 'Sine.out' });
     await this.esperar(270);
@@ -506,7 +506,7 @@ export class Fundicion extends Exploracion {
   private async tocarBanco(): Promise<void> {
     const { partida } = this;
     if (!hecho(partida, 'colada') || hecho(partida, 'lengueta')) {
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('golpeSeco');
       await this.esperar(300);
       return;

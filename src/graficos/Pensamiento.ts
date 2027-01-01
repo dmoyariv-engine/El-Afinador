@@ -6,7 +6,7 @@ import { borde, DENSIDAD, pieza, type NombrePieza } from './piezas';
 
 /** Piezas de cada dibujo, desde el centro de su hueco, y su tamaño. */
 const DIBUJOS: Record<Dibujo, readonly [number, ...(readonly [NombrePieza, number, number])[]]> = {
-  caja: [0.95, ['caja', 0, 26]],
+  caja: [0.62, ['af_maletin', 0, -36]],
   tela: [0.72, ['tela', 0, 56]],
   pajaro: [0.85, ['pajaro', 0, 46], ['pajaro_cabeza', 26, -30]],
   corto: [0.36, ['tubo_corto', 0, 120]],

@@ -178,7 +178,7 @@ export class Llegada extends Exploracion {
   }
 
   private async destapar(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('tela');
     this.pajaro.setVisible(true);
     this.tweens.killTweensOf(this.tela);
@@ -238,7 +238,7 @@ export class Llegada extends Exploracion {
       await this.tirarDelFieltro();
       return;
     }
-    this.afinador.actuar();
+    await this.afinador.golpear();
     this.sonar(nombre);
     await this.esperar(320);
     if (!toca(this.partida, 'tubos')) return;
@@ -251,7 +251,7 @@ export class Llegada extends Exploracion {
   /** Cada tirón saca un poco más; con el último cae de espaldas, y ve que es la tela de su bufanda. */
   private async tirarDelFieltro(): Promise<void> {
     this.tirones++;
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('tela');
     if (this.tirones < TIRONES) {
       this.tweens.add({
@@ -275,7 +275,7 @@ export class Llegada extends Exploracion {
       duration: 300,
       ease: 'Quad.out',
     });
-    this.afinador.recibirGolpe();
+    this.afinador.caer();
     this.children.bringToTop(this.fieltro);
     await this.esperar(420);
     sonido.efecto('largo');
@@ -343,7 +343,7 @@ export class Llegada extends Exploracion {
       return;
     }
     sonido.efecto('golpeSeco');
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.tweens.add({
       targets: this.hoja,
       x: { from: PORTON.x - 3, to: PORTON.x + 3 },

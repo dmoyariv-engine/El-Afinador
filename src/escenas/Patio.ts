@@ -99,7 +99,8 @@ export class Patio extends Exploracion {
       ancho: 150,
       alto: 232,
       desde: TORRE,
-      alUsar: () => this.trepar(true, 'banda'),
+      alUsar: () =>
+        this.trepar({ escala: TORRE, pie: 506, travesano: 466, paso: 27 }, 'banda'),
       a: 'banda',
       pasa: true,
     });
@@ -428,6 +429,7 @@ export class Patio extends Exploracion {
     void poner(uno, afinador.x - 62, CAMINO - 6, cerca);
     await poner(otro, afinador.x + 62, CAMINO - 6, cerca);
     void afinador.hacer('estatua');
+    afinador.llevado = true;
     this.tweens.add({ targets: afinador, y: CAMINO - 34, duration: 200 });
     await this.esperar(240);
     const lejos = REJA.x - 150 - afinador.x;
@@ -440,7 +442,7 @@ export class Patio extends Exploracion {
       callback: () => sonido.efecto('marchar'),
     });
     const tieso = this.time.addEvent({
-      delay: 900,
+      delay: 1500,
       loop: true,
       callback: () => void afinador.hacer('estatua'),
     });
@@ -454,6 +456,7 @@ export class Patio extends Exploracion {
     await this.durante(1100, (t) => this.subirReja(t), 'Sine.inOut');
     this.tweens.add({ targets: afinador, y: CAMINO, duration: 160 });
     await this.esperar(200);
+    afinador.llevado = false;
     this.progresar(completar(this.partida, 'desfile'));
     await afinador.hacer('chispazo');
     this.events.off('postupdate', seguir);
@@ -475,11 +478,11 @@ export class Patio extends Exploracion {
 
   private async mirarMuro(): Promise<void> {
     if (hayPaso(this.partida, 'patio', 'bastion')) {
-      await this.trepar(true, 'bastion');
+      await this.trepar({ escala: MURO.x, pie: 490, travesano: 460, paso: 40 }, 'bastion');
       return;
     }
     // Suena a hueco: detrás está el bastión.
-    this.afinador.actuar();
+    await this.afinador.golpear();
     sonido.efecto('golpeSeco');
     await this.esperar(220);
     this.polvareda(MURO.x, 330, 0.5);
@@ -488,8 +491,7 @@ export class Patio extends Exploracion {
   }
 
   private async salva(x: number): Promise<void> {
-    this.afinador.actuar();
-    await this.esperar(160);
+    await this.afinador.actuar();
     sonido.efecto('capsula');
     sacudir(this, 120, 0.003);
     this.bocanada(x + 76, LOSA_Y - 62, 60, 1.6);
@@ -503,8 +505,7 @@ export class Patio extends Exploracion {
 
   private async alarma(): Promise<void> {
     const { campana } = this;
-    this.afinador.actuar();
-    await this.esperar(150);
+    await this.afinador.golpear();
     sonido.efecto('sol');
     this.tweens.add({ targets: campana, angle: 22, duration: 150, yoyo: true, repeat: 3 });
     for (const soldado of [...this.soldados, ...this.centinelas]) {

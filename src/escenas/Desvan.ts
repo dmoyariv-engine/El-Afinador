@@ -145,11 +145,11 @@ export class Desvan extends Exploracion {
   private async bajar(): Promise<void> {
     const abajo = (['galeria', 'sotano'] as const).find((p) => hayPaso(this.partida, p, 'desvan'));
     if (abajo) {
-      await this.trepar(false, abajo);
+      await this.irsePor('izquierda', abajo);
       return;
     }
     // Se ha llegado por los tejados: por aquí aún no hay escala ni montacargas.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     this.pensar(['cano'], 2200);
     await this.esperar(300);
@@ -160,7 +160,7 @@ export class Desvan extends Exploracion {
       await this.viajar('tejados', 'derecha');
       return;
     }
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     this.pensar(['farola'], 2200);
     await this.esperar(300);
@@ -168,8 +168,7 @@ export class Desvan extends Exploracion {
 
   private async tocarCampana(signo: Signo): Promise<void> {
     const campana = this.campanas[signo];
-    this.afinador.actuar();
-    await this.esperar(120);
+    await this.afinador.golpear();
     if (!this.partida.vapor) {
       // Sin vapor el badajo ni se mueve.
       sonido.efecto('golpeSeco');
@@ -281,7 +280,7 @@ export class Desvan extends Exploracion {
 
   private async cogerManivela(): Promise<void> {
     if (!toca(this.partida, 'manivela') || !this.manivela.visible) return;
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.manivela.setVisible(false);
     this.progresar(completar(this.partida, 'manivela'));
     await this.recoger('manivela', MANIVELA.x, MANIVELA.y);
@@ -290,7 +289,7 @@ export class Desvan extends Exploracion {
   private async mirarNido(): Promise<void> {
     if (hecho(this.partida, 'huevo')) return;
     // Queda demasiado alto para alcanzarlo.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     this.pensar([this.companero('zancuda') ? 'zancuda' : 'fuelle', 'nido'], 2400);
     await this.esperar(400);
@@ -340,7 +339,7 @@ export class Desvan extends Exploracion {
   private async usarClaraboya(): Promise<void> {
     if (!hayPaso(this.partida, 'desvan', 'camara')) {
       sonido.efecto('golpeSeco');
-      this.afinador.actuar();
+      await this.afinador.actuar();
       this.pensar(this.dibujosPista(0), 2600);
       await this.esperar(400);
       return;
@@ -361,7 +360,7 @@ export class Desvan extends Exploracion {
     sonido.gesto('inflarse');
     await this.esperar(700);
     this.tweens.add({ targets: zancuda, scaleY: 1.1, duration: 500, ease: 'Sine.inOut' });
-    await this.trepar(true, 'camara');
+    await this.trepar({ sube: [] }, 'camara');
     estirar.remove();
   }
 }

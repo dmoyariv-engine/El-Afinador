@@ -21,5 +21,5 @@ function recuerdoTapado(){pieza(rec(-124,-72,248,144,1.6),{base:'#2a1c10',tex:[[
 function icono(){const g=c.createRadialGradient(100,86,10,100,100,150);g.addColorStop(0,'#c98a3a');g.addColorStop(.5,'#7a4a20');g.addColorStop(1,'#23140a');c.fillStyle=g;c.fillRect(0,0,200,200);
  for(const[x,w,y]of[[-2,34,40],[34,28,70],[140,28,70],[170,34,40]])tubo(x,w,y,210,{base:'#a5823f'});
  pieza(eli(100,112,62,60,1),{base:'#c39a48',tex:[['oxido',.7],['verdin',.5],'grano'],vol:.9,trama:.3,borde:6,tinta:3});pieza(eli(100,112,50,48,1),{base:'#1a0d06',tex:[],borde:0,tinta:2.6});halo(100,112,60,'#ffb347',.6);
- c.save();c.translate(98,140);c.scale(1.02,1.02);cabezaAfinador();c.restore();
+ c.save();c.translate(92,140);c.scale(1.22,1.22);cabezaAfinador();c.restore();
  c.save();c.beginPath();c.rect(30,150,140,60);c.clip();pieza(eli(100,112,62,60,1),{base:'#c39a48',tex:[['oxido',.7],['verdin',.5],'grano'],vol:.9,trama:.3,borde:6,tinta:3});c.restore()}

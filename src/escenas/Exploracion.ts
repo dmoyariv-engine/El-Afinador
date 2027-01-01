@@ -62,6 +62,13 @@ import { ponerPausa } from './Pausa';
 export const CAMINO = 606;
 const ESCALA = 1.3;
 const VELOCIDAD = 0.4;
+/** Para dar cuatro pasos no corre. En píxeles y píxeles por milisegundo. */
+const PASEO = { distancia: 90, velocidad: 0.3, carrera: 420 };
+/** Lo que tarda en echar a andar, y en pararse. */
+const ARRANQUE = 130;
+/** Lo que se le ve subir o bajar por una escala antes de cambiar de pantalla, y lo que tarda en alcanzarla. */
+const TREPA = { tramo: 150, ms: 950, salto: 285 };
+const FUNDIDO = 450;
 const COLA = 170;
 /** Hueco entre un compañero y el siguiente. */
 const FILA = 130;
@@ -93,6 +100,20 @@ const ENTRE_TOQUES_EN_VANO = 260;
 const SUAVIDAD_CAMARA = 260;
 
 export type Puerta = 'izquierda' | 'derecha' | 'dentro';
+
+/** Por dónde se sube o se baja a otra pantalla. */
+export type Via =
+  /** Una escala: dónde está, dónde se apoya, la altura de un travesaño y lo que hay de uno a otro. */
+  | {
+      readonly escala: number;
+      readonly pie: number;
+      readonly travesano: number;
+      readonly paso?: number;
+    }
+  /** Un hueco del suelo: dónde está, a qué altura se mete en él y dónde acaba por el lado de acá. */
+  | { readonly hueco: number; readonly pie: number; readonly borde: number }
+  /** Algo que lo sube, con él encima. */
+  | { readonly sube: readonly Phaser.GameObjects.Components.Transform[] };
 
 export type Companero = Criatura | Zancuda | Guardiana | Trompeton;
 
@@ -142,6 +163,16 @@ export interface Llegada {
   readonly por?: Puerta;
   /** Sitio en el que estaba, si vuelve de una cinemática. */
   readonly x?: number;
+  /** Ha venido por una escala. */
+  readonly trepando?: boolean;
+}
+
+/** Lo que lleva recorrido si tarda esa parte del tiempo en arrancar, y otra tanta en pararse. */
+function alPaso(t: number, arranque: number): number {
+  const largo = 1 - arranque;
+  if (t < arranque) return (t * t) / (2 * arranque * largo);
+  if (t > largo) return 1 - ((1 - t) * (1 - t)) / (2 * arranque * largo);
+  return (t - arranque / 2) / largo;
 }
 
 /** Lo común a las pantallas de la aventura: caminar, tocar objetos y pedir pistas. */
@@ -169,9 +200,12 @@ export abstract class Exploracion extends Phaser.Scene {
   protected por: Puerta = 'izquierda';
   /** Sitio en el que estaba antes de una cinemática. */
   protected vuelveA: number | null = null;
+  private trepando = false;
   private pensamiento!: Pensamiento;
   private zonaAfinador!: Phaser.GameObjects.Zone;
   private zonaCaja!: Phaser.GameObjects.Zone;
+  /** Altura a la que empieza la zona de tocarlo a él. */
+  private cintura = 0;
   private utiles: Boton[] = [];
   /** Lo que se puede tocar en esta pantalla, salvo las salidas. */
   private mecanismos: Phaser.GameObjects.Zone[] = [];
@@ -218,10 +252,11 @@ export abstract class Exploracion extends Phaser.Scene {
     super(clave);
   }
 
-  init({ partida, por, x }: Llegada): void {
+  init({ partida, por, x, trepando }: Llegada): void {
     this.partida = partida;
     this.por = por ?? 'izquierda';
     this.vuelveA = x ?? null;
+    this.trepando = trepando ?? false;
     this.companeros = [];
     this.companerosAlPaso = true;
     this.enjambre = null;
@@ -309,14 +344,18 @@ export abstract class Exploracion extends Phaser.Scene {
       this.enjambre = new Polillas(this, entrada, CAMINO - 190);
       if (hecho(this.partida, 'cobijo')) this.enjambre.cobijar();
     }
-    this.zonaCaja = zonaTactil(this, entrada, CAMINO - 40, 96).on(
+    // El maletín lo lleva pegado a las piernas: de cintura para abajo se toca la caja, y de ahí arriba, a él.
+    this.zonaCaja = zonaTactil(this, entrada, CAMINO - 32, 112, 96).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.tocarCaja(),
     );
     // De lejos, la caja es tan pequeña que solo estorbaría al dedo.
-    if (this.escala < 0.7) this.zonaCaja.disableInteractive();
-    const alto = this.escala < 1 ? 96 : 170;
-    this.zonaAfinador = zonaTactil(this, entrada, CAMINO - alto / 2, 96, alto).on(
+    const conCaja = this.escala >= 0.7;
+    if (!conCaja) this.zonaCaja.disableInteractive();
+    this.cintura = conCaja ? 80 * Math.min(1, this.escala) : 5;
+    // No más arriba: detrás de él puede haber algo que tocar.
+    const alto = 96;
+    this.zonaAfinador = zonaTactil(this, entrada, CAMINO - this.cintura - alto / 2, 104, alto).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.pedirPista(),
     );
@@ -350,6 +389,7 @@ export abstract class Exploracion extends Phaser.Scene {
   /** Aparece por un lado y da unos pasos. */
   protected async entrar(): Promise<void> {
     const [minimo, maximo] = this.limites;
+    if (this.trepando) void this.afinador.descolgarse();
     if (this.por === 'izquierda') await this.caminar(minimo + 90);
     if (this.por === 'derecha') await this.caminar(maximo - 90);
   }
@@ -369,8 +409,8 @@ export abstract class Exploracion extends Phaser.Scene {
 
   override update(_tiempo: number, delta: number): void {
     const { x, y } = this.afinador;
-    this.zonaAfinador.setPosition(x, y - 5 - this.zonaAfinador.height / 2);
-    this.zonaCaja.setPosition(this.afinador.sitioCaja.x, y - 40);
+    this.zonaAfinador.setPosition(x, y - this.cintura - this.zonaAfinador.height / 2);
+    this.zonaCaja.setPosition((x + this.afinador.sitioCaja.x) / 2, y - 32);
     this.companeros.forEach((criatura, i) => this.seguir(criatura, COLA + i * FILA, delta));
     this.enjambre?.rondar(this.antojo ?? x, y - 150 * this.escala, delta);
     this.colocarZonas();
@@ -490,13 +530,13 @@ export abstract class Exploracion extends Phaser.Scene {
       if (elegido && !sale && (esCompanero(elegido) || esHabilidad(elegido))) {
         // Escuchar pide acercarse. Lo demás se hace desde donde esté.
         if (elegido === 'oreja' && !(await this.acercarse(desde))) return;
-        this.afinador.mirarA(x);
+        this.fijarse(objeto);
         await this.actuar(especial ?? (() => this.negarse(elegido)));
         if ((esCompanero(elegido) || !especial) && this.enMano === elegido) this.empunar(null);
         return;
       }
       if (!(await this.acercarse(desde))) return;
-      this.afinador.mirarA(x);
+      this.fijarse(objeto);
       const sobra = elegido !== null && !especial && !sale;
       await this.actuar(sobra ? () => this.noSirve() : (especial ?? alUsar));
     });
@@ -509,6 +549,11 @@ export abstract class Exploracion extends Phaser.Scene {
     sonido.efecto('fallo');
     this.empunar(null);
     await this.afinador.hacer('ni');
+  }
+
+  /** Se vuelve hacia algo: es a donde irá la mano, o el aire del fuelle. */
+  private fijarse({ ancho, alto, ...donde }: Objeto): void {
+    this.afinador.atender(donde, ancho, alto);
   }
 
   /**
@@ -667,11 +712,11 @@ export abstract class Exploracion extends Phaser.Scene {
   /** Un regalo pasa de la mano a quien le hacía falta. */
   private async entregar(util: Util, x: number, y: number): Promise<void> {
     const { afinador } = this;
+    afinador.atender({ x, y });
+    await afinador.actuar();
+    const desde = afinador.sitioMano;
     this.empunar(null);
-    afinador.mirarA(x);
-    afinador.actuar();
-    const regalo = pieza(this, afinador.x, afinador.y - 100 * this.escala, util).setDepth(1);
-    const desde = { x: regalo.x, y: regalo.y };
+    const regalo = pieza(this, desde.x, desde.y, util).setDepth(1);
     await this.durante(560, (t) =>
       regalo.setPosition(
         desde.x + (x - desde.x) * t,
@@ -959,6 +1004,10 @@ export abstract class Exploracion extends Phaser.Scene {
     const turno = ++this.paseo;
     const destino = Phaser.Math.Clamp(x, ...this.limites);
     const distancia = Math.abs(destino - this.afinador.x);
+    const { distancia: corta, velocidad, carrera } = PASEO;
+    const prisa = Phaser.Math.Clamp((distancia - corta) / (carrera - corta), 0, 1);
+    const ms = distancia / (velocidad + (VELOCIDAD - velocidad) * prisa) + ARRANQUE;
+    const arranque = Math.min(0.5, ARRANQUE / ms);
     this.tweens.killTweensOf(this.afinador);
     this.afinador.mirarA(destino);
     if (distancia < 4) {
@@ -966,9 +1015,14 @@ export abstract class Exploracion extends Phaser.Scene {
       return Promise.resolve(true);
     }
     this.afinador.andar();
-    this.tweens.add({ targets: this.afinador, x: destino, duration: distancia / VELOCIDAD });
+    this.tweens.add({
+      targets: this.afinador,
+      x: destino,
+      duration: ms,
+      ease: (t: number) => alPaso(t, arranque),
+    });
     return new Promise((seguir) => {
-      this.time.delayedCall(distancia / VELOCIDAD + 20, () => {
+      this.time.delayedCall(ms + 20, () => {
         const sigue = turno === this.paseo;
         if (sigue) this.afinador.parar();
         seguir(sigue);
@@ -985,25 +1039,105 @@ export abstract class Exploracion extends Phaser.Scene {
     this.abrir(destino, lado === 'derecha' ? 'izquierda' : 'derecha');
   }
 
-  /** Sube o baja a otra pantalla: por una escala, una trampilla o un montacargas. */
-  protected async trepar(haciaArriba: boolean, destino: Pantalla, x?: number): Promise<void> {
-    sonido.efecto('valvula');
-    this.companerosAlPaso = false;
-    this.tweens.add({
-      targets: this.afinador,
-      y: this.afinador.y + (haciaArriba ? -230 : 40),
-      alpha: haciaArriba ? 1 : 0,
-      duration: 750,
-      ease: 'Sine.in',
-    });
-    await this.esperar(300);
-    await this.viajar(destino, 'dentro', x);
+  /** Sale por una puerta de un lado que da a un sitio que está más arriba o más abajo. */
+  protected async irsePor(lado: 'izquierda' | 'derecha', destino: Pantalla): Promise<void> {
+    this.limites = [0, this.ancho];
+    void this.caminar(lado === 'derecha' ? this.ancho - 40 : 40);
+    await this.viajar(destino);
   }
 
-  protected async viajar(destino: Pantalla, por: Puerta = 'dentro', x?: number): Promise<void> {
-    this.cameras.main.fadeOut(450, 20, 16, 13);
-    await this.esperar(480);
-    this.abrir(destino, por, x);
+  /** Sube o baja a otra pantalla: por una escala, por un hueco del suelo o en algo que lo lleva. */
+  protected async trepar(via: Via, destino: Pantalla, x?: number): Promise<void> {
+    sonido.efecto('valvula');
+    this.companerosAlPaso = false;
+    if ('sube' in via) {
+      this.afinador.llevado = true;
+      this.tweens.add({
+        targets: [this.afinador, ...via.sube],
+        y: '-=230',
+        duration: 900,
+        ease: 'Sine.in',
+      });
+      await this.esperar(380);
+      await this.viajar(destino, 'dentro', x);
+      return;
+    }
+    await this.alcanzar(via);
+    const sentido = 'escala' in via ? -1 : 1;
+    this.tweens.add({
+      targets: this.afinador,
+      y: this.afinador.y + sentido * TREPA.tramo,
+      duration: TREPA.ms,
+    });
+    await this.esperar(TREPA.ms - FUNDIDO);
+    await this.viajar(destino, 'dentro', x, true);
+  }
+
+  /** Va hasta una escala y se agarra a ella de un salto. Por un hueco, además, se le deja de ver. */
+  protected async alcanzar(via: Exclude<Via, { sube: unknown }>): Promise<void> {
+    const arriba = 'escala' in via;
+    const x = arriba ? via.escala : via.hueco;
+    const { limites } = this;
+    this.limites = [0, this.ancho];
+    await this.caminar(x);
+    this.limites = limites;
+    this.tweens.add({
+      targets: this.afinador,
+      x,
+      y: via.pie,
+      duration: TREPA.salto,
+      ease: 'Sine.out',
+    });
+    await (arriba
+      ? this.afinador.colgarse(true, via.travesano, via.paso)
+      : this.afinador.colgarse(false, via.pie));
+    if (!arriba) this.taparDesde(x, via.borde);
+  }
+
+  /** Repite por delante de él lo que se ve del suelo desde un borde hacia acá: así baja por dentro del hueco. */
+  private taparDesde(x: number, borde: number): void {
+    const [desde, hasta] = [x - 130, x + 130];
+    let encima: Phaser.GameObjects.GameObject = this.afinador;
+    for (const cosa of [...this.children.list.slice(0, this.children.getIndex(this.afinador))]) {
+      if (!(cosa instanceof Phaser.GameObjects.Image) || !cosa.visible) continue;
+      // El fondo lejano no llega hasta el suelo.
+      if (cosa.scrollFactorX !== 1) continue;
+      const { left, right, top, bottom } = cosa.getBounds();
+      if (right < desde || left > hasta || bottom <= borde) continue;
+      // Lo que está torcido no se puede cortar recto.
+      if (top < borde && (cosa.rotation !== 0 || cosa.scaleX <= 0)) continue;
+      const copia = this.add
+        .image(cosa.x, cosa.y, cosa.texture.key, cosa.frame.name)
+        .setOrigin(cosa.originX, cosa.originY)
+        .setScale(cosa.scaleX, cosa.scaleY)
+        .setRotation(cosa.rotation)
+        .setAlpha(cosa.alpha)
+        .setTint(cosa.tintTopLeft)
+        .setBlendMode(cosa.blendMode);
+      if (cosa.rotation === 0 && cosa.scaleX > 0) {
+        const [ancho, alto] = [1 / cosa.scaleX, 1 / cosa.scaleY];
+        const [izquierda, arriba] = [Math.max(left, desde), Math.max(top, borde)];
+        copia.setCrop(
+          (izquierda - left) * ancho,
+          (arriba - top) * alto,
+          (Math.min(right, hasta) - izquierda) * ancho,
+          (bottom - arriba) * alto,
+        );
+      }
+      this.children.moveAbove(copia, encima);
+      encima = copia;
+    }
+  }
+
+  protected async viajar(
+    destino: Pantalla,
+    por: Puerta = 'dentro',
+    x?: number,
+    trepando = false,
+  ): Promise<void> {
+    this.cameras.main.fadeOut(FUNDIDO, 20, 16, 13);
+    await this.esperar(FUNDIDO + 30);
+    this.abrir(destino, por, x, trepando);
   }
 
   /** Cuenta una cinemática y vuelve a esta pantalla, ya cambiada. */
@@ -1024,11 +1158,12 @@ export abstract class Exploracion extends Phaser.Scene {
     });
   }
 
-  private abrir(destino: Pantalla, por: Puerta, x?: number): void {
+  private abrir(destino: Pantalla, por: Puerta, x?: number, trepando = false): void {
     this.progresar(irA(this.partida, destino));
     this.scene.start(ESCENA[destino], {
       partida: this.partida,
       por,
+      trepando,
       ...(x === undefined ? {} : { x }),
     } satisfies Llegada);
   }
@@ -1214,16 +1349,17 @@ export abstract class Exploracion extends Phaser.Scene {
     });
   }
 
-  /** Nubecilla de aire que sale de la boca del fuelle. */
-  protected async soplar(): Promise<void> {
-    const lado = Math.sign(this.afinador.scaleX);
-    this.afinador.soplar();
+  /** Apunta con el fuelle a lo que mira y sale una nubecilla de aire. */
+  protected async soplar(hacia?: { readonly x: number; readonly y: number }): Promise<void> {
+    const { x, y, dx, dy } = await this.afinador.soplar(hacia);
     sonido.efecto('soplido');
     for (let i = 0; i < 3; i++) {
-      const aire = pieza(this, this.afinador.x + 100 * lado, this.afinador.y - 70, 'vapor');
+      const aire = pieza(this, x + 14 * dx, y + 14 * dy, 'vapor').setScale(0.6 / DENSIDAD);
+      const lejos = 104 + i * 25;
       this.tweens.add({
         targets: aire,
-        x: aire.x + (90 + i * 25) * lado,
+        x: x + lejos * dx,
+        y: y + lejos * dy,
         scale: 1.4 / DENSIDAD,
         alpha: 0,
         duration: 480,
@@ -1421,7 +1557,7 @@ export abstract class Exploracion extends Phaser.Scene {
     }
     void this.actuar(async () => {
       this.empunar(null);
-      this.afinador.actuar();
+      await this.afinador.sonarDiapason();
       sonido.efecto('diapason');
       for (let i = 0; i < 3; i++) {
         this.onda(this.afinador.x, this.afinador.y - 90);

@@ -41,6 +41,8 @@ const balcon = ([columna, fila]: readonly [number, number]): { x: number; y: num
   y: 238 + fila * 140,
 });
 const PULPITO = balcon(GARGANTA.afinador);
+/** Altura de uno de los travesaños de su escala. */
+const TRAVESANO = 256;
 const DIBUJO: Record<Vecino['quien'], { readonly nombre: NombrePieza; readonly tamano: number }> = {
   mediano: { nombre: 'hermano_mediano', tamano: 0.84 },
   mayor: { nombre: 'hermano_mayor', tamano: 0.74 },
@@ -288,7 +290,7 @@ export class Garganta extends Exploracion {
       this.polvillo = new Polillas(this, ax, ay, 9, 34, 0.3);
       this.enjambre?.setVisible(false);
     }
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('aleteo');
     this.datos = { ...GARGANTA, polvo: en };
     await this.polvillo.volar(x, y - 60, 620);
@@ -418,10 +420,11 @@ export class Garganta extends Exploracion {
   }
 
   private async trepada(y: number): Promise<void> {
-    const desde = this.afinador.y;
-    this.afinador.andar();
-    await this.durante(760, (t) => this.afinador.setPosition(PULPITO.x, desde + (y - desde) * t));
-    this.afinador.parar();
+    const { afinador } = this;
+    await afinador.colgarse(y < afinador.y, TRAVESANO, 26, 16);
+    const desde = afinador.y;
+    await this.durante(1050, (t) => afinador.setPosition(PULPITO.x, desde + (y - desde) * t));
+    void afinador.descolgarse();
   }
 
   protected override siguiente(): { x: number; y: number } | null {
@@ -473,13 +476,7 @@ export class Garganta extends Exploracion {
         this.soltarBostezo(x, y - 60, mirada);
       }
     }
-    this.tweens.add({
-      targets: this.afinador,
-      scaleY: this.escala * 1.1,
-      duration: 300,
-      yoyo: true,
-      ease: 'Sine.inOut',
-    });
+    void this.afinador.hacer('bostezo');
     sonido.efecto('bostezo');
     await this.esperar(MOMENTO_MS);
     const cuando = bostezos(this.datos, this.miradas);
@@ -675,7 +672,7 @@ export class Garganta extends Exploracion {
       return;
     }
     // Por aquí respira: un pliegue de cuero tapa el paso.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('ronquido');
     this.bocanada(96, 520, 60, 2);
     await this.esperar(300);

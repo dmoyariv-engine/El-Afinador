@@ -50,7 +50,7 @@ const vinetaQueda=()=>marco(()=>{for(const[x,w,y]of[[-150,54,-150],[-88,40,-110]
  c.save();c.translate(-34,106);c.scale(-.62,.62);carcomaEntera();c.restore();for(let i=0;i<3;i++)linea([[52,18+i*14],[70+i*3,20+i*14],[92,24+i*12]],2.4,.9,'#f3e2b8')});
 const vinetaAcompana=()=>marco(()=>{const g=c.createLinearGradient(0,-140,0,90);g.addColorStop(0,'#8c7446');g.addColorStop(1,'#e2c582');c.fillStyle=g;c.fillRect(-200,-150,400,240);for(let i=0;i<6;i++)tubo(-170+i*70,rr(26,40),rr(-150,-40),92,{base:'#a8925c',tex:[['mancha',.5]],cil:.5,trama:.1,m:.5,t:1});halo(130,-10,170,'#fff0c0',.7);sueloVineta();
  c.save();c.translate(-62,108);c.scale(-.6,.6);carcomaEntera();c.restore();
- c.save();c.translate(98,112);c.scale(1.05,1.05);sombra(0,2,30,5,.5);for(const x of[-6,10]){c.save();c.translate(x,-26);c.rotate(x<0?.45:-.4);pierna();c.restore()}c.save();cuerpoAfinador();c.restore();c.save();c.translate(-10,-74);bufanda();c.restore();c.translate(0,-85);cabezaAfinador();c.restore();
+ afinadorEn(98,112,1.05,ANDANDO);
  for(const[x,y]of[[8,-74],[46,-98],[128,-84]]){linea([[x,y],[x+7,y-3],[x+8,y-26],[x+19,y-20]],2.8,1,'#3a1c0c');pieza(eli(x+1,y,7,5.4,.4,-.3),{base:'#3a1c0c',tex:[],borde:0,tinta:1.2})}});
 // Viñeta de pensamiento. Origen en la punta, junto a la cabeza del afinador.
 function pensamiento(){const f={base:'#ecd9a6',tex:[['mancha',.4],'grano'],vol:.25,trama:.12,borde:5,tinta:2.4};pieza(eli(4,-8,6,5,.4),f);pieza(eli(16,-26,10,8,.6),f);const p=[];for(let i=0;i<13;i++){const t=i/13*6.283,k=i%2?1.05:.95;p.push([30+Math.cos(t)*142*k,-104+Math.sin(t)*66*k])}pieza(tiembla(sm(p,true,4),1.4),f)}

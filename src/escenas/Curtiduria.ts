@@ -200,8 +200,7 @@ export class Curtiduria extends Exploracion {
 
   private async tocarAlcoba(): Promise<void> {
     if (!hecho(this.partida, 'cortina')) {
-      this.afinador.actuar();
-      await this.esperar(160);
+      await this.afinador.actuar();
       await this.revolver();
       this.afinador.perderGorro();
       await this.esperar(1100);
@@ -209,15 +208,14 @@ export class Curtiduria extends Exploracion {
       return;
     }
     if (!toca(this.partida, 'farol')) return;
-    this.afinador.actuar();
-    await this.esperar(160);
+    await this.afinador.actuar();
     this.farol.setVisible(false);
     this.progresar(completar(this.partida, 'farol'));
     await this.recoger('farol', GANCHO.x, GANCHO.y);
   }
 
   private async tirarCordon(cordon: Imagen): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.tweens.add({ targets: cordon, y: CORDON.y + 22, duration: 130, yoyo: true });
     await this.esperar(160);
     this.cerrada = !this.cerrada;
@@ -234,8 +232,7 @@ export class Curtiduria extends Exploracion {
   }
 
   private async tocarCandil(): Promise<void> {
-    this.afinador.actuar();
-    await this.esperar(160);
+    await this.afinador.actuar();
     this.encendido = !this.encendido;
     sonido.efecto(this.encendido ? 'farol' : 'apagon');
     cambiarPieza(this.candil, this.encendido ? 'candil_si' : 'candil_no');
@@ -314,7 +311,7 @@ export class Curtiduria extends Exploracion {
   }
 
   private async tocarMesa(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (toca(this.partida, 'retal')) {
       this.retal.setVisible(false);
       this.progresar(completar(this.partida, 'retal'));
@@ -340,7 +337,7 @@ export class Curtiduria extends Exploracion {
   }
 
   private async tocarMaquina(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('tictac');
     await this.esperar(300);
     if (toca(this.partida, 'remiendo') && lugarDe(this.partida, 'remiendo') === 'curtiduria') {

@@ -283,8 +283,7 @@ export class Bastion extends Exploracion {
 
   private async tocarPlatillo(hacia: Direccion): Promise<void> {
     const disco = this.discos[hacia];
-    this.afinador.actuar();
-    await this.esperar(120);
+    await this.afinador.golpear();
     sonido.efecto('platillos');
     sonido.corneta(SONIDO_DE[hacia], 0.16);
     this.onda(disco.x, disco.y);
@@ -561,7 +560,7 @@ export class Bastion extends Exploracion {
     this.empunar(null);
     const lengueta = pieza(this, this.afinador.x, this.afinador.y - 80, 'lengueta').setDepth(2);
     this.afinador.mirarA(heraldo.x);
-    this.afinador.actuar();
+    await this.afinador.actuar();
     const desde = { x: lengueta.x, y: lengueta.y };
     const boca = { x: heraldo.x - 66, y: heraldo.y - 118 };
     await this.durante(620, (t) => {
@@ -598,6 +597,7 @@ export class Bastion extends Exploracion {
       await this.afinador.hacer('mirar');
       return;
     }
-    await this.trepar(false, 'patio', 1370);
+    const { x, y } = ESCALA;
+    await this.trepar({ escala: x, pie: 524, travesano: y + 18, paso: 28 }, 'patio', 1370);
   }
 }

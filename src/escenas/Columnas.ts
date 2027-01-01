@@ -138,7 +138,7 @@ export class Columnas extends Exploracion {
       ancho: 110,
       alto: 440,
       desde: 1190,
-      alUsar: () => this.trepar(true, 'entonadores'),
+      alUsar: () => this.trepar({ escala: ESCALA_X, pie: 512, travesano: 458 }, 'entonadores'),
       a: 'entonadores',
       pasa: true,
     });
@@ -226,7 +226,7 @@ export class Columnas extends Exploracion {
   }
 
   private async tocarCano(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (hecho(this.partida, 'fuga')) {
       sonido.efecto('golpeSeco');
       return;
@@ -267,7 +267,7 @@ export class Columnas extends Exploracion {
   /** El afinador señala una llave y ella corre a girarla. */
   private async girarLlave(i: number): Promise<void> {
     this.afinador.mirarA(LLAVE_X[i]!);
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (!toca(this.partida, 'nivel')) {
       sonido.efecto('golpeSeco');
       await this.esperar(250);
@@ -304,7 +304,7 @@ export class Columnas extends Exploracion {
   /** La Aguadora llena un cubo en una columna y lo vacía en otra. */
   private async llevarCubo(i: number): Promise<void> {
     this.afinador.mirarA(COLUMNA_X[i]!);
-    this.afinador.actuar();
+    await this.afinador.actuar();
     const antes = this.agua;
     const despues = moverColumnas(antes, { tipo: 'cubo', columna: i });
     if (!toca(this.partida, 'nivel') || despues === antes) {
@@ -373,8 +373,7 @@ export class Columnas extends Exploracion {
 
   private async darPalmada(): Promise<void> {
     this.afinador.mirarA(COSTADO.x);
-    this.afinador.actuar();
-    await this.esperar(150);
+    await this.afinador.actuar();
     sonido.efecto('palmada');
     this.onda(COSTADO.x - 40, 440);
     await this.esperar(240);

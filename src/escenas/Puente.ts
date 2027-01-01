@@ -39,7 +39,7 @@ export class Puente extends Exploracion {
       ancho: 120,
       alto: 240,
       desde: 130,
-      alUsar: () => this.trepar(false, 'pasarela'),
+      alUsar: () => this.irsePor('izquierda', 'pasarela'),
       a: 'pasarela',
       pasa: true,
     });

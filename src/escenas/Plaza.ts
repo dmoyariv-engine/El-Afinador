@@ -140,7 +140,8 @@ export class Plaza extends Exploracion {
       ancho: 190,
       alto: 110,
       desde: MINA.x,
-      alUsar: () => this.trepar(false, 'mina', MINA.x),
+      alUsar: () =>
+        this.trepar({ hueco: MINA.x, pie: MINA.y + 8, borde: MINA.y + 16 }, 'mina', MINA.x),
       a: 'mina',
       pasa: true,
     });
@@ -421,8 +422,7 @@ export class Plaza extends Exploracion {
 
   /** Una palmada en la barriga y respira hondo: el suelo se inclina y todo rueda. */
   private async darPalmada(): Promise<void> {
-    this.afinador.actuar();
-    await this.esperar(150);
+    await this.afinador.actuar();
     sonido.efecto('palmada');
     this.onda(this.afinador.x + 40, this.afinador.y - 30);
     await this.esperar(260);
@@ -511,7 +511,7 @@ export class Plaza extends Exploracion {
   }
 
   private async clavarHierro(junta: number): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.golpear();
     const antes = this.carros;
     this.carros = moverCarros(antes, { tipo: 'hierro', junta });
     if (this.carros === antes) {
@@ -542,7 +542,7 @@ export class Plaza extends Exploracion {
   private async acunar(grieta: number, i: number): Promise<void> {
     if (this.carros.hierro === grieta && !hecho(this.partida, 'carros'))
       return this.clavarHierro(grieta);
-    this.afinador.actuar();
+    await this.afinador.golpear();
     if (hecho(this.partida, 'carros')) {
       sonido.efecto('golpeSeco');
       return;
@@ -610,7 +610,7 @@ export class Plaza extends Exploracion {
   }
 
   private async tocarVagon(i: number): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('golpeSeco');
     this.tweens.add({ targets: this.vagones[i]!, angle: 3, duration: 70, yoyo: true, repeat: 2 });
     await this.esperar(260);
@@ -670,6 +670,7 @@ export class Plaza extends Exploracion {
     this.companerosAlPaso = false;
     await this.saltar(POZO.x, POZO.suelo - 10, 70);
     this.children.moveAbove(this.cesta, this.afinador);
+    this.afinador.llevado = true;
     sonido.efecto('valvula');
     this.tweens.add({ targets: this.cesta, y: 120, duration: 900, ease: 'Sine.in' });
     this.tweens.add({ targets: this.afinador, y: 110, duration: 900, ease: 'Sine.in' });
@@ -683,7 +684,7 @@ export class Plaza extends Exploracion {
       return;
     }
     // Pesa demasiado para levantarla a mano.
-    this.afinador.actuar();
+    await this.afinador.actuar();
     sonido.efecto('tela');
     this.tweens.add({
       targets: this.solapa,
@@ -697,7 +698,7 @@ export class Plaza extends Exploracion {
   }
 
   private async tirarPalanca(): Promise<void> {
-    this.afinador.actuar();
+    await this.afinador.actuar();
     if (!toca(this.partida, 'aliento')) {
       sonido.efecto('golpeSeco');
       const { angle } = this.palanca;

@@ -3,10 +3,9 @@
 **Fase actual:** el juego completo, en pausa. El 01/01/2027 David pidió subir lo hecho y parar: no construir nada más hasta que lo diga. En https://dmoyariv-engine.github.io/El-Afinador/ están publicados los bloques 1 y 2; lo posterior está en el pull request, sin fusionar hasta que David diga que se publica.
 
 **Siguiente paso, cuando David lo retome:**
-1. Integrar el nuevo protagonista (PR 12) si lo aprueba. Choca con esta rama en `Afinador.ts`, varias escenas y las hojas de imágenes, que se rehacen con `node arte/generar.cjs`.
-2. Aplicar lo que valga la pena del informe sobre el tercer barrio, que todavía no se ha tocado.
-3. Construir el cuarto barrio, La Caja de Ecos. Las reglas de sus seis puzles y de su combate están escritas, sin pantallas ni dibujos, y no están en esta rama porque aún no compilan.
-4. El quinto barrio, los finales y un repaso general, con más rondas de evaluación.
+1. Aplicar lo que valga la pena del informe sobre el tercer barrio, que todavía no se ha tocado.
+2. Construir el cuarto barrio, La Caja de Ecos. Las reglas de sus seis puzles y de su combate están escritas, sin pantallas ni dibujos, y no están en esta rama porque aún no compilan.
+3. El quinto barrio, los finales y un repaso general, con más rondas de evaluación.
 
 ## Encargo de la versión final (David, 28/12/2026)
 «Me gusta. Continúa con el juego hasta tener la versión final. Si consideras que necesita alguna mejora o cambio, siéntete libre de hacerlo.» Pide además que otros Claude lo evalúen en hilos nuevos y sin sesgo, que propongan mejoras y que se actúe en consecuencia, una y otra vez, hasta tener una versión terminada que enseñarle. Sustituye a esperar su aprobación entre bloques. No dice que se publique: `main` se queda como está.
@@ -46,7 +45,8 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 - **Combates:** cada uno con sus reglas: memoria (`logica/combate.ts`), posición (`logica/zancos.ts`), sigilo (`logica/acecho.ts`), rutas (`logica/enjambre.ts`), presión (`logica/pulmones.ts`) y rebotes (`logica/rebote.ts`).
 - **Cinemáticas:** siete, en `escenas/cines/`. Se pueden saltar y volver a ver en el menú.
 - **Ambiente:** cada pantalla tiene su color, sus detalles pintados y cosas que se mueven solas: ventiladores, relojes, ropa tendida, pájaros, caracoles, goteras, hojas, un globo a lo lejos. En primer término hay siluetas desenfocadas que se apartan cuando el afinador pasa por detrás. Lo que se puede tocar se sacude y suena, sin dar pistas ni progreso.
-- **Afinador:** 19 gestos en `graficos/ademanes.ts`. Al pararse mira lo que tiene cerca (se quita el gorro ante la estatua, se seca la frente ante el horno); si no hay nada, se coloca el gorro, examina el mazo, silba, se impacienta, bosteza y acaba sentado en la caja. En los combates también se entretiene si se tarda en decidir, y en el menú de inicio, mientras espera.
+- **Afinador nuevo, pendiente de que David lo pruebe:** un títere con huesos. El maletín cuelga de su mano, los pies no resbalan, trepa agarrado a los travesaños con el maletín a la espalda, pone la mano en lo que toca, golpea con el mazo, apunta con el fuelle y hace sonar el diapasón. También en los combates.
+- **Gestos:** 27, en `graficos/ademanes.ts`. Al pararse mira lo que tiene cerca (se quita el gorro ante la estatua, se seca la frente ante el horno); si no hay nada, se coloca el gorro, examina el mazo, silba, se impacienta, bosteza y acaba sentado en la caja. En los combates también se entretiene si se tarda en decidir, y en el menú de inicio, mientras espera.
 - **Menú:** continuar, partida nueva, recuerdos, ajustes, pantalla completa y pausa desde cualquier pantalla.
 - **Mapa:** una hoja por barrio. Una flecha pasa de una a otra.
 - **Respuesta a los toques:** si algo no sirve, el afinador lo prueba, niega con la cabeza y lo guarda. La caja se remueve mientras tenga dentro algo que no se ha visto.
@@ -60,6 +60,7 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 
 ## Decisiones
 De David:
+- 01/01/2027: el protagonista se rehace. Señaló que el maletín flotaba, que subía escaleras sin agarrarse, que usaba el fuelle siempre en horizontal y que le faltaba detalle. Comparó el dibujado por código con uno hecho con IA y eligió el primero: «Con el tuyo, llévalo al juego». No se publica hasta que lo pruebe.
 - 26/12/2026: tras fallar en el combate 1, el gesto queda a la vista y acertar en el segundo intento suma.
 - 26/12/2026: la dirección artística es la dibujada por código, con Machinarium como referencia de tono.
 - 26/12/2026: el combate se enseña sin texto, con una mano que señala y medallones con el patrón.
@@ -88,7 +89,7 @@ Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple
 Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos turnos, y son 100 partidas.
 
 ## Comprobado
-- 300 tests: desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
+- 383 tests: el afinador no resbala al andar ni al trepar y todo gesto se puede dejar a medias; desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
 - Chromium con tamaño de móvil: un robot ha jugado el tercer barrio entero en sus dos rutas, y ha perdido y retomado los seis combates, con la versión actual y sin errores. Los dos primeros barrios los jugó enteros por tres rutas antes de las mejoras de la primera ronda de evaluación. Pantallas, combates y cinemáticas, revisados a la vista.
 
 ## Asuntos abiertos

@@ -157,6 +157,7 @@ export class Pozo extends Exploracion {
       TAMANO_CESTA / DENSIDAD,
     );
     this.children.moveBelow(this.cuerda, this.afinador);
+    this.afinador.llevado = true;
     this.children.moveAbove(this.nube, this.cesta);
     this.colocar(nivel(this.pozo.cesta));
     this.pintar();
@@ -178,8 +179,8 @@ export class Pozo extends Exploracion {
       await this.esperar(430);
     }
     this.afinador.mirarA(x);
-    this.afinador.actuar();
-    await this.esperar(200);
+    await this.afinador.actuar();
+    await this.esperar(50);
     this.pintar();
     sonido.efecto('farol');
     this.destellar(x, y - LLAMA, 200);
@@ -266,7 +267,7 @@ export class Pozo extends Exploracion {
     if (this.resuelto) {
       // Ya no hay a quién engañar.
       this.afinador.mirarA(sitio(lampara).x);
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('farol');
       this.destellar(sitio(lampara).x, sitio(lampara).y - LLAMA, 160);
       return;
@@ -276,7 +277,11 @@ export class Pozo extends Exploracion {
 
   private async subir(): Promise<void> {
     if (this.pozo.cesta === 0) {
-      await this.trepar(true, 'camara');
+      // Lo que falta, por la cuerda.
+      const { afinador } = this;
+      await afinador.colgarse(true, afinador.y - 20, 30, 5);
+      this.tweens.add({ targets: afinador, y: '-=120', duration: 800 });
+      await this.viajar('camara', 'dentro', undefined, true);
       return;
     }
     sonido.efecto('valvula');
@@ -305,7 +310,7 @@ export class Pozo extends Exploracion {
     if (accion.tipo === 'avivar') {
       const { x, y } = sitio(accion.lampara);
       this.afinador.mirarA(x);
-      this.afinador.actuar();
+      await this.afinador.actuar();
       sonido.efecto('aceite');
       if (accion.aceite && !antes.llenas.includes(accion.lampara)) await this.llenar(x, y);
       await this.esperar(260);

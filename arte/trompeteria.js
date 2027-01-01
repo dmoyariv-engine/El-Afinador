@@ -99,7 +99,7 @@ function fondoBanda(){
  for(let i=0;i<8;i++){const x=196+i*126;pieza(eli(x,558,10,6,.6),{base:'#d8a43c',...LATON,vol:.6,borde:2,tinta:1.7});halo(x,536,54,'#ffd58a',.22)}
  arco(74,500);
  // escala al palomar
- for(const x of[1128,1190]){linea([[x,-10],[x,508]],12,1,'#1d120a',false);linea([[x,-10],[x,508]],7.4,1,'#9a7040',false)}for(let y=30;y<500;y+=42)linea([[1126,y],[1192,y+rr(-2,2)]],7,1,'#7a5530',false);
+ for(const x of[1128,1190]){linea([[x,-10],[x,508]],12,1,'#1d120a',false);linea([[x,-10],[x,508]],7.4,1,'#9a7040',false)}for(let y=30;y<500;y+=31)linea([[1126,y],[1192,y+rr(-2,2)]],7,1,'#7a5530',false);
  acabar('banda')}
 
 /* ---------- El palomar ---------- */
@@ -143,7 +143,7 @@ function fondoFundicion(){
  // el banco del limador
  pieza(rec(992,420,178,18,1.6),{base:'#8a6236',...MADERA,vol:.3,borde:4,tinta:2.5});for(const x of[1004,1142])pieza(rec(x,436,18,66,1.2),{base:'#6a4826',...MADERA,borde:3,tinta:2.1});
  // escala a la torre
- for(const x of[1202,1260]){linea([[x,-10],[x,508]],12,1,'#1d120a',false);linea([[x,-10],[x,508]],7.4,1,'#77736a',false)}for(let y=20;y<500;y+=42)linea([[1200,y],[1262,y]],7,1,'#5a5650',false);
+ for(const x of[1202,1260]){linea([[x,-10],[x,508]],12,1,'#1d120a',false);linea([[x,-10],[x,508]],7.4,1,'#77736a',false)}for(let y=20;y<500;y+=31)linea([[1200,y],[1262,y]],7,1,'#5a5650',false);
  suelo();arco(40,500);
  acabar('fundicion')}
 

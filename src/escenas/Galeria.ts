@@ -120,7 +120,8 @@ export class Galeria extends Exploracion {
       ancho: 180,
       alto: 90,
       desde: TRAMPILLA.x,
-      alUsar: () => this.trepar(false, 'sotano'),
+      alUsar: () =>
+        this.trepar({ hueco: TRAMPILLA.x, pie: TRAMPILLA.y + 8, borde: TRAMPILLA.y + 15 }, 'sotano'),
       a: 'sotano',
       pasa: true,
     });
@@ -132,7 +133,7 @@ export class Galeria extends Exploracion {
       ancho: 96,
       alto: 340,
       desde: ESCALA_X,
-      alUsar: () => this.trepar(true, 'desvan'),
+      alUsar: () => this.trepar({ escala: ESCALA_X, pie: 500, travesano: 457 }, 'desvan'),
       a: 'desvan',
       pasa: true,
     });
@@ -306,7 +307,7 @@ export class Galeria extends Exploracion {
 
   private async tocarTubo(i: number): Promise<void> {
     const tubo = this.tubos[i]!;
-    this.afinador.actuar();
+    await this.afinador.golpear();
     this.vibrar(tubo);
     if (tubo.orden < 0) {
       sonido.efecto('golpeSeco');
@@ -387,7 +388,7 @@ export class Galeria extends Exploracion {
 
   private async tocarJaula(): Promise<void> {
     if (!toca(this.partida, 'jaula')) return;
-    this.afinador.actuar();
+    await this.afinador.actuar();
     this.jaula.getAt(1).destroy();
     this.progresar(completar(this.partida, 'jaula'));
     await this.recoger('fuelle', JAULA.x, JAULA.abajo + 112);
