@@ -42,7 +42,8 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 - **Combates:** cada uno con sus reglas: memoria (`logica/combate.ts`), posición (`logica/zancos.ts`), sigilo (`logica/acecho.ts`), rutas (`logica/enjambre.ts`) y presión (`logica/pulmones.ts`).
 - **Cinemáticas:** siete, en `escenas/cines/`. Se pueden saltar y volver a ver en el menú.
 - **Ambiente:** cada pantalla tiene su color, sus detalles pintados y cosas que se mueven solas: ventiladores, relojes, ropa tendida, pájaros, caracoles, goteras, hojas, un globo a lo lejos. En primer término hay siluetas desenfocadas que se apartan cuando el afinador pasa por detrás. Lo que se puede tocar se sacude y suena, sin dar pistas ni progreso.
-- **Afinador:** 19 gestos en `graficos/ademanes.ts`. Al pararse mira lo que tiene cerca (se quita el gorro ante la estatua, se seca la frente ante el horno); si no hay nada, se coloca el gorro, examina el mazo, silba, se impacienta, bosteza y acaba sentado en la caja. En los combates también se entretiene si se tarda en decidir, y en el menú de inicio, mientras espera.
+- **Afinador nuevo, pendiente de que David lo pruebe:** un títere con huesos. El maletín cuelga de su mano, los pies no resbalan, trepa agarrado a los travesaños con el maletín a la espalda, pone la mano en lo que toca, golpea con el mazo, apunta con el fuelle y hace sonar el diapasón. También en los combates.
+- **Gestos:** 27, en `graficos/ademanes.ts`. Al pararse mira lo que tiene cerca (se quita el gorro ante la estatua, se seca la frente ante el horno); si no hay nada, se coloca el gorro, examina el mazo, silba, se impacienta, bosteza y acaba sentado en la caja. En los combates también se entretiene si se tarda en decidir, y en el menú de inicio, mientras espera.
 - **Menú:** continuar, partida nueva, recuerdos, ajustes, pantalla completa y pausa desde cualquier pantalla.
 - **Mapa:** una hoja por barrio. Una flecha pasa de una a otra.
 - **Pistas:** al tocar al afinador. La mano solo aparece sola tras unos 22 segundos sin avanzar y 5 sin tocar nada. Salen del buscador de soluciones (`logica/busqueda.ts`), así que valen desde cualquier estado del puzle o del combate.
@@ -55,6 +56,7 @@ Se ha leído así: habilidades son maneras nuevas de actuar, sin niveles ni punt
 
 ## Decisiones
 De David:
+- 01/01/2027: el protagonista se rehace. Señaló que el maletín flotaba, que subía escaleras sin agarrarse, que usaba el fuelle siempre en horizontal y que le faltaba detalle. Comparó el dibujado por código con uno hecho con IA y eligió el primero: «Con el tuyo, llévalo al juego». No se publica hasta que lo pruebe.
 - 26/12/2026: tras fallar en el combate 1, el gesto queda a la vista y acertar en el segundo intento suma.
 - 26/12/2026: la dirección artística es la dibujada por código, con Machinarium como referencia de tono.
 - 26/12/2026: el combate se enseña sin texto, con una mano que señala y medallones con el patrón.
@@ -83,11 +85,10 @@ Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple
 Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos turnos, y son 100 partidas.
 
 ## Comprobado
-- 235 tests: desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
+- 379 tests: el afinador no resbala al andar ni al trepar y todo gesto se puede dejar a medias; desde cualquier estado alcanzable se puede terminar, todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino.
 - Chromium con tamaño de móvil: un robot ha jugado los dos barrios enteros tocando la pantalla, por tres rutas que cubren todas las opciones de las seis decisiones, sin errores. Pantallas, combates y cinemáticas, revisados a la vista.
 
 ## Asuntos abiertos
-- **Protagonista nuevo, por aprobar.** El 01/01/2027 David señaló que el maletín flota, que sube escaleras sin agarrarse, que usa el fuelle siempre en horizontal y que le falta detalle. En `muestras/protagonista/` hay una propuesta que se puede tocar. No está en el juego: falta que David la apruebe.
 - **Escuchar es prescindible en el combate 1.** Se gana siempre memorizando lo que revela cada respuesta. Las reglas son del encargo original: solo se cambian si David quiere.
 
 ## Sin comprobar

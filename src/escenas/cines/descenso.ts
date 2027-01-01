@@ -25,6 +25,7 @@ function montarCesta(
 ): Phaser.GameObjects.Container {
   const cuerda = cine.add.rectangle(0, -150, 6, 1700, 0x9a7a48).setOrigin(0.5, 1);
   const afinador = new Afinador(cine, 0, -34).setScale(0.9);
+  afinador.llevado = true;
   const cesta = cine.poner(0, 0, 'cesta');
   return cine.meter(cine.add.container(x, y, [cuerda, afinador, cesta]).setScale(tamano));
 }

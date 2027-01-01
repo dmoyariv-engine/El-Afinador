@@ -324,15 +324,16 @@ export abstract class Exploracion extends Phaser.Scene {
       if (hecho(this.partida, 'cobijo')) this.enjambre.cobijar();
     }
     // El maletín lo lleva pegado a las piernas: de cintura para abajo se toca la caja, y de ahí arriba, a él.
-    this.zonaCaja = zonaTactil(this, entrada, CAMINO - 40, 112, 96).on(
+    this.zonaCaja = zonaTactil(this, entrada, CAMINO - 32, 112, 96).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.tocarCaja(),
     );
     // De lejos, la caja es tan pequeña que solo estorbaría al dedo.
     const conCaja = this.escala >= 0.7;
     if (!conCaja) this.zonaCaja.disableInteractive();
-    this.cintura = conCaja ? 88 : 5;
-    const alto = Math.max(96, 170 * this.escala - this.cintura);
+    this.cintura = conCaja ? 80 * Math.min(1, this.escala) : 5;
+    // No más arriba: detrás de él puede haber algo que tocar.
+    const alto = 96;
     this.zonaAfinador = zonaTactil(this, entrada, CAMINO - this.cintura - alto / 2, 104, alto).on(
       Phaser.Input.Events.POINTER_UP,
       () => this.pedirPista(),
@@ -386,7 +387,7 @@ export abstract class Exploracion extends Phaser.Scene {
   override update(_tiempo: number, delta: number): void {
     const { x, y } = this.afinador;
     this.zonaAfinador.setPosition(x, y - this.cintura - this.zonaAfinador.height / 2);
-    this.zonaCaja.setPosition((x + this.afinador.sitioCaja.x) / 2, y - 40);
+    this.zonaCaja.setPosition((x + this.afinador.sitioCaja.x) / 2, y - 32);
     this.companeros.forEach((criatura, i) => this.seguir(criatura, COLA + i * FILA, delta));
     this.enjambre?.rondar(this.antojo ?? x, y - 150 * this.escala, delta);
     this.colocarZonas();

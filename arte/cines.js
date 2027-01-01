@@ -110,7 +110,7 @@ const capsula=llena=>()=>{pieza(rec(-46,-150,92,132,1.4),{base:'#3a3a32',tex:[['
 // Hilo rojo con un retal en la punta. Origen en el retal.
 function hilo(){linea([[0,-10],[14,-110],[-12,-240],[10,-380],[-4,-520]],3.4,1,'#a5321f');jiron();linea([[10,8],[34,18],[26,34],[52,40]],2.6,1,'#a5321f')}
 // El afinador, sentado a su mesa y de perfil. mira: levanta el retal junto a su bufanda. Origen bajo el taburete.
-const sentado=mira=>()=>{c.scale(-1,1);for(const x of[-22,16])linea([[x*.6,-44],[x,0]],6,1,'#3a2614',false);pieza(rec(-30,-52,56,11,1),{base:'#7a5530',tex:[['vetaH',1]],borde:3,tinta:2});
+const sentado=mira=>()=>{c.scale(-1,1);for(const x of[-22,16])linea([[x*.6,-44],[x*1.2,60]],6,1,'#3a2614',false);linea([[-20,16],[15,16]],5,1,'#3a2614',false);pieza(rec(-30,-52,56,11,1),{base:'#7a5530',tex:[['vetaH',1]],borde:3,tinta:2});
  c.translate(0,-27);c.scale(1.05,1.05);const sienta={hy:10,p0x:17,p0y:12,p1x:23,p1y:11,tr:.05};
  if(mira){afinadorPuesto({...sienta,m0x:20,m0y:-34,m1x:31,m1y:-74,ojx:1,ojy:.2,cej:1,cb:.04},{maletin:'suelo',sueloX:9999,boca:'oh',libre:[true,false]});c.save();c.translate(36,-76);c.scale(.58,.58);jiron();c.restore()}
  else afinadorPuesto({...sienta,tr:.2,m0x:26,m0y:-36,m1x:33,m1y:-40,ojx:.8,ojy:1,cb:.2},{maletin:'suelo',sueloX:9999,libre:[false,false]})};

@@ -77,7 +77,7 @@ Phaser, TypeScript estricto, Vite y Vitest. Resolución base 1280x720.
 | `src/datos/` | Gestos, criaturas, objetos, mapa, decisiones y pistas |
 | `src/logica/` | Reglas puras. Solo importa de `logica/` y `datos/` (lo vigila `tests/arquitectura.test.ts`) |
 | `src/escenas/` | Pantallas de Phaser: traducen toques a acciones y eventos a animaciones. Sin reglas. Las de la aventura extienden `Exploracion` y los combates, `Duelo`. `Cine` proyecta los guiones de `cines/` |
-| `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`), su sitio en las hojas (`hojas.json`) y su animación. Sustituibles sin tocar la lógica |
+| `src/graficos/` | Piezas dibujadas (`imagenes/`), sus orígenes (`piezas.json`), su sitio en las hojas (`hojas.json`) y su animación. Sustituibles sin tocar la lógica. El afinador va aparte: `titere` (huesos y física), `actor` (andar, saltar, trepar), `maneras` (lo que hace con las manos), `ademanes` (gestos) y `Afinador` (los dibujos en la escena) |
 | `src/audio/` | Sonido sintetizado con Web Audio, sin archivos externos: `motor` (timbres, eco), `efectos`, `partituras`, `entornos` (lo que se oye en cada pantalla) y `Musico`, que las toca más o menos rotas |
 | `src/movil/` | Giro, pantalla completa, zonas táctiles, bloqueo de gestos del navegador, ajustes, guardado, `red` (cortes y juego sin conexión) y `averias` (un fallo reinicia la pantalla, no el juego) |
 | `simulador/` | Estrategias y partidas simuladas |
@@ -91,6 +91,8 @@ La aventura es abierta: `Partida` guarda la pantalla, los hechos ocurridos, las 
 
 Los objetos opcionales son `HALLAZGOS`, no hechos: así no multiplican los estados. La solución de siempre de cada puzle tiene que funcionar sin ellos, sin compañeros y sin habilidades.
 
+El afinador se mueve con lo que lo mueve la escena: los pies salen de su `x` y su `y`. Lo que hace con las manos se espera con `await`, porque termina justo al tocar: `actuar` (pone la mano en lo último en lo que se ha fijado), `golpear` (con el mazo), `soplar` (devuelve de dónde sale el aire) y `sonarDiapason`. Antes, `fijarse` o `atender` dicen dónde está la cosa; los `objeto` lo hacen solos. Si algo lo lleva en volandas, `llevado = true`. Para subir, bajar o meterse por un hueco, `trepar` con una `Via`: la escala pintada tiene que coincidir con sus travesaños. `tests/afinador.test.ts` vigila que los pies y las manos no resbalen y que todo gesto se pueda dejar a medias.
+
 En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una habilidad o un compañero, e `interesa` marca dónde pueden ayudar: el compañero lo mira y salta. `mandar` y `licenciar` mueven a un compañero, `alQuedarse` responde a Quieto y `ponerAtajo` da un botón a lo que sirve en las pantallas que se ven de lejos. Para señalar un botón fijo hay que usar su `sitio`.
 
 ## Arte
@@ -98,6 +100,7 @@ En `Exploracion`, `con` dice qué pasa al usar en un objeto una herramienta, una
 - Las imágenes salen de `arte/*.js`: cada pieza se declara en `arte/exportar.js` con su caja y su origen, que es su punto de giro. No editar a mano `src/graficos/imagenes/`, `piezas.json` ni `hojas.json`.
 - Los fondos y las capas grandes (`esLamina` en `arte/exportar.js`) van sueltos y cada escena declara los suyos. Las demás piezas van juntas en `hoja_N.webp`, repartidas por grupos (`arte/grupos.cjs` mira qué archivos nombran cada una): `comun` está siempre en memoria y cada barrio carga el suyo. Colocarlas siempre con `pieza`, `cambiarPieza` y `particulas`.
 - Tras cambiar un dibujo: `node arte/generar.cjs` (necesita Playwright) y subir también las imágenes.
+- Las piezas del afinador están en `arte/protagonista.js`. Para dibujarlo quieto en una viñeta, `afinadorEn` con su postura: usa los mismos huesos que el juego.
 - Los fondos terminan con `acabar(zona)`: da a la pantalla su color (`ZONA`, en `arte/detalles.js`), le pinta encima los detalles de `arte/escenas.js` y la cierra con penumbra. `arte/detalles.js` es el catálogo de plantas y objetos; `arte/ambiente.js`, lo que se mueve y el primer término.
 - Todos los archivos de `arte/` comparten un único ámbito: un nombre repetido pisa al anterior sin avisar, y también una pieza repetida en `PIEZAS`.
 - Las escenas trabajan en 1280x720; el lienzo y las imágenes tienen 1,5 píxeles por unidad (`DENSIDAD`). Toda escena llama a `encuadrar`.

@@ -141,8 +141,7 @@ async function sombra(cine: Cine): Promise<void> {
     cine.meter(cine.add.rectangle(VENTANA.x, VENTANA.y, 236, 276, 0x1a120d));
     luz = cine.add.rectangle(VENTANA.x, VENTANA.y, 212, 252, 0xc8743a, 0.12);
     cine.meter(luz);
-    eco = new Afinador(cine, VENTANA.x, VENTANA.y + 122).setScale(-0.95, 0.95);
-    oscurecer(eco);
+    eco = new Afinador(cine, VENTANA.x, VENTANA.y + 122).setScale(-0.95, 0.95).oscurecer(0x120a08);
     eco.setAlpha(0);
     cine.meter(eco);
     // Persianas: solo se ve lo que cabe entre lama y lama.
@@ -181,12 +180,4 @@ async function sombra(cine: Cine): Promise<void> {
   }
   await afinador.hacer('susto');
   await cine.esperar(500);
-}
-
-/** Lo deja en silueta. */
-function oscurecer(quien: Phaser.GameObjects.Container): void {
-  for (const parte of quien.list) {
-    if (parte.type === 'Container') oscurecer(parte as Phaser.GameObjects.Container);
-    else if (parte.type === 'Image') (parte as Phaser.GameObjects.Image).setTint(0x120a08);
-  }
 }

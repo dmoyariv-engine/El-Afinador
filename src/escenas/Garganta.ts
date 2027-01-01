@@ -421,7 +421,7 @@ export class Garganta extends Exploracion {
     const { afinador } = this;
     await afinador.colgarse(y < afinador.y, TRAVESANO, 26, 16);
     const desde = afinador.y;
-    await this.durante(860, (t) => afinador.setPosition(PULPITO.x, desde + (y - desde) * t));
+    await this.durante(1050, (t) => afinador.setPosition(PULPITO.x, desde + (y - desde) * t));
     void afinador.descolgarse();
   }
 

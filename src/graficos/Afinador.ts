@@ -75,6 +75,8 @@ export class Afinador extends Phaser.GameObjects.Container {
   private readonly imagenes: { readonly imagen: Phaser.GameObjects.Image; nombre: string }[] = [];
   private readonly habilidades: Habilidad[] = [];
   private util: Util | null = null;
+  /** De qué color se ve entero, si solo se ve su silueta. */
+  private silueta: number | null = null;
   private blanco: Blanco | null = null;
   private antes: { x: number; y: number } | null = null;
 
@@ -135,7 +137,7 @@ export class Afinador extends Phaser.GameObjects.Container {
         .setPosition(x + ox, y + oy)
         .setRotation(angulo)
         .setScale(sx * escala, sy * escala)
-        .setTint(lejos ? SOMBRA : 0xffffff);
+        .setTint(this.silueta ?? (lejos ? SOMBRA : 0xffffff));
     }
     for (let i = piezas.length; i < imagenes.length; i++) imagenes[i]!.imagen.setVisible(false);
   }
@@ -206,6 +208,12 @@ export class Afinador extends Phaser.GameObjects.Container {
   /** Alguien o algo lo lleva: aunque suba o baje, no está saltando. */
   set llevado(lo: boolean) {
     this.actor.llevado = lo;
+  }
+
+  /** Lo deja en silueta. */
+  oscurecer(color: number): this {
+    this.silueta = color;
+    return this;
   }
 
   /** Enseña el diapasón asomando del bolsillo. */
