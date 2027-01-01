@@ -414,8 +414,15 @@ export abstract class Exploracion extends Phaser.Scene {
 
   /** Escribe a qué se va ahora. */
   private recordarMeta(): void {
-    this.metaDicha = metas(this.partida).ahora;
-    this.rotulos.buscar(this.metaDicha);
+    const { ahora, aqui } = metas(this.partida);
+    this.metaDicha = aqui ?? ahora;
+    this.rotulos.buscar(aqui ? 'aqui' : 'ahora', this.metaDicha);
+  }
+
+  /** La meta que tocaría enseñar ya no es la que se enseñó. */
+  private cambiaLaMeta(): boolean {
+    const { ahora, aqui } = metas(this.partida);
+    return (aqui ?? ahora) !== this.metaDicha;
   }
 
   /** Los compañeros aparecen ya en fila, y no todos en el mismo sitio. */
@@ -1041,9 +1048,9 @@ export abstract class Exploracion extends Phaser.Scene {
     guardarPartida(partida);
     this.afinador.expresar('feliz', 1300);
     // Si con esto se pasa a otra cosa, se dice en cuanto se haya visto lo que acaba de ocurrir.
-    if (metas(partida).ahora === this.metaDicha) return;
+    if (!this.cambiaLaMeta()) return;
     this.time.delayedCall(ANTES_DE_LA_META, () => {
-      if (metas(this.partida).ahora !== this.metaDicha) this.recordarMeta();
+      if (this.cambiaLaMeta()) this.recordarMeta();
     });
   }
 

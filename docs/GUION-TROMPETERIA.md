@@ -25,7 +25,7 @@ Hay tres recados de vuelta: el molde está en el **taller**, encima de la cajone
 | --- | --- | --- |
 | **Fuera** | Al salir por la compuerta | La fachada del órgano, enorme. La Maestra tapó las trompetas con trapos de su capa; el grito de Trompetón los hace saltar |
 | **Heraldo** | Al afinarlo | La nota limpia de cada mañana, el cachorro que se encoge al oírla y la Maestra que se lleva la lengüeta de noche. No parece contenta |
-| **Puentes** | Al ponerle la nueva | Las trompetas se tienden de barrio a barrio y la gente cruza. Tras una persiana, una silueta igual que el afinador le devuelve el saludo un momento después |
+| **Puentes** | Al ponerle la nueva | Trompetón recupera la voz. Las trompetas se tienden de barrio a barrio y la gente cruza. Tras una persiana, una silueta igual que el afinador le devuelve el saludo un momento después. Abajo, el cachorro también ha oído el toque y se revuelve |
 
 ## El monstruo, antes de su combate
 Se le oye al entrar en la muralla, se le ve gritar al fondo del patio de armas y se le hace correr por el bastión para que tire un muro.

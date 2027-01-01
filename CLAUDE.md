@@ -89,7 +89,7 @@ Cada combate es una función: con un estado y una acción devuelve el estado nue
 Todo lo escrito de la historia está en `datos/textos.ts`, y se dibuja con `escribir` (`graficos/letra.ts`), que lleva la letra del juego dentro. `tests/textos.test.ts` vigila que cada frase sea corta y que no falte ninguna.
 - **Cinemáticas:** en un guion de `cines/`, `decir` pone una frase y `montar` encadena planos.
 - **Decisiones:** `elegir` o `confirmar` (`graficos/Eleccion.ts`) enseñan qué se gana y qué se pierde. Después, `contar([`decision_opcion`])` proyecta lo que se ha provocado. Una decisión nueva necesita su texto en `DILEMAS`, su viñeta y una cinemática por opción.
-- **Lo que se busca:** cada hecho necesario está en una de las `METAS`. `logica/historia.ts` dice cuál toca, lo que se sabe y lo decidido; lo enseñan la tira de arriba (`graficos/Rotulos.ts`) y la `Libreta`.
+- **Lo que se busca:** cada hecho necesario está en una de las `METAS`. `logica/historia.ts` dice cuál toca (`ahora`, que no cambia hasta acabarla, y `aqui`, si en la pantalla se puede hacer otra), lo que se sabe y lo decidido; lo enseñan la tira de arriba (`graficos/Rotulos.ts`) y la `Libreta`.
 - **Combates:** `graficos/Presentacion.ts` cuenta quién es la criatura y qué hay que hacer, con `PRESENTACION`.
 
 `graficos/Ambiente.ts` da vida a cada pantalla con los datos de `ambientes.ts`: lo que se mueve solo, el primer término y las curiosidades ante las que reacciona el afinador. Es adorno: no da pistas, no guarda nada y sus zonas táctiles van por debajo de las de los puzles. Los gestos están en `ademanes.ts` y `Exploracion` decide cuándo.

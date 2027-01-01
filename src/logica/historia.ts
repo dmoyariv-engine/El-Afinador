@@ -3,34 +3,39 @@ import { FAVORES, METAS, MISIONES, SABIDO, SIN_METAS, textoDe } from '../datos/t
 import { hecho, lugarDe, pendientes, toca, type Partida } from './partida';
 
 export interface Metas {
-  /** A qué se va ahora: lo que se pueda hacer donde está; si no, lo que esté a medias; si no, lo primero. */
+  /** A qué se va. No cambia hasta acabarlo: lo último que se ha empezado o, si no hay nada a medias, lo primero. */
   readonly ahora: string;
+  /** Lo que se puede hacer donde está, si es otra cosa. */
+  readonly aqui: string | null;
   /** Lo demás que ya está abierto, en sitios que conoce. */
   readonly tambien: readonly string[];
   /** Lo que no hace falta, pero alguien ha pedido. */
   readonly favores: readonly string[];
 }
 
-/** Varias criaturas dan nombre a dos cosas: haberlas afinado y lo que se decidió después. */
-const hecha = (partida: Partida, cual: Hecho | Decision): boolean =>
-  (partida.hechos as readonly string[]).includes(cual) || !!partida[cual as Decision];
+/** Cuándo se hizo lo último de una meta: -1 si no está empezada. */
+const empezada = ({ hechos }: Partida, cosas: readonly string[]): number =>
+  Math.max(...cosas.map((cual) => (hechos as readonly string[]).indexOf(cual)));
 
 export function metas(partida: Partida): Metas {
   const faltan = pendientes(partida);
-  const aqui = (cual: Hecho | Decision): boolean => lugarDe(partida, cual) === partida.pantalla;
   const conocida = (cual: Hecho | Decision): boolean =>
     partida.visitadas.includes(lugarDe(partida, cual));
   const abiertas = METAS.map(({ texto, cosas }) => ({
     texto,
     quedan: cosas.filter((cual) => faltan.includes(cual)),
-    empezada: cosas.some((cual) => hecha(partida, cual)),
+    desde: empezada(partida, cosas),
   })).filter(({ quedan }) => quedan.length > 0);
-  const ahora =
-    abiertas.find(({ quedan }) => quedan.some(aqui)) ??
-    abiertas.find(({ empezada }) => empezada) ??
-    abiertas[0];
+  const ahora = abiertas.reduce<(typeof abiertas)[number] | undefined>(
+    (mejor, meta) => (mejor && mejor.desde >= meta.desde ? mejor : meta),
+    undefined,
+  );
+  const aqui = abiertas.filter(({ quedan }) =>
+    quedan.some((cual) => lugarDe(partida, cual) === partida.pantalla),
+  );
   return {
     ahora: ahora?.texto ?? SIN_METAS,
+    aqui: ahora && aqui.length && !aqui.includes(ahora) ? aqui[0]!.texto : null,
     tambien: abiertas
       .filter((meta) => meta !== ahora && meta.quedan.some(conocida))
       .map(({ texto }) => texto),

@@ -32,7 +32,6 @@ const FRAGUA = { x: 836, tamano: 0.75, boca: 1010 };
 const PASO_CORTADO = 500;
 const MARCAS = { x: 432, y: 492 };
 const MOLDE = { x: 268, y: 268 };
-const TELA_MURAL = { x: 782, y: 112 };
 /** Notas pintadas en lo alto del mural: cada una es una campana del desván. */
 const NOTAS_X = [545, 621];
 /** Un hueco que suena a hueco, detrás del zócalo. */
@@ -45,7 +44,6 @@ export class Taller extends Exploracion {
   private decorado!: Decorado;
   private carcoma!: Criatura;
   private zonaCarcoma: Phaser.GameObjects.Zone | null = null;
-  private telaMural!: Phaser.GameObjects.Image;
   private ronquido = 0;
   private tablon!: Phaser.GameObjects.Image;
   private hierro!: Phaser.GameObjects.Container;
@@ -59,7 +57,6 @@ export class Taller extends Exploracion {
     this.zonaCarcoma = null;
     this.decorado = montarTaller(this, this.partida);
     pieza(this, MARCAS.x, MARCAS.y, 'marcas');
-    this.telaMural = pieza(this, TELA_MURAL.x, TELA_MURAL.y, 'mural_tela');
     this.tablon = pieza(this, PARED.x, PARED.y, 'tablon_hueco');
     if (this.partida.hallazgos.includes('aceite')) this.tablon.setAngle(74).setY(PARED.y + 26);
     this.ponerHierro();
@@ -442,13 +439,13 @@ export class Taller extends Exploracion {
     await this.afinador.actuar();
     sonido.efecto('tela');
     this.tweens.add({
-      targets: this.telaMural,
+      targets: this.decorado.telaMural,
       scaleX: 1.04 / DENSIDAD,
       angle: { from: -1.4, to: 1.4 },
       duration: 90,
       yoyo: true,
       repeat: 3,
-      onComplete: () => this.telaMural.setAngle(0).setScale(1 / DENSIDAD),
+      onComplete: () => this.decorado.telaMural.setAngle(0).setScale(1 / DENSIDAD),
     });
     await this.esperar(900);
   }

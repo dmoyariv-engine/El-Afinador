@@ -29,8 +29,8 @@ curtiduría ─── plaza ─── entonadores             │
 | Recuerdo | Cuándo | Qué cuenta |
 | --- | --- | --- |
 | **Descenso** | Al llegar abajo del pozo | A mitad de camino, la Maestra se esconde al ver pasar la cesta. Le queda muy poca capa y lleva una lechera tapada. Después se abre el barrio, dormido sobre un suelo que respira |
-| **Siesta** | Al afinar a Bostezo | Lo que él recuerda: el afinador de niño dormido en su barriga mientras la Maestra baja, muy abajo, a dar de cenar a un cachorro. La sombra del cachorro ya es más grande que él |
-| **Suelo** | Al tirar de la palanca | El suelo abre los ojos y se levanta. Cambia según se quede o se vaya. Abajo, el aullido suena más fuerte |
+| **Siesta** | Al afinar a Bostezo | Lo que él recuerda: el afinador de niño dormido en su barriga mientras la Maestra baja, muy abajo, a dar leche a un cachorro de lobo. La sombra del cachorro ya es más grande que él |
+| **Suelo** | Al tirar de la palanca | El suelo abre los ojos y se levanta. Cambia según se quede o se vaya. Abajo asoma la cabeza del cachorro, ya enorme, y se encoge con cada nota. El afinador cae en la cuenta de que las ha despertado él, y de por qué la Maestra huye |
 
 ## Los monstruos, antes de su combate
 - **Las Polillas** se comen la cuerda del pozo, tapan una alcoba haciéndose pasar por cortina y apagan el farol en la mina.

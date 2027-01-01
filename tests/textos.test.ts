@@ -24,7 +24,6 @@ import {
   nuevaPartida,
   OPCIONALES,
   pendientes,
-  type Partida,
 } from '../src/logica/partida';
 import { todas } from './util/partidas';
 
@@ -106,24 +105,38 @@ describe('lo que se busca', () => {
     }
   });
 
-  it('prefiere lo que se pueda hacer donde está', () => {
-    const dosCaminos = INICIO.find(
-      (p) => hecho(p, 'galeria') && hecho(p, 'farola') && !hecho(p, 'balanza'),
-    )!;
-    for (const cual of pendientes(dosCaminos)) {
-      const aqui: Partida = { ...dosCaminos, pantalla: lugarDe(dosCaminos, cual) };
-      const meta = METAS.find(({ texto }) => texto === metas(aqui).ahora)!;
-      expect(meta.cosas.some((otra) => lugarDe(aqui, otra) === aqui.pantalla)).toBe(true);
+  it('no salta: sigue siendo la misma en todas las pantallas', () => {
+    for (const partida of [...INICIO, ...SEGUNDO, ...TERCERO]) {
+      const { ahora } = metas(partida);
+      for (const pantalla of partida.visitadas) {
+        expect(metas({ ...partida, pantalla }).ahora).toBe(ahora);
+      }
     }
   });
 
-  it('si aquí no hay nada, sigue con lo que esté a medias', () => {
+  it('si donde está puede hacer otra cosa, lo dice aparte', () => {
+    for (const partida of [...INICIO, ...SEGUNDO, ...TERCERO]) {
+      const faltan = pendientes(partida).filter((cual) => !OPCIONALES.includes(cual as never));
+      for (const pantalla of new Set(faltan.map((cual) => lugarDe(partida, cual)))) {
+        const alli = { ...partida, pantalla };
+        const { ahora, aqui, tambien } = metas(alli);
+        const meta = METAS.find(({ texto }) => texto === (aqui ?? ahora))!;
+        expect(
+          meta.cosas.some((cual) => faltan.includes(cual) && lugarDe(alli, cual) === pantalla),
+          `${pantalla}: ${faltan.join()}`,
+        ).toBe(true);
+        if (aqui && partida.visitadas.includes(pantalla)) expect(tambien).toContain(aqui);
+      }
+    }
+  });
+
+  it('sigue con lo último que se ha empezado, mientras se pueda', () => {
     const conMetal = TERCERO.find(
       (p) => p.metal && !hecho(p, 'molde') && !hecho(p, 'senal') && hecho(p, 'desfile'),
     )!;
-    const caldera = INICIO.find((p) => hecho(p, 'caldera') && hecho(p, 'farola') && !p.vapor)!;
+    const caldera = INICIO.find((p) => p.hechos.at(-1) === 'caldera' && hecho(p, 'farola'))!;
     expect(metas({ ...caldera, pantalla: 'llegada' }).ahora).toContain('caldera');
-    expect(metas({ ...conMetal, pantalla: 'taller' }).ahora).toContain('molde');
+    expect(metas({ ...conMetal, pantalla: 'taller' }).aqui).toContain('molde');
   });
 
   it('no repite la de ahora entre las demás, ni cuenta lo de sitios que no conoce', () => {

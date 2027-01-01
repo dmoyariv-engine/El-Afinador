@@ -77,9 +77,10 @@ async function debajo(cine: Cine): Promise<void> {
   await cine.plano(() => {
     cine.poner(0, 0, 'fondo_abismo');
     cine.meter(cine.add.rectangle(640, 1010, 460, 14, 0x2a1b0e));
-    cachorro = cine.poner(730, 1004, 'cachorro_si', 0.95).setTint(0xb9a8c8);
-    maestra = cine.poner(530, 1004, 'maestra_corta', 0.95);
-    cine.encuadre({ y: 940, zoom: 1.5 }, { x: 650, y: 960, zoom: 1.9 }, 4200);
+    cachorro = cine.poner(790, 1004, 'cachorro_si', 1.05).setTint(0xdccfe8);
+    // Aún lleva la capa entera: esto fue antes de la noche en que se marchó.
+    maestra = cine.poner(530, 1004, 'maestra', 0.95);
+    cine.encuadre({ y: 940, zoom: 1.5 }, { x: 680, y: 960, zoom: 1.9 }, 4200);
   });
   await cine.decir(RELATO.heraldo.debajo);
   await cine.esperar(500);
@@ -96,10 +97,10 @@ async function debajo(cine: Cine): Promise<void> {
     });
     await cine.esperar(330);
     sonido.efecto('aullidito');
-    cine.onda(720, 930, MORADO, 5, 800);
+    cine.onda(770, 930, MORADO, 5, 800);
     if (i === 1) {
       // Ella le tapa las orejas con lo que tiene a mano.
-      cine.tweens.add({ targets: maestra, x: 640, angle: 8, duration: 420, ease: 'Sine.out' });
+      cine.tweens.add({ targets: maestra, x: 620, angle: 8, duration: 420, ease: 'Sine.out' });
       sonido.efecto('tela');
     }
     await cine.esperar(420);

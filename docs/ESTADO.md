@@ -15,8 +15,9 @@ Se ha leído así: se aplica al comienzo y a los tres barrios hechos, y vale par
 - **Una frase por plano** en las demás cinemáticas.
 - **Decisiones:** la pregunta, qué se gana y qué se pierde con cada opción, y una cinemática por opción con lo que ha provocado. Son 17.
 - **Criaturas:** quién es cada una, qué le ha pasado y qué hay que hacer, antes de su combate.
-- **A qué se va:** una tira al entrar en cada pantalla y cuando cambia.
+- **A qué se va:** una tira al entrar en cada pantalla y cuando cambia. «Ahora» no salta: sigue hasta acabarlo. Si en la pantalla hay otra cosa que hacer, lo dice «Aquí».
 - **Libreta:** lo que se busca, lo que se sabe y lo que se ha decidido.
+- **Leído por alguien que no conocía la historia:** la entiende, y el giro del cachorro funciona. Lo que no quedaba claro está corregido (`docs/EVALUACIONES.md`, ronda 2).
 
 ## Encargo de la versión final (David, 28/12/2026)
 «Me gusta. Continúa con el juego hasta tener la versión final. Si consideras que necesita alguna mejora o cambio, siéntete libre de hacerlo.» Pide además que otros Claude lo evalúen en hilos nuevos y sin sesgo, que propongan mejoras y que se actúe en consecuencia, una y otra vez, hasta tener una versión terminada que enseñarle. Sustituye a esperar su aprobación entre bloques. No dice que se publique: `main` se queda como está.
@@ -103,7 +104,7 @@ Objetivo: menos del 15 % jugando al azar y más del 90 % jugando bien. Se cumple
 Al azar y en Carcoma son 1.000 partidas. En los demás, jugar bien es pensar dos turnos, y son 100 partidas.
 
 ## Comprobado
-- 396 tests: desde cualquier estado alcanzable se puede terminar y hay una meta escrita que se puede cumplir ya; todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino; ningún texto se pasa de largo; el afinador no resbala y todo gesto se puede dejar a medias.
+- 397 tests: desde cualquier estado alcanzable se puede terminar y hay una meta escrita que se puede cumplir ya; todos los puzles y combates tienen solución, la de siempre vale sin ayuda y ninguna ayuda alarga el camino; ningún texto se pasa de largo; el afinador no resbala y todo gesto se puede dejar a medias.
 - Chromium con tamaño de móvil: el robot ha jugado los tres barrios enteros por dos rutas (con todos en su casa y con todos de viaje), desde el menú, sin errores. También ha perdido y retomado los seis combates, y ha abierto la libreta en las 24 pantallas. Cinemáticas, decisiones, fichas y libreta, revisadas a la vista.
 
 ## Asuntos abiertos

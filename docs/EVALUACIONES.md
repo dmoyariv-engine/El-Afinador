@@ -44,3 +44,20 @@ Jugó los dos primeros barrios de principio a fin, solo con toques.
 | Quieto lo resuelve todo en los combates | Hecho: no sale dos turnos seguidos, y el botón dice cuándo protege |
 | Los balancines de la pasarela, largos y lentos | En parte: todo se mueve un tercio más deprisa. El puzle es el mismo |
 | Varias partidas guardadas | Pendiente: se verá en el repaso final |
+
+## Ronda 2 (01/01/2027), sobre si se entiende la historia
+Alguien que no la conocía leyó 148 capturas en orden, de la cinemática de inicio al final del tercer barrio. Con las dos primeras hojas ya sabía quién es el afinador, qué pasó y qué busca; al final cuenta la historia entera sin errores. Lo que no le quedó claro:
+
+| Propuesta | Qué se ha hecho |
+| --- | --- |
+| Nadie dice por qué la Maestra huye, ni el juego reconoce que afinar hace daño al cachorro | Hecho: un plano nuevo al final del segundo barrio, con el afinador solo. Lo recogen la libreta, lo que se busca y la decisión sobre Trompetón |
+| El cachorro parece un gato, cambia de tamaño y a veces no se le ve | Hecho: es un lobezno, y de mayor se le ve la cabeza cada vez que se habla de él. En el recuerdo de Trompetón, la Maestra lleva aún la capa entera |
+| «El pequeño de la venda» que nadie presenta | Era una lechera tapada con un paño. Ahora es de lata, con una gota de leche, y la frase la nombra |
+| «Ahora» va y vuelve entre dos tareas | Hecho: no cambia hasta acabarla. Lo que se puede hacer en otra pantalla sale como «Aquí» |
+| Para qué las telas del nido y para qué despertar a Bostezo | Hecho: lo dicen la presentación de la Guardiana, las metas y el Regidor |
+| ¿Trompetón grita porque perdió la cabeza o porque le quitaron la voz? | Hecho: siempre se cuenta que le falta la voz |
+| No se ve cuándo la recupera | Hecho: el plano ya estaba, pero sin frase |
+| La tela del mural está unas veces sí y otras no | Hecho: está también en el combate y en las cinemáticas |
+| No vi sonar la alarma del patio | En parte: la cinemática recuerda que sigue ahí. El aviso se nota en el combate |
+| El afinador parece tan mayor como la Maestra | Sin tocar: es el diseño aprobado. La frase dice ahora que han pasado muchos años |
+| Quién mandó el hilo y quién imita al afinador | A propósito: se cuenta en los barrios que faltan |

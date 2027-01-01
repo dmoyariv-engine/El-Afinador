@@ -16,7 +16,14 @@ const GENTE: readonly NombrePieza[] = ['paseante_a', 'paseante_b', 'paseante_c']
  */
 export const puentes: Guion = {
   grupo: 'barrio3',
-  fondos: ['fondo_bastion', 'fondo_fuera', 'fondo_ciudad', 'ciudad_luces_a', 'fondo_abismo'],
+  fondos: [
+    'fondo_bastion',
+    'fondo_fuera',
+    'fondo_ciudad',
+    'ciudad_luces_a',
+    'fondo_abismo',
+    'lobo_cabeza',
+  ],
   async contar(cine) {
     await toque(cine);
     await giran(cine);
@@ -33,8 +40,9 @@ async function toque(cine: Cine): Promise<void> {
     cine.meter(trompeton);
     cine.encuadre({ x: 640, y: 480, zoom: 1.5 }, { x: 640, y: 430, zoom: 1.9 }, 3000);
   }, 700);
+  await cine.decir(RELATO.puentes.voz);
   trompeton.mirar('derecha');
-  await cine.esperar(500);
+  await cine.esperar(700);
   trompeton.hinchar(0.24, 700);
   await cine.esperar(720);
   trompeton.hinchar(-0.05, 1400);
@@ -173,8 +181,7 @@ async function sombra(cine: Cine): Promise<void> {
   void eco.hacer('gorro');
   sonido.efecto('escuchar');
   await cine.esperar(1400);
-  await cine.decir(RELATO.puentes.abajo);
-  // Muy abajo, algo más grande que todo lo que han afinado hasta ahora se da la vuelta.
+  // Muy abajo, algo más grande que todo lo que han afinado hasta ahora también ha oído el toque.
   cine.tweens.add({ targets: luz, fillAlpha: 0.05, duration: 140 });
   eco.setAlpha(0);
   sonido.efecto('aullido');
@@ -184,5 +191,27 @@ async function sombra(cine: Cine): Promise<void> {
     await cine.esperar(330);
   }
   await afinador.hacer('susto');
-  await cine.esperar(500);
+  await cine.esperar(300);
+  let lobo!: Phaser.GameObjects.Image;
+  await cine.plano(() => {
+    cine.poner(0, 0, 'fondo_abismo');
+    lobo = cine.poner(640, 1180, 'lobo_cabeza', 1.5).setTint(0xb0a2c4);
+    cine.encuadre({ y: 760, zoom: 1.1 }, { y: 1110, zoom: 1.25 }, 3600);
+  });
+  await cine.decir(RELATO.puentes.abajo);
+  await cine.esperar(1500);
+  sonido.efecto('latido');
+  cine.sacudir(1500, 0.006);
+  cine.tweens.add({ targets: lobo, angle: 11, x: 690, duration: 1100, ease: 'Sine.inOut' });
+  cine.onda(640, 1180, MORADO, 18, 1600);
+  await cine.esperar(1300);
+  cine.tweens.add({
+    targets: lobo,
+    angle: -4,
+    x: 620,
+    y: 1230,
+    duration: 1300,
+    ease: 'Sine.inOut',
+  });
+  await cine.esperar(1700);
 }

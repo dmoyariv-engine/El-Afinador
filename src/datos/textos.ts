@@ -22,7 +22,7 @@ export const RELATO = {
     adios: '…y te mandó lejos, donde no corrieras peligro.',
     baja: 'Ella bajó a buscar lo que aullaba. Nadie la ha vuelto a ver.',
     locos: 'Sin nadie que los afine, los vecinos perdieron la cabeza.',
-    mesa: 'Han pasado los años. Ahora el afinador eres tú.',
+    mesa: 'Han pasado muchos años. Ahora el afinador eres tú.',
     hilo: 'Hoy ha llegado volando un hilo rojo. ¡Es de su capa!',
     vuelta: 'Así que vuelves a la ciudad, para encontrar a la Maestra…',
     afinar: '…y para afinar a quien haya perdido la cabeza.',
@@ -48,40 +48,42 @@ export const RELATO = {
     cesta: 'Bajas detrás de la Maestra. Te ve… y se esconde de ti.',
     barrio: 'Esto es Los Fuelles, el barrio que le da aire al órgano.',
     sueno: 'Le falta el aire, y todos se mueren de sueño.',
-    regidor: 'El Regidor pide silencio: el suelo que pisan está vivo.',
+    regidor: 'El Regidor pide silencio: teme que el suelo se despierte.',
   },
   siesta: {
     nana: 'Bostezo se acuerda de ti: de pequeño dormías en su barriga.',
-    cesta: 'Cuando te dormías, la Maestra bajaba sola y a escondidas.',
-    cachorro: 'Abajo había un cachorro encerrado, y ella le daba de comer.',
+    cesta: 'Cuando te dormías, la Maestra bajaba a escondidas con leche.',
+    cachorro: 'Abajo había encerrado un cachorro de lobo, y ella lo cuidaba.',
     crece: 'Pero el cachorro no paraba de crecer.',
     noche: 'Hasta que una noche lo oyó toda la ciudad.',
   },
   suelo: {
-    ojos: 'El suelo de la plaza abre los ojos: es Bostezo.',
+    ojos: 'Arriba, la plaza descubre que su suelo tiene ojos: es Bostezo.',
     pulmon: 'Se queda, con las casas a cuestas: él es el pulmón del órgano.',
     libre: 'Se marcha a ver la luz. En la plaza queda su hueco.',
     aire: 'El aire vuelve a subir por toda la ciudad.',
-    duele: 'Pero cada nota que suena arriba le duele al de abajo.',
+    duele: 'Pero cada nota que suena arriba le duele al cachorro.',
+    culpa: 'Y las has despertado tú. Por eso la Maestra huye de ti.',
   },
   fuera: {
     fachada: 'Sales por fuera del órgano. Así de grande es tu ciudad.',
     tapones: 'La Maestra está tapando las trompetas con trozos de su capa.',
     porque: 'No quiere que suenen: le hacen daño al cachorro.',
-    grito: 'Trompetón no lo sabe. Ha perdido la cabeza, y solo grita.',
+    grito: 'Trompetón no lo sabe. Le falta su voz, y solo le salen gritos.',
     saltan: 'De un grito ha destapado todas las trompetas.',
   },
   heraldo: {
     manana: 'Antes, Trompetón despertaba a la ciudad cada mañana.',
     debajo: 'Su toque llegaba hasta abajo, y al cachorro le dolía.',
-    noche: 'Una noche, la Maestra le quitó la lengüeta: su voz.',
+    noche: 'Por eso, una noche, la Maestra le quitó la lengüeta: su voz.',
     despertar: 'Desde entonces solo le salen gritos.',
   },
   puentes: {
-    giran: 'Con la voz de Trompetón, las trompetas se dan la vuelta…',
-    cruzan: '…y son puentes. Los barrios vuelven a estar unidos.',
+    voz: 'Con su lengüeta nueva, Trompetón recupera la voz.',
+    giran: 'A su toque, las trompetas de fuera se dan la vuelta…',
+    cruzan: '…y son puentes: ya se puede cruzar de un barrio a otro.',
     sombra: 'Enfrente, alguien repite todo lo que haces.',
-    abajo: 'Y abajo, lo que has despertado se da la vuelta.',
+    abajo: 'Y abajo, el cachorro se revuelve: también lo ha oído.',
   },
 } as const satisfies Record<string, Record<string, string>>;
 
@@ -182,7 +184,7 @@ export const DILEMAS = {
     opciones: {
       campana: {
         titulo: 'En una campana',
-        gana: 'Siguen en su barrio, y te sobra un paño rojo.',
+        gana: 'Siguen en su barrio, y te sobra tela para un parche.',
         pierde: 'La Guardiana se queda a cuidarlos.',
         pasa: [
           'El nido cuelga de una campana. Los polluelos estrenan casa.',
@@ -269,7 +271,10 @@ export const DILEMAS = {
         titulo: 'Los cañones',
         gana: 'En el patio crecerán flores, y aguantas un golpe más.',
         pierde: 'La alarma avisará a Trompetón de que llegas.',
-        pasa: ['Los cañones del patio van al horno.', 'Donde había cañones, ahora crecen flores.'],
+        pasa: [
+          'Los cañones del patio van al horno.',
+          'En su sitio crecen flores. La alarma sigue ahí, por si acaso.',
+        ],
         queda: 'Fundiste los cañones del patio.',
       },
       campana: {
@@ -290,16 +295,16 @@ export const DILEMAS = {
       seQueda: {
         titulo: 'Se queda en su torre',
         gana: 'Despertará a la ciudad, y usas el fuelle una vez más.',
-        pierde: 'No va contigo.',
+        pierde: 'No va contigo, y su toque le dolerá al cachorro.',
         pasa: [
           'Trompetón vuelve a despertar a la ciudad cada mañana.',
-          'Con su toque, cada uno vuelve a levantarse a su hora.',
+          'Todos se levantan a su hora. Abajo, a alguien le duele.',
         ],
         queda: 'Trompetón despierta a la ciudad cada mañana.',
       },
       acompana: {
         titulo: 'Viene contigo',
-        gana: 'Su voz irá contigo allá donde vayas.',
+        gana: 'Su voz va contigo, y no despertará al cachorro.',
         pierde: 'La ciudad se queda sin su toque de la mañana.',
         pasa: [
           'Trompetón baja de la torre y se va contigo.',
@@ -332,8 +337,8 @@ export const PRESENTACION: Record<
   },
   guardiana: {
     nombre: 'La Guardiana',
-    quien: 'Guarda la llave del órgano, y algo más que no quiere enseñar.',
-    meta: 'Lleva las dos telas al nido sin que te vea.',
+    quien: 'Tiene su nido en el órgano, y no deja que nadie se acerque.',
+    meta: 'Abriga el nido con las dos telas, sin que ella te vea.',
   },
   polillas: {
     nombre: 'Las Polillas',
@@ -364,6 +369,7 @@ export const MISIONES: readonly { readonly tras: Hecho | null; readonly texto: s
   { tras: null, texto: 'Encuentra a la Maestra, que desapareció hace años.' },
   { tras: 'registro', texto: 'Alcanza a la Maestra: está viva, y huye de ti.' },
   { tras: 'aliento', texto: 'Alcanza a la Maestra: ella sabe qué le pasa al cachorro.' },
+  { tras: 'rafagas', texto: 'Alcanza a la Maestra y buscad cómo no dañar al cachorro.' },
 ];
 
 /**
@@ -382,7 +388,7 @@ export const METAS: readonly {
     texto: 'Haz sonar los tubos de la galería para seguir adelante.',
     cosas: ['galeria', 'valvulas', 'jaula'],
   },
-  { texto: 'Sube a los tejados: esas farolas tan altas son muy raras.', cosas: ['farola'] },
+  { texto: 'Mira de cerca las farolas de los tejados: son muy raras.', cosas: ['farola'] },
   {
     texto: 'Pon en marcha la caldera del sótano.',
     cosas: ['aceitera', 'ascua', 'caldera', 'junta', 'presion', 'vapor'],
@@ -392,7 +398,7 @@ export const METAS: readonly {
   { texto: 'Haz sonar las campanas del desván.', cosas: ['campanas', 'manivela'] },
   { texto: 'Abre la reja que hay al otro lado del puente.', cosas: ['puerta'] },
   {
-    texto: 'Entra en la cámara del órgano. La Guardiana no quiere.',
+    texto: 'Gánate a la Guardiana: su nido tapa un tubo del órgano.',
     cosas: ['guardiana', 'nido'],
   },
   { texto: 'Quita el último trapo rojo y haz sonar el barrio.', cosas: ['registro'] },
@@ -409,7 +415,7 @@ export const METAS: readonly {
   },
   { texto: 'Llega al faro de la mina y afina a las Polillas.', cosas: ['galerias', 'polillas'] },
   { texto: 'Iguala el agua de las columnas para abrir el paso.', cosas: ['fuga', 'nivel'] },
-  { texto: 'Despierta a Bostezo, que duerme bajo la plaza.', cosas: ['boca', 'bostezo'] },
+  { texto: 'Despierta a Bostezo: sin él, no hay aire para nadie.', cosas: ['boca', 'bostezo'] },
   { texto: 'Devuelve el aire al órgano con la palanca de la plaza.', cosas: ['aliento'] },
   { texto: 'Cruza la muralla: las trompetas soplan muy fuerte.', cosas: ['rafagas'] },
   { texto: 'Entra en el patio de la Trompetería.', cosas: ['robo'] },
@@ -457,9 +463,9 @@ export const SABIDO: readonly {
     texto: 'Alguien con una capa roja te vigila y huye de ti.',
   },
   { tras: 'registro', texto: 'La de la capa roja es la Maestra. Baja hacia algo enorme.' },
-  { tras: 'bostezo', texto: 'Abajo hay un cachorro encerrado. Ella lo cuida en secreto.' },
+  { tras: 'bostezo', texto: 'Abajo hay un cachorro de lobo. Ella lo cuida en secreto.' },
   { tras: 'aliento', texto: 'Cada nota que suena arriba le duele al cachorro.' },
-  { tras: 'rafagas', texto: 'Por eso la Maestra tapa los tubos con tela roja.' },
+  { tras: 'rafagas', texto: 'Por eso ella tapa los tubos, y huye de ti, que los destapas.' },
   { tras: 'trompeton', texto: 'También fue ella quien le quitó la voz a Trompetón.' },
 ];
 
@@ -529,6 +535,7 @@ export const ROTULO = {
   empezar: 'Toca para empezar',
   buscas: 'Lo que buscas',
   ahora: 'Ahora',
+  aqui: 'Aquí',
   tambien: 'También puedes',
   favores: 'Si quieres',
   sabes: 'Lo que sabes',

@@ -20,9 +20,9 @@ export class Rotulos {
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  /** Lo que se busca ahora, arriba a la izquierda. */
-  buscar(texto: string): void {
-    const ahora = escribir(this.scene, 0, 0, `${ROTULO.ahora}:`, {
+  /** Lo que se busca, arriba a la izquierda: lo de ahora o, si aquí hay otra cosa que hacer, lo de aquí. */
+  buscar(cuando: 'ahora' | 'aqui', texto: string): void {
+    const ahora = escribir(this.scene, 0, 0, `${ROTULO[cuando]}:`, {
       tamano: META.tamano,
       color: TINTAS.luz,
     }).setOrigin(0);

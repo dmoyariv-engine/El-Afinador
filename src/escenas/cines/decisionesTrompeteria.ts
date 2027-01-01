@@ -13,6 +13,7 @@ const CANONES = [946, 1086] as const;
 const HORCA = { x: 1204, y: 518 };
 const LOSA_Y = 546;
 const CAMINO = 606;
+const MORADO = 0x6a5a8c;
 const PARTES = ['a', 'b', 'c'] as const;
 
 /** Lo que provoca cada decisión del tercer barrio. */
@@ -190,6 +191,11 @@ async function manana(cine: Cine, cual: Opcion<'trompeton'>): Promise<void> {
     sonido.efecto('farol');
     cine.tweens.add({ targets: luz, alpha: 1, duration: 420 });
     await cine.esperar(700);
+  }
+  if (cual === 'seQueda') {
+    await cine.esperar(500);
+    sonido.efecto('aullidito');
+    cine.onda(660, 620, MORADO, 14, 1500);
   }
   await cine.esperar(1500);
 }

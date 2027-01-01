@@ -265,6 +265,7 @@ const PIEZAS = {
   lechera: [[-40, -108, 40, 12], lechera],
   cachorro_si: [[-90, -156, 110, 14], cachorro(true)],
   cachorro_no: [[-90, -156, 110, 14], cachorro(false)],
+  lobo_cabeza: [[-330, -250, 330, 130], cabezaLobo],
   cuenco_si: [[-48, -38, 48, 12], cuenco(true)],
   cuenco_no: [[-48, -38, 48, 12], cuenco(false)],
   nino: [[-60, -92, 44, 10], () => nino(false)],
@@ -656,7 +657,7 @@ const PIEZAS = {
 
 /** Se guardan sueltas y cada escena carga las suyas. Las demás piezas van juntas en hojas. */
 const esLamina = (nombre) =>
-  nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo|fuelles_luces|panza|bostezo_alzado|bostezo_suelto|hueco_plaza|andamio)$/.test(nombre);
+  nombre.startsWith('fondo_') || /^(calle_luces|plaza_luces|ciudad_luces_[abc]|ojo_pelaje|ojo_lobo|lobo_cabeza|fuelles_luces|panza|bostezo_alzado|bostezo_suelto|hueco_plaza|andamio)$/.test(nombre);
 
 /** Las del protagonista se ven casi siempre ampliadas: llevan más píxeles (FINURA, en graficos/Afinador.ts). */
 const FINURA = 1.5;
