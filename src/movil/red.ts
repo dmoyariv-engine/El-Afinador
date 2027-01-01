@@ -26,19 +26,23 @@ export function esperarRed(): Promise<void> {
  * Guarda en el móvil todo lo que hace falta para jugar sin conexión. Va poco a poco, por detrás, y solo en
  * la versión publicada. Donde no se pueda, se juega igual.
  */
-export function jugarSinConexion(imagenes: readonly string[]): void {
+export async function jugarSinConexion(imagenes: readonly string[]): Promise<void> {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const { connection } = navigator as { connection?: { saveData?: boolean } };
   const codigo = [...document.querySelectorAll('script[src], link[href]')].map(
     (nodo) => nodo.getAttribute('src') ?? nodo.getAttribute('href') ?? '',
   );
-  navigator.serviceWorker
-    .register(`${import.meta.env.BASE_URL}sw.js`)
-    .then(() => navigator.serviceWorker.ready)
-    .then(({ active }) => {
-      if (!connection?.saveData) active?.postMessage([import.meta.env.BASE_URL, ...codigo, ...imagenes]);
-    })
-    .catch(() => undefined);
-  // Pide que el sistema no borre la partida cuando ande justo de espacio.
-  void navigator.storage?.persist?.().catch(() => undefined);
+  try {
+    // Dentro de otra página, solo con mirarlo ya puede dar error.
+    const { serviceWorker } = navigator;
+    await serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+    const { active } = await serviceWorker.ready;
+    if (!connection?.saveData) {
+      active?.postMessage([import.meta.env.BASE_URL, ...codigo, ...imagenes]);
+    }
+    // Pide que el sistema no borre la partida cuando ande justo de espacio.
+    await navigator.storage?.persist?.();
+  } catch {
+    // Se juega con conexión.
+  }
 }

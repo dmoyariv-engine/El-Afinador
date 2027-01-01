@@ -112,7 +112,7 @@ seguirTamano(juego, contenedor);
 juego.events.once(Phaser.Core.Events.READY, () => {
   pausarEnVertical(juego);
   remediarAverias(juego);
-  jugarSinConexion(IMAGENES);
+  void jugarSinConexion(IMAGENES);
 });
 // Solo en desarrollo: las pruebas en navegador necesitan llegar a la escena.
 if (import.meta.env.DEV) Object.assign(window, { juego });
